@@ -4,11 +4,13 @@ import { historyDetails as legacyHistoryDetails } from '~/data/historyDetails'
 
 type HistorySource = { name: string; url: string }
 type HistoryEvent = typeof legacyTimeline[number] & {
+  id?: string
   details?: typeof legacyHistoryDetails[string]
   source?: HistorySource
 }
 
 const timeline = await usePublishedContent<HistoryEvent>('EVENT', legacyTimeline)
+const eventKey = (event: HistoryEvent) => event.id ?? event.year
 
 function sourceLink(url: string | undefined, name: string | undefined): HistorySource | undefined {
   if (typeof url !== 'string') return
@@ -22,7 +24,7 @@ function sourceLink(url: string | undefined, name: string | undefined): HistoryS
 }
 
 const eventDetails = computed(() => new Map(timeline.map(event => {
-  const details = event.details || legacyHistoryDetails[event.year]
+  const details = event.details || legacyHistoryDetails[eventKey(event)]
   const sources = new Map<string, HistorySource>()
   const source = sourceLink(event.source?.url, event.source?.name)
   if (source) sources.set(source.url, source)
@@ -36,7 +38,7 @@ const eventDetails = computed(() => new Map(timeline.map(event => {
     const text = citation[1]?.trim()
     return text ? [text] : []
   })
-  return [event.year, { details, facts, sources: [...sources.values()] }] as const
+  return [eventKey(event), { details, facts, sources: [...sources.values()] }] as const
 })))
 const route = useRoute()
 const nuxtApp = useNuxtApp()
@@ -50,30 +52,30 @@ const sortedTimeline = computed(() => [...timeline].sort((a, b) => yearOrder(a.y
 const shown = computed(() => sortedTimeline.value.filter(item => era.value === 'Բոլորը' || item.era === era.value))
 const expanded = ref<string[]>([])
 
-function eventId(year: string) {
-  return `event-${year.replace(/[^\p{L}\p{N}]+/gu, '-')}`
+function eventId(key: string) {
+  return `event-${encodeURIComponent(key)}`
 }
-function toggle(year: string) {
-  expanded.value = expanded.value.includes(year)
-    ? expanded.value.filter(item => item !== year)
-    : [...expanded.value, year]
+function toggle(key: string) {
+  expanded.value = expanded.value.includes(key)
+    ? expanded.value.filter(item => item !== key)
+    : [...expanded.value, key]
 }
 let scrollFrame = 0
 let scrollVersion = 0
 async function jumpToEvent() {
   const version = ++scrollVersion
   cancelAnimationFrame(scrollFrame)
-  const year = typeof route.query.event === 'string' ? route.query.event : ''
-  if (!year || !timeline.some(item => item.year === year)) return
+  const key = typeof route.query.event === 'string' ? route.query.event : ''
+  if (!key || !timeline.some(item => eventKey(item) === key)) return
   era.value = 'Բոլորը'
-  if (!expanded.value.includes(year)) expanded.value.push(year)
+  if (!expanded.value.includes(key)) expanded.value.push(key)
   await nextTick()
   if (version !== scrollVersion) return
   // Wait for page rendering and the router's initial scroll reset to finish.
   scrollFrame = requestAnimationFrame(() => {
     scrollFrame = requestAnimationFrame(() => {
       if (version !== scrollVersion) return
-      document.getElementById(eventId(year))?.scrollIntoView({
+      document.getElementById(eventId(key))?.scrollIntoView({
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
         block: 'start',
       })
@@ -98,28 +100,28 @@ onBeforeUnmount(() => {
       <button v-for="item in eras" :key="item" :aria-pressed="era === item" class="btn-secondary history-era text-sm" @click="era = item">{{ item }}</button>
     </div>
     <div class="border-l-2 border-amber-400/50 ml-4">
-      <article v-for="event in shown" :id="eventId(event.year)" :key="event.year" class="history-detail-entry relative ml-7 mb-4 panel p-5" :class="{ 'history-detail-entry-open': expanded.includes(event.year) }">
+      <article v-for="event in shown" :id="eventId(eventKey(event))" :key="eventKey(event)" class="history-detail-entry relative ml-7 mb-4 panel p-5" :class="{ 'history-detail-entry-open': expanded.includes(eventKey(event)) }">
         <span class="absolute -left-[39px] top-6 bg-amber-400 w-4 h-4 rounded-full"></span>
-        <button class="history-detail-toggle" type="button" :aria-expanded="expanded.includes(event.year)" @click="toggle(event.year)">
+        <button class="history-detail-toggle" type="button" :aria-expanded="expanded.includes(eventKey(event))" @click="toggle(eventKey(event))">
           <span class="gold font-bold">{{ event.year }}</span>
           <span class="history-detail-heading">{{ event.title }}</span>
           <span class="muted text-sm">{{ event.era }}</span>
-          <span class="gold text-sm mt-2">{{ expanded.includes(event.year) ? 'Փակել մանրամասները ↑' : 'Կարդալ ավելին ↓' }}</span>
+          <span class="gold text-sm mt-2">{{ expanded.includes(eventKey(event)) ? 'Փակել մանրամասները ↑' : 'Կարդալ ավելին ↓' }}</span>
         </button>
-        <div v-if="expanded.includes(event.year)" class="history-detail-content">
-          <template v-if="eventDetails.get(event.year)?.details">
-            <p class="history-detail-intro">{{ eventDetails.get(event.year)?.details?.intro }}</p>
-            <section v-for="section in eventDetails.get(event.year)?.details?.sections" :key="section.heading" class="history-detail-section">
+        <div v-if="expanded.includes(eventKey(event))" class="history-detail-content">
+          <template v-if="eventDetails.get(eventKey(event))?.details">
+            <p class="history-detail-intro">{{ eventDetails.get(eventKey(event))?.details?.intro }}</p>
+            <section v-for="section in eventDetails.get(eventKey(event))?.details?.sections" :key="section.heading" class="history-detail-section">
               <h3>{{ section.heading }}</h3>
               <p>{{ section.body }}</p>
             </section>
-            <div v-if="eventDetails.get(event.year)?.facts.length" class="history-detail-facts">
+            <div v-if="eventDetails.get(eventKey(event))?.facts.length" class="history-detail-facts">
               <h3>Հետաքրքիր փաստեր</h3>
-              <ul><li v-for="fact in eventDetails.get(event.year)?.facts" :key="fact">{{ fact }}</li></ul>
+              <ul><li v-for="fact in eventDetails.get(eventKey(event))?.facts" :key="fact">{{ fact }}</li></ul>
             </div>
           </template>
           <p v-else class="muted">{{ event.title }}՝ {{ event.era.toLowerCase() }} պատմության կարևոր իրադարձություններից։ Մանրամասն հոդվածը պատրաստման փուլում է։</p>
-          <p v-for="source in eventDetails.get(event.year)?.sources" :key="source.url" class="history-detail-source">
+          <p v-for="source in eventDetails.get(eventKey(event))?.sources" :key="source.url" class="history-detail-source">
             <a :href="source.url" target="_blank" rel="noopener noreferrer">
               Աղբյուր՝ {{ source.name }} <span aria-hidden="true">↗</span><span class="sr-only"> (բացվում է նոր ներդիրում)</span>
             </a>

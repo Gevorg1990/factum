@@ -23,6 +23,7 @@ export default defineEventHandler(async event=>{
   }
   // Once configured, the database is authoritative; an outage must not silently restore deleted content.
   const where:Prisma.ContentWhereInput={...(kind==='ARTICLE'&&subject?{NOT:{publishedData:{path:['listed'],equals:false}}}:{}),...(armenian?{AND:[{publishedData:{path:['isArmenian'],equals:true}}]}:{}),kind,publishedData:{not:Prisma.DbNull},...(key?{key}:{}),...(subject&&field?{AND:[{publishedData:{path:[field],equals:subject}}]}:{}),...(q?{publishedData:{path:[kind==='PERSON'?'name':'title'],string_contains:q}}:{})}
-  const [rows,total]=await db.$transaction([db.content.findMany({where,orderBy:{key:'asc'},take:limit,skip:(page-1)*limit,select:{publishedData:true}}),db.content.count({where})])
-  return {items:rows.map(x=>x.publishedData),total,page,limit,source:'database'}
+  const [rows,total]=await db.$transaction([db.content.findMany({where,orderBy:{key:'asc'},take:limit,skip:(page-1)*limit,select:{key:true,publishedData:true}}),db.content.count({where})])
+  const items = rows.map(({ key, publishedData }) => kind === 'EVENT' ? { ...publishedData as Prisma.JsonObject, id: key } : publishedData)
+  return {items,total,page,limit,source:'database'}
 })

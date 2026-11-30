@@ -41,7 +41,6 @@ export function parseContent(value: unknown) {
   if (result.kind==='GEO_ENTRY'&&!result.data.id) result.data.id=result.key
   if (['GEO_CATEGORY','BOOK','ARTICLE','PERSON','FACT','MONUMENT','ARTWORK'].includes(result.kind)) result.data.id = result.key
   if (result.kind === 'ARTICLE' && result.data.listed === undefined) result.data.listed = true
-  if (result.kind === 'EVENT') result.data.year = result.key
   if (result.kind === 'CATEGORY') result.data.slug = result.key
   if (result.kind === 'PERSON') result.data.name = result.title
   return result

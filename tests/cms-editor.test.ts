@@ -26,9 +26,16 @@ test('editing an imported logic question preserves its full question and additio
 test('new categories/authors and meaningful event/work addresses stay consistent',()=>{
  for(const kind of ['CATEGORY','AUTHOR'] as const){const form=newContent(kind);form.title='Նոր անվանում';const prepared=prepareContent(form);assert.equal(parseContent(prepared).data.name,form.title)}
  const event=newContent('EVENT');event.title='Իրադարձություն';event.data.year='մ.թ.ա. 859';event.data.era='Հնագույն շրջան'
- assert.equal(parseContent(prepareContent(event)).key,'մ.թ.ա. 859')
- const existing={...event,id:'saved',key:'մ.թ.ա. 859',data:{...event.data,year:'փոխված'}}
- assert.equal(prepareContent(existing).data.year,'մ.թ.ա. 859')
+ const secondEvent={...newContent('EVENT'),title:'Երկրորդ իրադարձություն',data:event.data}
+ const first=parseContent(prepareContent(event)),second=parseContent(prepareContent(secondEvent))
+ assert.notEqual(first.key,second.key)
+ assert.equal(first.data.year,'մ.թ.ա. 859')
+ assert.equal(second.data.year,first.data.year)
+ const existing={...event,id:'saved',key:'մ.թ.ա. 859',data:{...event.data,year:'2008'}}
+ const edited=parseContent(prepareContent(existing))
+ assert.equal(edited.key,'մ.թ.ա. 859')
+ assert.equal(edited.data.year,'2008')
+ assert.equal(contentUrl(edited),'/history?event='+encodeURIComponent(existing.key))
  const work=newContent('WORK');work.title='Գործ';work.data.personId='tumanyan';work.data.index=2
  assert.equal(prepareContent(work).key,'tumanyan:2')
  assert.equal(contentUrl(prepareContent(work)),'/works/tumanyan/2')
