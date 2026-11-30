@@ -43,13 +43,28 @@ const eventDetails = computed(() => new Map(timeline.map(event => {
 const route = useRoute()
 const nuxtApp = useNuxtApp()
 const era = ref('Բոլորը')
-const eras = ['Բոլորը', ...new Set(timeline.map(item => item.era))]
+const eras = computed(() => ['Բոլորը', ...new Set(timeline.map(item => item.era))])
 function yearOrder(value: string) {
   const number = Number(value.match(/\d+/)?.[0] || 0)
   return value.startsWith('մ.թ.ա.') ? -number : number
 }
 const sortedTimeline = computed(() => [...timeline].sort((a, b) => yearOrder(a.year) - yearOrder(b.year)))
-const shown = computed(() => sortedTimeline.value.filter(item => era.value === 'Բոլորը' || item.era === era.value))
+const monthNames = 'հունվարի|փետրվարի|մարտի|ապրիլի|մայիսի|հունիսի|հուլիսի|օգոստոսի|սեպտեմբերի|հոկտեմբերի|նոյեմբերի|դեկտեմբերի'
+const datedYear = new RegExp(`^(\\d+)\\s+((?:${monthNames})\\s+\\d{1,2})$`, 'u')
+const yearGroups = computed(() => {
+  const groups = new Map<string, { event: HistoryEvent; date: string }[]>()
+  for (const event of sortedTimeline.value) {
+    if (era.value !== 'Բոլորը' && event.era !== era.value) continue
+    const label = event.year.trim()
+    const match = datedYear.exec(label)
+    const year = match?.[1] ?? label
+    const entry = { event, date: match?.[2] ?? '' }
+    const group = groups.get(year)
+    if (group) group.push(entry)
+    else groups.set(year, [entry])
+  }
+  return Array.from(groups, ([year, entries]) => ({ year, entries }))
+})
 const expanded = ref<string[]>([])
 
 function eventId(key: string) {
@@ -100,34 +115,39 @@ onBeforeUnmount(() => {
       <button v-for="item in eras" :key="item" :aria-pressed="era === item" class="btn-secondary history-era text-sm" @click="era = item">{{ item }}</button>
     </div>
     <div class="border-l-2 border-amber-400/50 ml-4">
-      <article v-for="event in shown" :id="eventId(eventKey(event))" :key="eventKey(event)" class="history-detail-entry relative ml-7 mb-4 panel p-5" :class="{ 'history-detail-entry-open': expanded.includes(eventKey(event)) }">
-        <span class="absolute -left-[39px] top-6 bg-amber-400 w-4 h-4 rounded-full"></span>
-        <button class="history-detail-toggle" type="button" :aria-expanded="expanded.includes(eventKey(event))" @click="toggle(eventKey(event))">
-          <span class="gold font-bold">{{ event.year }}</span>
-          <span class="history-detail-heading">{{ event.title }}</span>
-          <span class="muted text-sm">{{ event.era }}</span>
-          <span class="gold text-sm mt-2">{{ expanded.includes(eventKey(event)) ? 'Փակել մանրամասները ↑' : 'Կարդալ ավելին ↓' }}</span>
-        </button>
-        <div v-if="expanded.includes(eventKey(event))" class="history-detail-content">
-          <template v-if="eventDetails.get(eventKey(event))?.details">
-            <p class="history-detail-intro">{{ eventDetails.get(eventKey(event))?.details?.intro }}</p>
-            <section v-for="section in eventDetails.get(eventKey(event))?.details?.sections" :key="section.heading" class="history-detail-section">
-              <h3>{{ section.heading }}</h3>
-              <p>{{ section.body }}</p>
-            </section>
-            <div v-if="eventDetails.get(eventKey(event))?.facts.length" class="history-detail-facts">
-              <h3>Հետաքրքիր փաստեր</h3>
-              <ul><li v-for="fact in eventDetails.get(eventKey(event))?.facts" :key="fact">{{ fact }}</li></ul>
-            </div>
-          </template>
-          <p v-else class="muted">{{ event.title }}՝ {{ event.era.toLowerCase() }} պատմության կարևոր իրադարձություններից։ Մանրամասն հոդվածը պատրաստման փուլում է։</p>
-          <p v-for="source in eventDetails.get(eventKey(event))?.sources" :key="source.url" class="history-detail-source">
-            <a :href="source.url" target="_blank" rel="noopener noreferrer">
-              Աղբյուր՝ {{ source.name }} <span aria-hidden="true">↗</span><span class="sr-only"> (բացվում է նոր ներդիրում)</span>
-            </a>
-          </p>
-        </div>
-      </article>
+      <section v-for="group in yearGroups" :key="group.year" class="history-year-group">
+        <h2 class="history-year-heading gold font-bold">
+          <span class="history-year-marker" aria-hidden="true"></span>
+          {{ group.year }}
+        </h2>
+        <article v-for="{ event, date } in group.entries" :id="eventId(eventKey(event))" :key="eventKey(event)" class="history-detail-entry panel p-5" :class="{ 'history-detail-entry-open': expanded.includes(eventKey(event)) }">
+          <button class="history-detail-toggle" type="button" :aria-expanded="expanded.includes(eventKey(event))" @click="toggle(eventKey(event))">
+            <span v-if="date" class="gold text-sm">{{ date }}</span>
+            <span class="history-detail-heading">{{ event.title }}</span>
+            <span class="muted text-sm">{{ event.era }}</span>
+            <span class="gold text-sm mt-2">{{ expanded.includes(eventKey(event)) ? 'Փակել մանրամասները ↑' : 'Կարդալ ավելին ↓' }}</span>
+          </button>
+          <div v-if="expanded.includes(eventKey(event))" class="history-detail-content">
+            <template v-if="eventDetails.get(eventKey(event))?.details">
+              <p class="history-detail-intro">{{ eventDetails.get(eventKey(event))?.details?.intro }}</p>
+              <section v-for="section in eventDetails.get(eventKey(event))?.details?.sections" :key="section.heading" class="history-detail-section">
+                <h3>{{ section.heading }}</h3>
+                <p>{{ section.body }}</p>
+              </section>
+              <div v-if="eventDetails.get(eventKey(event))?.facts.length" class="history-detail-facts">
+                <h3>Հետաքրքիր փաստեր</h3>
+                <ul><li v-for="fact in eventDetails.get(eventKey(event))?.facts" :key="fact">{{ fact }}</li></ul>
+              </div>
+            </template>
+            <p v-else class="muted">{{ event.title }}՝ {{ event.era.toLowerCase() }} պատմության կարևոր իրադարձություններից։ Մանրամասն հոդվածը պատրաստման փուլում է։</p>
+            <p v-for="source in eventDetails.get(eventKey(event))?.sources" :key="source.url" class="history-detail-source">
+              <a :href="source.url" target="_blank" rel="noopener noreferrer">
+                Աղբյուր՝ {{ source.name }} <span aria-hidden="true">↗</span><span class="sr-only"> (բացվում է նոր ներդիրում)</span>
+              </a>
+            </p>
+          </div>
+        </article>
+      </section>
     </div>
     <p class="muted text-xs mt-6">Պատմական թվագրությունները որոշ դեպքերում ավանդական կամ մոտավոր են։</p>
   <CatalogMore :items="timeline" kind="EVENT" />
@@ -135,6 +155,11 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.history-year-group { margin: 0 0 24px 28px; }
+.history-year-heading { position: relative; margin-bottom: 10px; line-height: 1.5; }
+.history-year-marker { position: absolute; top: .75em; left: -29px; width: 12px; height: 12px; border-radius: 50%; background: #fbbf24; transform: translate(-50%, -50%); }
+.history-year-group .history-detail-entry + .history-detail-entry { margin-top: 10px; }
+.history-year-group .history-detail-heading { margin-top: 0; }
 .history-detail-source { margin-top: 16px; overflow-wrap: anywhere; }
 .history-detail-source a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .history-era { font-weight: 400; background-color: transparent; }
