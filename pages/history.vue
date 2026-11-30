@@ -2,8 +2,42 @@
 import { timeline as legacyTimeline } from '~/data/content'
 import { historyDetails as legacyHistoryDetails } from '~/data/historyDetails'
 
-const timeline = await usePublishedContent('EVENT', legacyTimeline)
-const historyDetails = computed(() => Object.fromEntries(timeline.map(event => [event.year, (event as typeof event & {details?:unknown}).details || legacyHistoryDetails[event.year]])) as typeof legacyHistoryDetails)
+type HistorySource = { name: string; url: string }
+type HistoryEvent = typeof legacyTimeline[number] & {
+  details?: typeof legacyHistoryDetails[string]
+  source?: HistorySource
+}
+
+const timeline = await usePublishedContent<HistoryEvent>('EVENT', legacyTimeline)
+
+function sourceLink(url: string | undefined, name: string | undefined): HistorySource | undefined {
+  if (typeof url !== 'string') return
+  try {
+    const parsed = new URL(url)
+    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) return
+    return { url: parsed.href, name: (typeof name === 'string' && name.trim()) || parsed.hostname }
+  } catch {
+    return
+  }
+}
+
+const eventDetails = computed(() => new Map(timeline.map(event => {
+  const details = event.details || legacyHistoryDetails[event.year]
+  const sources = new Map<string, HistorySource>()
+  const source = sourceLink(event.source?.url, event.source?.name)
+  if (source) sources.set(source.url, source)
+
+  const facts = (details?.facts ?? []).flatMap(fact => {
+    const citation = fact.match(/^(.*?)\s*Աղբյուր՝\s*(.*?)\s*(https?:\/\/\S+)\s*$/su)
+    if (!citation) return [fact]
+    const link = sourceLink(citation[3], citation[2]?.replace(/[—–,\s]+$/u, ''))
+    if (!link) return [fact]
+    if (!sources.has(link.url)) sources.set(link.url, link)
+    const text = citation[1]?.trim()
+    return text ? [text] : []
+  })
+  return [event.year, { details, facts, sources: [...sources.values()] }] as const
+})))
 const route = useRoute()
 const nuxtApp = useNuxtApp()
 const era = ref('Բոլորը')
@@ -73,18 +107,23 @@ onBeforeUnmount(() => {
           <span class="gold text-sm mt-2">{{ expanded.includes(event.year) ? 'Փակել մանրամասները ↑' : 'Կարդալ ավելին ↓' }}</span>
         </button>
         <div v-if="expanded.includes(event.year)" class="history-detail-content">
-          <template v-if="historyDetails[event.year]">
-            <p class="history-detail-intro">{{ historyDetails[event.year].intro }}</p>
-            <section v-for="section in historyDetails[event.year].sections" :key="section.heading" class="history-detail-section">
+          <template v-if="eventDetails.get(event.year)?.details">
+            <p class="history-detail-intro">{{ eventDetails.get(event.year)?.details?.intro }}</p>
+            <section v-for="section in eventDetails.get(event.year)?.details?.sections" :key="section.heading" class="history-detail-section">
               <h3>{{ section.heading }}</h3>
               <p>{{ section.body }}</p>
             </section>
-            <div class="history-detail-facts">
+            <div v-if="eventDetails.get(event.year)?.facts.length" class="history-detail-facts">
               <h3>Հետաքրքիր փաստեր</h3>
-              <ul><li v-for="fact in historyDetails[event.year].facts" :key="fact">{{ fact }}</li></ul>
+              <ul><li v-for="fact in eventDetails.get(event.year)?.facts" :key="fact">{{ fact }}</li></ul>
             </div>
           </template>
           <p v-else class="muted">{{ event.title }}՝ {{ event.era.toLowerCase() }} պատմության կարևոր իրադարձություններից։ Մանրամասն հոդվածը պատրաստման փուլում է։</p>
+          <p v-for="source in eventDetails.get(event.year)?.sources" :key="source.url" class="history-detail-source">
+            <a :href="source.url" target="_blank" rel="noopener noreferrer">
+              Աղբյուր՝ {{ source.name }} <span aria-hidden="true">↗</span><span class="sr-only"> (բացվում է նոր ներդիրում)</span>
+            </a>
+          </p>
         </div>
       </article>
     </div>
@@ -94,6 +133,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.history-detail-source { margin-top: 16px; overflow-wrap: anywhere; }
+.history-detail-source a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .history-era { font-weight: 400; background-color: transparent; }
 .history-era[aria-pressed="true"] { color: #071327; background-color: #f4c46c; border-color: #f4c46c; }
 .history-era:not([aria-pressed="true"]):hover { background-color: #f4c46c26; border-color: #ffe2a2; box-shadow: 0 3px 12px #f4c46c26; }
