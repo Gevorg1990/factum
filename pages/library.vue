@@ -3,7 +3,7 @@ import {ArrowLeft,ArrowUpRight,Columns3,Landmark,Move3D,Search,BookOpen,Heart,Bo
 import {normalizeBookSearch,secretDoorTopics} from '~/utils/library/navigation'
 import {latestReadingBookmark,readingPositionLabel} from '~/utils/library/reading'
 import {libraryTopics,type LibraryBook} from '~/data/library/catalog'
-import {useChamberProgress} from '~/utils/library/chamberProgress'
+import {hallKeyBookId,useChamberProgress} from '~/utils/library/chamberProgress'
 const route=useRoute()
 const router=useRouter()
 const {data:catalog}=await useFetch('/api/library')
@@ -11,6 +11,18 @@ const libraryBooks=shallowRef<readonly LibraryBook[]>(catalog.value?.items||[])
 const hiddenKeyBook=computed(()=>libraryBooks.value.find(book=>book.file&&book.title.trim()==='Անուշ')
  ?? libraryBooks.value.find(book=>book.file&&book.id==='gikor')
  ?? libraryBooks.value.find(book=>book.file))
+const {data:shelfKeyEntry}=await useFetch('/api/library',{
+ query:{book:hallKeyBookId},
+ immediate:!libraryBooks.value.some(book=>book.id===hallKeyBookId),
+})
+const shelfKeyBook=computed(()=>libraryBooks.value.find(book=>book.id===hallKeyBookId)
+ ?? shelfKeyEntry.value?.items[0]
+ ?? libraryBooks.value.find(book=>book.id!==hiddenKeyBook.value?.id)
+ ?? hiddenKeyBook.value)
+const hallBooks=computed(()=>{
+ const book=shelfKeyBook.value
+ return book&&!libraryBooks.value.some(item=>item.id===book.id)?[...libraryBooks.value,book]:libraryBooks.value
+})
 const catalogPage=ref(1),moreCatalog=ref(Boolean(catalog.value?.hasMore)),loadingCatalog=ref(false)
 async function loadMoreCatalog(){loadingCatalog.value=true;try{const next=await $fetch('/api/library',{query:{page:catalogPage.value+1}});const known=new Set(libraryBooks.value.map(book=>book.id));libraryBooks.value=[...libraryBooks.value,...next.items.filter(book=>!known.has(book.id))];catalogPage.value++;moreCatalog.value=Boolean(next.hasMore)}finally{loadingCatalog.value=false}}
 const hall=ref<{visit:(index:number)=>void;reset:()=>void;focusBook:(id:string)=>boolean;findSecretEntry:(shelf:number)=>boolean;leaveSecretRoom:()=>void;enterArchive:()=>boolean}>(),active=ref<number|null>(null),ready=ref(false)
@@ -110,8 +122,8 @@ useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
  <main class="grand-library-page">
   <div class="library-path"><NuxtLink to="/"><ArrowLeft :size="14"/>Գլխավոր</NuxtLink><span>COGNITIO · ՎԻՐՏՈՒԱԼ ԳՐԱԴԱՐԱՆ</span><span class="room-number">ԱՌԱՋԻՆ ՍՐԱՀ</span></div>
   <header class="library-title"><div><p class="library-kicker">ՄԻ ՏԱՐԱԾՔ, ՀԱԶԱՐ ԱՇԽԱՐՀ</p><h1>Գիտելիքի <em>մեծ սրահը</em></h1><p class="library-subtitle">Մարմարե սյուների ու ոսկեգույն գմբեթի ներքո՝ քո հաջորդ բացահայտումը։</p></div><div class="library-seal" aria-hidden="true"><Landmark :size="32" :stroke-width="1"/><span>COGNITIO</span></div></header>
-  <section ref="roomFrame" class="grand-library-frame" aria-label="Գրադարանի ինտերակտիվ 3D միջավայր"><ClientOnly><LazyLibraryGrandHall :key="libraryBooks.length" ref="hall" :books="libraryBooks" :paused="Boolean(reader)" :secret-open="secretOpen" :door-unlocked="doorUnlocked" :has-hidden-key="Boolean(hiddenKeyBook)" @legacy="openSecretRoom" @ready="onHallReady" @error="hallUnavailable=true" @door="openSecretRoom" @read="readBook" @listen="id=>readBook(id,'resume',true)"/><template #fallback><div class="library-placeholder"><Landmark :size="42" :stroke-width="1"/><span>Բացում ենք սրահի դռները…</span></div></template></ClientOnly><LazyLibraryChamberWorld v-if="fallbackChamber" ref="fallbackUI" :anchors="[]" fallback archive-on-entry @leave="leaveFallback" @explore="fallbackUI?.open('passage')" @legacy="openSecretRoom"/></section>
-  <LazyLibrarySecretRoom v-if="secretVisited" :open="secretOpen" :unlocked="doorUnlocked" :books="libraryBooks" :key-book="hiddenKeyBook" :hall-unavailable="hallUnavailable" @close="closeSecretRoom" @unlock="unlockSecretRoom" @book="readDiscoveredBook"/>
+  <section ref="roomFrame" class="grand-library-frame" aria-label="Գրադարանի ինտերակտիվ 3D միջավայր"><ClientOnly><LazyLibraryGrandHall :key="hallBooks.length" ref="hall" :books="hallBooks" :shelf-key-book-id="shelfKeyBook?.id" :paused="Boolean(reader)" :secret-open="secretOpen" :door-unlocked="doorUnlocked" :has-hidden-key="Boolean(hiddenKeyBook)" @legacy="openSecretRoom" @ready="onHallReady" @error="hallUnavailable=true" @door="openSecretRoom" @read="readBook" @listen="id=>readBook(id,'resume',true)"/><template #fallback><div class="library-placeholder"><Landmark :size="42" :stroke-width="1"/><span>Բացում ենք սրահի դռները…</span></div></template></ClientOnly><LazyLibraryChamberWorld v-if="fallbackChamber" ref="fallbackUI" :anchors="[]" fallback archive-on-entry @leave="leaveFallback" @explore="fallbackUI?.open('passage')" @legacy="openSecretRoom"/></section>
+  <LazyLibrarySecretRoom v-if="secretVisited" :open="secretOpen" :unlocked="doorUnlocked" :books="libraryBooks" :key-book="hiddenKeyBook" :shelf-key-book="shelfKeyBook" :hall-unavailable="hallUnavailable" @close="closeSecretRoom" @unlock="unlockSecretRoom" @book="readDiscoveredBook"/>
   <p v-if="chamberProgressError" role="status">Չհաջողվեց համաժամացնել գաղտնի սենյակի առաջընթացը։ <button type="button" @click="syncChamberProgress">Կրկին փորձել</button></p>
   <p v-if="targetNotice" role="status">{{targetNotice}}</p>
   <nav class="library-room-nav" aria-label="Մոտենալ գրադարանի բաժիններին">

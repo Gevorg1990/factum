@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {ArrowLeft,BookOpen,ChevronDown,ChevronUp,Compass,Feather,KeyRound,LockKeyhole,Mic,Volume2,X} from 'lucide-vue-next'
 import type {LibraryBook} from '~/data/library/catalog'
-import {hiddenBookKey,hiddenHallKey,useChamberProgress} from '~/utils/library/chamberProgress'
+import {hallKeyBookId,hiddenBookKey,hiddenHallKey,useChamberProgress} from '~/utils/library/chamberProgress'
 
-const props=defineProps<{open:boolean;unlocked:boolean;books:readonly LibraryBook[];keyBook?:LibraryBook;hallUnavailable?:boolean}>()
+const props=defineProps<{open:boolean;unlocked:boolean;books:readonly LibraryBook[];keyBook?:LibraryBook;shelfKeyBook?:LibraryBook;hallUnavailable?:boolean}>()
 const emit=defineEmits<{close:[];unlock:[];book:[id:string,listen:boolean]}>()
 const dialog=ref<HTMLDialogElement>()
 const roomHeading=ref<HTMLElement>(), spellHeading=ref<HTMLElement>()
@@ -272,8 +272,9 @@ onBeforeUnmount(stopListening)
      <p role="status">Գտած կեսեր՝ {{halfCount}} / 2։ Երկու կեսը միասին կդառնան չորրորդ բանալին։</p>
      <p v-if="!bookKeyFound&&keyBook?.title.trim()==='Անուշ'">Լոռվա լեռներում հին սովորույթը սիրուց ուժեղ գտնվեց։ Երբ պատմությունը լռի, մի շտապիր փակել գիրքը։</p>
      <p v-else-if="!bookKeyFound">Փնտրիր «{{keyBook?.title}}» գիրքը։ Երբ պատմությունն ավարտվի, մի շտապիր այն փակել։</p>
-     <p v-if="!hallKeyFound">Մյուս կեսը սրահում է։ Երբ ընթերցողը վեր է կենում, նրա տեղը մնում է դատարկ։</p>
-     <button v-if="hallUnavailable&&!hallKeyFound" type="button" class="puzzle-hint" @click="grant(hiddenHallKey)">Փնտրել սրահի նստատեղերի տակ</button>
+     <p v-if="!hallKeyFound&&shelfKeyBook?.id===hallKeyBookId">Առաջին անգամ հետքը նրանց տուն հասցրեց։ Երկրորդ անգամ հետքն անհետացավ։ Իսկ այս անգամ այն մնացել է գրապահարանում։</p>
+     <p v-else-if="!hallKeyFound&&shelfKeyBook">Սրահում գտիր «{{shelfKeyBook.title}}» գիրքը և նայիր նրա հետևում։</p>
+     <button v-if="hallUnavailable&&!hallKeyFound" type="button" class="puzzle-hint" @click="grant(hiddenHallKey)">Փնտրել դարակի գրքերի հետևում</button>
     </section>
     <section v-else class="spell-step spell-final" :class="{'is-listening':listening}" @copy="preventPuzzleCopy">
      <div class="spell-emblem" aria-hidden="true"><KeyRound :size="29"/></div>

@@ -3,6 +3,7 @@ import {computed,onMounted,onUnmounted,watch} from 'vue'
 export const entrancePuzzles=['letter','compass','key'] as const
 export const hiddenBookKey='key:book'
 export const hiddenHallKey='key:hall'
+export const hallKeyBookId='hansel-gretel'
 export const chamberClues={
  book:{symbol:'☾',text:'Առաջին հետքը թողել եմ լուսնի տակ։'},
  article:{symbol:'✦',text:'Երկրորդ հետքը գտիր աստղի լույսի տակ։'},

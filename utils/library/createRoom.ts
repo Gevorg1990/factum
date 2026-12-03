@@ -374,7 +374,7 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
  const fragmentGeometry=new T.ExtrudeGeometry(fragmentShape,{depth:.034,curveSegments:6,bevelSize:.007,bevelThickness:.007,bevelSegments:1})
  fragmentGeometry.translate(0,0,-.017)
  const keyFragment=new T.Mesh(fragmentGeometry,mat('#d9ae62',.48,.38))
- keyFragment.scale.setScalar(.7)
+ keyFragment.scale.setScalar(.55)
  keyFragment.visible=false
  scene.add(keyFragment)
  for(let i=0;i<8;i++){
@@ -385,21 +385,14 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
   add(new T.SphereGeometry(.3,12,8,0,Math.PI*2,0,Math.PI/2),mat('#486758',.3,.4),x,1.65,z)
   add(new T.SphereGeometry(.11,8,6),bulbMat,x,1.62,z)
   const cx=Math.cos(a)*9.4,cz=Math.sin(a)*9.4;box(.85,.14,.85,velvet,cx,.55,cz,rot);box(.85,.95,.12,wood,cx,1,cz,rot)
-  if(i===1){
-   keyFragment.position.set(Math.cos(a)*9.64,.21,Math.sin(a)*9.64)
-   keyFragment.rotation.y=Math.PI/2-a
-   keyFragment.rotateX(-.45)
-  }
   colliders.push({x,z,r:1.5},{x:cx,z:cz,r:.65});contactShadow(x,z,3.7,2.6);contactShadow(cx,cz,1.5,1.5)
  }
  // Merge static geometry by material to keep mobile draw calls low.
- const keyFragmentOccluders:T.Mesh[]=[]
  for(const [material,geometries] of batches){
   const merged=mergeGeometries(geometries)
   if(merged){
    const mesh=new T.Mesh(merged,material)
    scene.add(mesh)
-   if(material===wood||material===velvet)keyFragmentOccluders.push(mesh)
   }
   geometries.forEach(g=>g.dispose())
  }
@@ -407,5 +400,5 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
  const sun=new T.DirectionalLight('#fff1dc',2.6);sun.position.set(-8,19,4);scene.add(sun)
  const fill=new T.DirectionalLight('#d4e4f1',.65);fill.position.set(10,11,-10);scene.add(fill)
  for(const [x,z] of [[0,0],[-10,-8],[10,8]]){const light=new T.PointLight('#ffe3ba',mobile?60:80,30,2);light.position.set(x!,8,z!);scene.add(light)}
- return {selectable,stackMeshes,colliders,textures,materials,secretDoors,keyFragment,keyFragmentOccluders}
+ return {selectable,stackMeshes,colliders,textures,materials,secretDoors,keyFragment}
 }

@@ -56,18 +56,6 @@ test('the hall builds finite real geometry with exactly one physical copy per re
    const camera=new THREE.PerspectiveCamera(),ray=new THREE.Raycaster()
    const fragment=room.keyFragment
    assert.equal(fragment.visible,false)
-   fragment.updateMatrixWorld(true)
-   const aim=fragment.localToWorld(new THREE.Vector3(-.135,0,0))
-   const outside=new THREE.Vector3(fragment.position.x,0,fragment.position.z).setLength(13)
-   assert.equal(isWalkablePoint(outside.x,outside.z,room.colliders),true)
-   for(const visible of [true,false]){
-    const eye=new THREE.Vector3(visible?outside.x:0,EYE_HEIGHT,visible?outside.z:0)
-    ray.set(eye,aim.clone().sub(eye).normalize())
-    const hit=ray.intersectObject(fragment)[0]
-    const occluder=ray.intersectObjects(room.keyFragmentOccluders)[0]
-    assert.ok(hit)
-    assert.equal(!occluder||hit.distance<occluder.distance,visible)
-   }
    for(const {shelf,target,hinges,doorwayLight,archiveShell} of room.secretDoors){
     assert.equal(archiveShell.visible,false)
     assert.equal(doorwayLight.visible,false)
