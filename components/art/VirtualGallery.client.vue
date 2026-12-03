@@ -22,8 +22,10 @@ const fullscreen = ref(false)
 const fullscreenFallback = ref(false)
 const joystick = ref({x:0,y:0})
 const aimProgress=ref(0)
+const aiming=ref(false)
 const aimPoint=new THREE.Vector2()
-const aimDuration=1000
+const aimDuration=1400
+const aimCompleteDelay=160
 let aimArtwork:string|undefined
 let aimStarted=0
 const focusedArtwork=ref<string>()
@@ -664,6 +666,7 @@ function galleryHitsAt(clientX:number,clientY:number){
 }
 function resetAim(){
   aimArtwork=undefined
+  aiming.value=false
   aimProgress.value=0
 }
 function updateAim(time:number,blocked:boolean){
@@ -678,9 +681,14 @@ function updateAim(time:number,blocked:boolean){
   if(id!==aimArtwork){
     aimArtwork=id
     aimStarted=time
+    aiming.value=true
   }
-  aimProgress.value=Math.min(1,(time-aimStarted)/aimDuration)
-  if(aimProgress.value===1&&focusArtwork(id,true))resetAim()
+  const elapsed=time-aimStarted
+  aimProgress.value=Math.min(1,elapsed/aimDuration)
+  if(elapsed>=aimDuration+aimCompleteDelay){
+    focusArtwork(id,true)
+    resetAim()
+  }
 }
 function wallDestination({point,face,object}:THREE.Intersection):GalleryPoint|undefined {
   if(!face)return
@@ -928,7 +936,7 @@ onUnmounted(()=>{
     <div v-if="mobile && !failed" class="gallery-touch-controls">
       <div class="gallery-joystick" aria-label="Քայլելու կառավարում" @pointerdown="touchStart" @pointermove="touchMove" @pointerup="touchEnd" @pointercancel="touchEnd"><span :style="{transform:`translate(${joystick.x*28}px,${joystick.y*28}px)`}"/></div>
     </div>
-    <span v-if="mobile&&!loading&&!failed&&!focusedArtwork&&!detailOpen" class="gallery-reticle" :style="{'--aim-fill':`${aimProgress*100}%`}" aria-hidden="true"/>
+    <span v-if="mobile&&!loading&&!failed&&!focusedArtwork&&!detailOpen" class="gallery-reticle" :class="{aiming}" :style="{'--aim-sweep':`${aimProgress*360}deg`}" aria-hidden="true"/>
   </div>
  </Teleport>
 </template>
@@ -940,8 +948,9 @@ onUnmounted(()=>{
 .virtual-gallery.expanded{position:fixed;inset:0;z-index:2147483000;width:100%;height:100vh;height:100dvh;min-height:0;border-radius:0;overscroll-behavior:none}
 :global(html:has(.virtual-gallery.expanded)){overflow:hidden;overscroll-behavior:none}
 .virtual-gallery.expanded .gallery-fullscreen{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
-.gallery-reticle{position:absolute;z-index:2;left:50%;top:50%;width:17px;height:17px;transform:translate(-50%,-50%);pointer-events:none;border:1px solid #fff9;border-radius:50%;background:conic-gradient(#f6c75e var(--aim-fill),#142436aa 0);box-shadow:0 0 0 1px #14243695}
-.gallery-reticle::after{content:'';position:absolute;inset:6px;border-radius:50%;background:#fff}
+.gallery-reticle{position:absolute;z-index:2;left:50%;top:50%;width:17px;height:17px;transform:translate(-50%,-50%);pointer-events:none}
+.gallery-reticle::after{content:'';position:absolute;inset:6px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #14243695}
+.gallery-reticle.aiming::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ffd066 0deg var(--aim-sweep),#203247e6 var(--aim-sweep) 360deg);mask-image:radial-gradient(transparent 4.5px,#000 5px);-webkit-mask-image:radial-gradient(transparent 4.5px,#000 5px)}
 .gallery-hud{right:76px}
 .gallery-fullscreen{position:absolute;right:20px;top:18px;z-index:2;display:grid;place-items:center;width:39px;height:39px;border:1px solid #e3c88b80;border-radius:8px;background:#0a1724e6;color:#f6e4c4;cursor:pointer}
 .gallery-fullscreen:hover{background:#263b4c}.gallery-fullscreen:focus-visible{outline:2px solid #fff;outline-offset:2px}
