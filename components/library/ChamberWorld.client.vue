@@ -61,7 +61,7 @@ async function startReflection(){
   if(run!==reflectionRun)return
   const {prepareMirrorForeground}=await import('~/utils/library/mirrorForeground')
   if(run!==reflectionRun)return
-  const foreground=await prepareMirrorForeground(video,`${modelBase}vendor/mirror/selfie-multiclass-v1.tflite`)
+  const foreground=await prepareMirrorForeground(video,`${modelBase}vendor/mirror/selfie-multiclass-v1.tflite`,window.matchMedia('(pointer: coarse)').matches)
   if(run!==reflectionRun){foreground.stop();return}
   processor=foreground
   foreground.start(canvas=>emit('reflection',canvas),stopReflection)

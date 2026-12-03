@@ -649,7 +649,8 @@ onMounted(async()=>{
   listen(renderer.domElement,'webglcontextlost',e=>{e.preventDefault();failed.value=true;clearInput();emit('error')})
   renderFrame=time=>{
    const moving=Boolean(journey||down||lookAt||mirrorTurn||keys.size||joyId!==undefined||pullouts.size||walkVelocity.lengthSq()>.001)
-   if(disposed||props.paused||document.hidden||!visible||time-last<(moving?(mobile.value?32:16):50))return
+   const reflecting=chamberPosition.value==='inside'&&entryCamera.value&&!viewingArchive.value
+   if(disposed||props.paused||document.hidden||!visible||time-last<(moving||reflecting?(mobile.value?32:16):50))return
    const frameElapsed=time-last
    const dt=Math.min(frameElapsed/1000,.05);last=time
    if(journey&&!nativeExitPending){
