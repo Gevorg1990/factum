@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {ArrowLeft,BookOpen,Compass,Feather,KeyRound,Mic,Volume2,X} from 'lucide-vue-next'
+import {ArrowLeft,BookOpen,ChevronDown,ChevronUp,Compass,Feather,KeyRound,LockKeyhole,Mic,Volume2,X} from 'lucide-vue-next'
 import type {LibraryBook} from '~/data/library/catalog'
 import {hiddenBookKey,hiddenHallKey,useChamberProgress} from '~/utils/library/chamberProgress'
 
@@ -8,35 +8,55 @@ const emit=defineEmits<{close:[];unlock:[];book:[id:string,listen:boolean]}>()
 const dialog=ref<HTMLDialogElement>()
 const roomHeading=ref<HTMLElement>(), spellHeading=ref<HTMLElement>()
 const objects=[
- {id:'letter',label:'Հին նամակ',icon:Feather,book:'gikor',question:'Ի՞նչ բառ է թաքնված նամակում',hint:'Կեսգիշերից անցած րոպեները դասավորիր 50-ից 0։'},
- {id:'compass',label:'Կողմնացույց',icon:Compass,book:'sasuntsi-davit',question:'Ո՞ր վանդակում է թաքնված բանալին',hint:'Մեկնարկից աջ գնալուց հետո առաջին շրջադարձը քեզ տանում է դեպի քարտեզի վերևը։ Մնացած շրջադարձերին հետևիր նույն ձևով։'},
- {id:'key',label:'Արույրե բանալի',icon:KeyRound,book:'qaj-nazar',question:'Ո՞ր պահարանում է բանալին',hint:'Փորձիր չորս դեպքն առանձին։ Եթե բանալին Ա-ում է, ճիշտ են Ա-ն և Գ-ն, բայց Ա-ն չի կարող հենց իր մասին ճիշտ ասել։'},
+ {id:'letter',label:'Հին նամակ',icon:Feather,book:'gikor',question:'Ի՞նչ բառ է թաքնված նամակում'},
+ {id:'compass',label:'Կողմնացույց',icon:Compass,book:'sasuntsi-davit',question:'Ո՞ր վանդակում է թաքնված բանալին'},
+ {id:'key',label:'Գաղտնագիր',icon:LockKeyhole,book:'qaj-nazar',question:'Ո՞ր գաղտնագիրն է բացում փականը'},
 ] as const
 const letterLines=[
- {time:'00:20',index:4,word:'լապտեր'},
- {time:'00:50',index:1,word:'գրիչ'},
- {time:'00:35',index:1,word:'կնիք'},
- {time:'00:00',index:2,word:'լիճ'},
- {time:'00:40',index:2,word:'պատ'},
- {time:'00:10',index:3,word:'սանդղակ'},
- {time:'00:30',index:3,word:'մեղմ'},
+ {time:'00:20',word:'լապտեր'},
+ {time:'00:50',word:'գրիչ'},
+ {time:'00:35',word:'կնիք'},
+ {time:'00:00',word:'լիճ'},
+ {time:'00:40',word:'պատ'},
+ {time:'00:10',word:'սանդղակ'},
+ {time:'00:30',word:'մեղմ'},
 ]
-const cabinets=[
- {id:'Ա',clue:'Բանալին Ա-ում կամ Դ-ում է։'},
- {id:'Բ',clue:'Բանալին Բ-ում կամ Դ-ում է։'},
- {id:'Գ',clue:'Բանալին Ա-ում կամ Բ-ում է։'},
- {id:'Դ',clue:'Բանալին Բ-ում կամ Գ-ում է։'},
-]
+const codeClues=[
+ {field:'Աստղագիտություն',clue:'Պատկերացրու մոլորակների շարքը՝ Արեգակից դեպի դուրս։ Հաշվիր Երկրից առաջ եղած մոլորակները և դրանց թվին գումարիր Մարսի ու Ուրանի միջև եղած մոլորակների թիվը։'},
+ {field:'Մաթեմատիկա',clue:'Երկնիշ թվի թվանշանների գումարը 9 է։ Երբ թվանշանների տեղերը փոխում ես, թիվը մեծանում է 45-ով։ Գտիր սկզբնական թվի տասնավորի թվանշանը։'},
+ {field:'Երաժշտություն',clue:'Նայիր երեք խմբերին՝ դո–մի–սոլ, մի–սոլ–սի, սոլ–սի–ռե։ Գտիր բոլոր երեք խմբերում հանդիպող նոտան և նշիր դրա հերթական համարը դո-ից սկսվող յոթնոտանոց շարքում։'},
+ {field:'Հայերեն',clue:'«Գիտելիք», «գաղտնարան», «մատիտ» և «տետրակ» բառերից ընտրիր այն մեկը, որի բոլոր ձայնավորները նույն տառն են։ Քանի՞ բաղաձայն կա այդ բառի առաջին ձայնավորից առաջ։'},
+] as const
 const directions=['Հյուսիս','Արևելք','Հարավ','Արևմուտք']
 const decodedWord=ref('')
 const destination=ref<number>()
 const facing=ref('')
-const cabinetChoice=ref('')
-const truePlaques=ref<string[]>([])
-const hintVisible=ref(false)
+const lockDigits=ref([0,0,0,0])
+let dialDrag:{pointer:number;index:number;y:number}|undefined
+function turnDial(index:number,steps:number){
+ lockDigits.value[index]=((lockDigits.value[index]!+steps)%10+10)%10
+ answerFeedback.value=''
+}
+function startDialDrag(event:PointerEvent,index:number){
+ if(event.button!==0||dialDrag)return
+ dialDrag={pointer:event.pointerId,index,y:event.clientY}
+ const dial=event.currentTarget as HTMLElement
+ dial.setPointerCapture(event.pointerId)
+}
+function moveDialDrag(event:PointerEvent){
+ if(!dialDrag||dialDrag.pointer!==event.pointerId)return
+ const steps=Math.trunc((dialDrag.y-event.clientY)/24)
+ if(!steps)return
+ dialDrag.y-=steps*24
+ turnDial(dialDrag.index,steps)
+}
+function stopDialDrag(event:PointerEvent){
+ if(dialDrag?.pointer===event.pointerId)dialDrag=undefined
+}
 const selected=ref<(typeof objects)[number]>()
 const {has,grant,error:progressError,sync:syncProgress}=useChamberProgress()
 const solved=computed(()=>objects.filter(item=>has('key:'+item.id)).map(item=>item.id))
+const nextPuzzle=computed(()=>objects.find(item=>!solved.value.includes(item.id))?.id)
 const answerFeedback=ref('')
 const reward=computed(()=>props.books.find(book=>book.id===selected.value?.book&&book.file))
 const puzzlesSolved=computed(()=>solved.value.length===objects.length)
@@ -149,26 +169,22 @@ function completeLock(){
  emit('unlock')
 }
 function choose(item:(typeof objects)[number]){
+ if(!props.unlocked&&item.id!==nextPuzzle.value&&!solved.value.includes(item.id))return
  selected.value=item
  answerFeedback.value=''
- hintVisible.value=false
  decodedWord.value=''
  destination.value=undefined
  facing.value=''
- cabinetChoice.value=''
- truePlaques.value=[]
-}
-function togglePlaque(id:string){
- if(truePlaques.value.includes(id))truePlaques.value=truePlaques.value.filter(plaque=>plaque!==id)
- else if(truePlaques.value.length<2)truePlaques.value=[...truePlaques.value,id]
+ lockDigits.value=[0,0,0,0]
+ dialDrag=undefined
 }
 function checkKey(){
  const item=selected.value
- if(!item||solved.value.includes(item.id))return
+ if(!item||item.id!==nextPuzzle.value)return
  const correct=item.id==='letter'?decodedWord.value.trim().toLocaleLowerCase('hy-AM')==='գաղտնի':
   item.id==='compass'?destination.value===47&&facing.value==='Հարավ':
-  cabinetChoice.value==='Դ'&&truePlaques.value.length===2&&truePlaques.value.includes('Ա')&&truePlaques.value.includes('Բ')
- if(!correct){answerFeedback.value='Բանալին այստեղ չէ։ Նորից ստուգիր հուշումները։';return}
+  lockDigits.value.join('')==='4251'
+ if(!correct){answerFeedback.value=item.id==='key'?'Փականը չբացվեց։':'Բանալին այստեղ չէ։';return}
  grant('key:'+item.id)
  answerFeedback.value='Բանալին գտնված է։'
 
@@ -192,15 +208,17 @@ onBeforeUnmount(stopListening)
     </div>
     <template v-if="!puzzlesSolved">
      <div class="lock-runes">
-      <button v-for="item in objects" :key="item.id" type="button" :class="{found:solved.includes(item.id)}" :aria-pressed="selected?.id===item.id" @click="choose(item)"><component :is="item.icon" :size="24" aria-hidden="true"/>{{item.label}}</button>
+      <button v-for="item in objects" :key="item.id" type="button" :class="{found:solved.includes(item.id), 'next-puzzle':item.id===nextPuzzle}" :disabled="item.id!==nextPuzzle&&!solved.includes(item.id)" :aria-pressed="selected?.id===item.id" @click="choose(item)"><component :is="item.icon" :size="24" aria-hidden="true"/>{{item.label}}</button>
      </div>
      <section v-if="selected" class="secret-question" aria-label="Բանալու հանելուկ" @copy="preventPuzzleCopy">
       <h3>{{selected.question}}</h3>
       <template v-if="!solved.includes(selected.id)">
        <form v-if="selected.id==='letter'" @submit.prevent="checkKey">
-        <p>Պահիր միայն ժամացույցի զարկերի պահերին գրված տողերը։ Կեսգիշերից հետո այն զարկում էր տասը րոպեն մեկ։ Կարդա վերջին զարկից դեպի առաջինը։ Յուրաքանչյուր տողի համարը ցույց է տալիս, թե նշված բառի որ տառն է պետք վերցնել։</p>
         <blockquote class="hidden-letter">
-         <span v-for="line in letterLines" :key="line.time"><time>{{line.time}}</time><b>{{line.word}}</b><span>տառ {{line.index}}</span></span>
+         <p><strong>Սիրելի՛ որոնող,</strong></p>
+         <p>Այդ գիշեր ժամացույցը զարկեց ուղիղ կեսգիշերին, ապա՝ ամեն տասը րոպեն մեկ։ Տողերից մի քանիսը գրել եմ զարկերի միջև՝ հետքերս խառնելու համար։ Դու հետևիր միայն զարկերին և կարդա վերջինից դեպի առաջինը։</p>
+         <p>Առաջին բառից վերցրու առաջին տառը։ Ամեն հաջորդ բառի մեջ մեկ տառով առաջ գնա։ Երբ հասնես չորրորդ բառին, շրջիր ուղղությունը և մնացած բառերում ամեն անգամ մեկ տառով հետ գնա։</p>
+         <span v-for="line in letterLines" :key="line.time"><time>{{line.time}}</time><b>{{line.word}}</b></span>
         </blockquote>
         <div class="puzzle-controls">
          <label>Թաքնված բառը <input v-model="decodedWord" type="text" required maxlength="20" autocomplete="off" spellcheck="false"/></label>
@@ -208,7 +226,7 @@ onBeforeUnmount(stopListening)
         </div>
        </form>
        <template v-else-if="selected.id==='compass'">
-        <p>Սկսիր կենտրոնից՝ դեմքով դեպի արևածագը։ Առաջ գնա 2 վանդակ։ Այնուհետև ամեն շրջադարձից հետո շարժվիր նշված թվով վանդակներ։ Ընտրիր և՛ վերջնական վանդակը, և՛ այն ուղղությունը, որին դեմքով կանգնած կլինես։</p>
+        <p>Սկսիր կենտրոնից՝ դեմքով դեպի արևածագը, և առաջ գնա երկու վանդակ։ Առաջին շրջադարձից հետո հյուսիս ցույց տվող ասեղը կլինի ուղիղ քո առջև։ Ամեն շրջադարձից հետո նոր ուղղությամբ անցիր նշված թվով վանդակներ։ Վերջում ընտրիր վանդակը և նշիր, թե որ կողմն ես նայում։</p>
         <ol class="route-steps" aria-label="Հերթով կատարիր այս շրջադարձերը">
          <li>Ձախ · 2</li><li>Աջ · 1</li><li>Աջ · 3</li><li>Աջ · 4</li><li>Ձախ · 1</li><li>Ձախ · 3</li><li>Աջ · 1</li>
         </ol>
@@ -223,18 +241,28 @@ onBeforeUnmount(stopListening)
          <button type="button" :disabled="destination===undefined||!facing" @click="checkKey">Փնտրել այս վանդակում</button>
         </div>
        </template>
-       <template v-else>
-        <p>Միայն մեկ պահարանում կա բանալի։ Ճիշտ է միայն երկու ցուցանակ, իսկ բանալին պահող պահարանի ցուցանակը սխալ է։ Գտիր պահարանը և նշիր ճիշտ երկու ցուցանակները։</p>
-        <div class="cabinet-puzzles" role="group" aria-label="Ճիշտ ցուցանակները">
-         <button v-for="cabinet in cabinets" :key="cabinet.id" type="button" :aria-pressed="truePlaques.includes(cabinet.id)" @click="togglePlaque(cabinet.id)"><strong>Ցուցանակ {{cabinet.id}}</strong><span>{{cabinet.clue}}</span></button>
-        </div>
+       <form v-else @submit.prevent="checkKey">
+        <p>Պատասխանիր չորս հարցերին։ Ամեն պատասխան փականի մեկ թվանշանն է։ Դիր թվանշանները ձախից աջ՝ հարցերի հերթականությամբ։</p>
+        <ol class="code-clues">
+         <li v-for="clue in codeClues" :key="clue.field"><strong>{{clue.field}}</strong><span>{{clue.clue}}</span></li>
+        </ol>
+        <fieldset class="code-lock">
+         <legend>Պտտիր թվերի անիվները</legend>
+         <div class="code-dials">
+          <div v-for="(digit,index) in lockDigits" :key="index" class="code-dial">
+           <button type="button" :aria-label="`${index+1}-րդ թվանշանը մեծացնել`" @click="turnDial(index,1)"><ChevronUp :size="17" aria-hidden="true"/></button>
+           <div class="code-digit" role="spinbutton" tabindex="0" :aria-label="`Գաղտնագրի ${index+1}-րդ թվանշանը`" aria-valuemin="0" aria-valuemax="9" :aria-valuenow="digit"
+            @keydown.up.prevent="turnDial(index,1)" @keydown.down.prevent="turnDial(index,-1)" @pointerdown="startDialDrag($event,index)" @pointermove="moveDialDrag" @lostpointercapture="stopDialDrag">
+            <span :key="digit">{{digit}}</span>
+           </div>
+           <button type="button" :aria-label="`${index+1}-րդ թվանշանը փոքրացնել`" @click="turnDial(index,-1)"><ChevronDown :size="17" aria-hidden="true"/></button>
+          </div>
+         </div>
+        </fieldset>
         <div class="puzzle-controls">
-         <label>Բանալին պահող պահարանը <select v-model="cabinetChoice"><option value="" disabled>Ընտրիր պահարանը</option><option v-for="cabinet in cabinets" :key="cabinet.id">{{cabinet.id}}</option></select></label>
-         <button type="button" :disabled="!cabinetChoice||truePlaques.length!==2" @click="checkKey">Փորձել պահարանը</button>
+         <button type="submit">Փորձել գաղտնագիրը</button>
         </div>
-       </template>
-       <button type="button" class="puzzle-hint" :aria-expanded="hintVisible" @click="hintVisible=!hintVisible">{{hintVisible?'Թաքցնել հուշումը':'Հուշում'}}</button>
-       <p v-if="hintVisible" class="puzzle-clue">{{selected.hint}}</p>
+       </form>
       </template>
       <p class="secret-feedback" role="status">{{solved.includes(selected.id)?'Բանալին գտնված է։':answerFeedback}}</p>
      </section>
@@ -306,6 +334,7 @@ onBeforeUnmount(stopListening)
 .secret-panel{padding:clamp(16px,4vw,30px);background:radial-gradient(ellipse at 50% 15%,#253a37,#132024 70%)}
 .secret-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
 .secret-header h2{font-size:clamp(20px,3.7vw,30px);line-height:1.35;margin:0;color:#f9dfac}
+#secret-title:focus{outline:none}
 .secret-close,.secret-return,.lock-runes button,.reward-actions button{min-height:44px;border:1px solid #bc915e88;background:#2b281f;color:#f8e8cb;border-radius:9px;padding:8px 13px;cursor:pointer}
 .secret-close{display:grid;place-items:center;min-width:44px;padding:0}
 .secret-return,.reward-actions button{display:inline-flex;align-items:center;gap:8px}
@@ -341,7 +370,12 @@ onBeforeUnmount(stopListening)
 @media(prefers-reduced-motion:reduce){.spell-final.is-listening .spell-emblem{animation:none}}
 
 .lock-slots .lit{color:#ffe29f;text-shadow:0 0 10px #f8bd66}
-.lock-runes button{display:grid;justify-items:center;gap:8px;flex:1;max-width:135px;min-width:74px;font-size:12px;padding:10px 4px;color:#ffdf9e}
+.lock-runes button{display:grid;justify-items:center;gap:8px;flex:1 1 74px;max-width:135px;min-width:max-content;white-space:nowrap;font-size:12px;padding:10px 4px;color:#ffe5b0;border-color:#d8ad71;background:#533820}
+@media(prefers-reduced-motion:no-preference){
+ .lock-runes .next-puzzle>svg{animation:lock-icon-color 2.6s ease-in-out infinite}
+}
+.lock-runes .next-puzzle>svg{color:#ffc46b}
+@keyframes lock-icon-color{50%{color:#fff3cf}}
 .secret-feedback{min-height:1.3em;margin:10px 0 0;color:#ffd783;font-size:13px}
 .secret-table{position:relative;isolation:isolate;display:grid;align-content:end;min-height:242px;border-radius:13px;overflow:hidden;border:1px solid #875f45;background:radial-gradient(ellipse at 50% 22%,#a36b38 0,#57402f 26%,#182426 70%);}
 .secret-table::before{content:'';position:absolute;inset:46% -10% -5%;z-index:-1;background:repeating-linear-gradient(3deg,#29150a22 0 3px,transparent 4px 11px),linear-gradient(165deg,#966440,#442a1f 75%);border-top:6px solid #ba8355;border-radius:50% 50% 0 0 / 28% 28% 0 0}
@@ -363,9 +397,10 @@ onBeforeUnmount(stopListening)
 .secret-reward img{object-fit:cover;border-radius:4px}
 .secret-reward p{margin-bottom:6px;color:#c9b9a3}
 
-.hidden-letter{display:grid;gap:4px;width:max-content;max-width:100%;margin:12px auto;padding:12px 17px;border:1px solid #bf8e53;border-radius:6px;background:#f0d6a7;color:#372417;text-align:left;font-size:13px;line-height:1.6}
+.hidden-letter{display:grid;gap:4px;width:min(100%,440px);margin:12px auto;padding:12px 17px;border:1px solid #bf8e53;border-radius:6px;background:#f0d6a7;color:#372417;text-align:left;font-size:13px;line-height:1.6}
+.secret-question .hidden-letter p{margin:0 0 8px;color:inherit}
 .puzzle-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:10px 0}
-.puzzle-controls input,.puzzle-controls select,.puzzle-controls button,.puzzle-hint,.cabinet-puzzles button,.compass-cells button{min-height:44px;padding:6px 10px;border:1px solid #bc915eaa;border-radius:7px;background:#2b281f;color:#f8e8cb}
+.puzzle-controls input,.puzzle-controls select,.puzzle-controls button,.puzzle-hint,.compass-cells button{min-height:44px;padding:6px 10px;border:1px solid #bc915eaa;border-radius:7px;background:#2b281f;color:#f8e8cb}
 .puzzle-controls input{width:125px;margin-left:5px}.puzzle-controls button:disabled{opacity:.45}
 .puzzle-hint{min-height:40px;background:transparent}
 .puzzle-clue{margin:7px 0;color:#ffe2a4}
@@ -374,10 +409,20 @@ onBeforeUnmount(stopListening)
 .compass-cells{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
 .compass-cells button{padding:0;min-height:0;aspect-ratio:1;border-radius:4px;font-size:14px}
 .compass-cells .is-origin{color:#ffd98f;background:#544124;font-size:22px}
-.cabinet-puzzles{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px;margin:12px 0}
-.cabinet-puzzles button{display:grid;align-content:start;gap:5px;text-align:left}
-.cabinet-puzzles strong{color:#ffdc97}
-.hidden-letter>span{display:grid;grid-template-columns:50px 1fr auto;gap:12px}.hidden-letter time,.hidden-letter>span>span{font-variant-numeric:tabular-nums;color:#63421e}
+.code-clues{width:min(100%,400px);margin:12px auto;padding-inline-start:1.6em;list-style:decimal;text-align:left}
+.code-clues li{padding:6px 0;border-bottom:1px solid #bc915e66}
+.code-clues strong,.code-clues li::marker{color:#ffdc97}
+.code-clues span{display:block;line-height:1.4}
+.code-lock{min-width:0;width:max-content;max-width:100%;margin:16px auto 0;padding:6px 8px 8px;border:1px solid #bc915e88;border-radius:10px;background:#211811}
+.code-lock legend{margin:auto;padding:0 6px;color:#f5dba9;font-size:13px}
+.code-dials{display:flex;justify-content:center;gap:4px}
+.code-dial{display:grid;width:clamp(33px,11vw,48px);overflow:hidden;border:1px solid #9c774d88;border-radius:5px;background:linear-gradient(#2b2118,#775234 54%,#2b2118)}
+.code-dial button{display:grid;place-items:center;min-height:32px;color:#ffe0aa}
+.code-digit{display:grid;place-items:center;min-height:42px;overflow:hidden;border-block:1px solid #c7985f88;color:#fff0cc;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;cursor:ns-resize;touch-action:none}
+.code-digit:focus-visible{outline:2px solid #f7cb83;outline-offset:-2px}
+@media(prefers-reduced-motion:no-preference){.code-digit span{animation:code-digit-roll .18s ease-out}}
+@keyframes code-digit-roll{from{opacity:.5;transform:translateY(30%)}}
+.hidden-letter>span{display:grid;grid-template-columns:50px 1fr;gap:12px}.hidden-letter time{font-variant-numeric:tabular-nums;color:#63421e}
 .route-steps{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:9px 0;list-style:none;padding:0}
 .route-steps>li{padding:4px 6px;border:1px solid #bc915e72;border-radius:4px}
 .lock-runes button:disabled{opacity:.5;cursor:default}

@@ -23,6 +23,9 @@ const selectedBook=ref<LibraryBook|null>(null)
 const pullouts=new Map<string,ReturnType<typeof createBookPullout>>()
 let selectedCopy:string|undefined
 const doorAimed=ref(false)
+const gazeProgress=ref(0)
+let doorLookStarted:number|undefined
+let doorLastSeen:number|undefined
 const keyFragmentAimed=ref(false)
 const atSecretDoor=ref(false)
 const chamberPosition=ref<'hall'|'entering'|'inside'|'leaving'>('hall')
@@ -333,7 +336,7 @@ watch(()=>props.doorUnlocked,unlocked=>{
  if(unlocked&&atSecretDoor.value)void nextTick(()=>host.value?.focus({preventScroll:true}))
 })
 function keyUp(e:KeyboardEvent){keys.delete(e.code)}
-function clearInput(){clearTimeout(clickTimer);cancelShelfDrag();if(!chamberMoving.value){journey=undefined;touring.value=false}hovered.value=null;doorAimed.value=false;keyFragmentAimed.value=false;hoverPoint=undefined;walkVelocity.set(0,0);keys.clear();joystick.value={x:0,y:0};joyId=undefined;down=undefined;gazeKey=undefined}
+function clearInput(){clearTimeout(clickTimer);cancelShelfDrag();if(!chamberMoving.value){journey=undefined;touring.value=false}hovered.value=null;resetDoorHint();keyFragmentAimed.value=false;hoverPoint=undefined;walkVelocity.set(0,0);keys.clear();joystick.value={x:0,y:0};joyId=undefined;down=undefined;gazeKey=undefined;gazeProgress.value=0}
 function clearShelfDrag(){
  clearTimeout(shelfHoldTimer);shelfHoldTimer=undefined
  if(!shelfDrag)return
@@ -510,12 +513,28 @@ function collectKeyFragment(){
 function bookCopyKey(hit:Pick<THREE.Intersection,'object'|'instanceId'>){
  return hit.object.uuid+':'+(hit.instanceId??'single')
 }
+function resetDoorHint(){
+ doorAimed.value=false
+ doorLookStarted=undefined
+ doorLastSeen=undefined
+}
+function updateDoorHint(onDoor:boolean,time:number){
+ if(onDoor){
+  doorLookStarted??=time
+  doorLastSeen=time
+  if(time-doorLookStarted>=120)doorAimed.value=true
+ }else{
+  doorLookStarted=undefined
+  if(doorLastSeen!==undefined&&time-doorLastSeen>=220)resetDoorHint()
+ }
+}
 function updateGaze(time:number){
  if(props.secretOpen||selectedBook.value||journey||joyId!==undefined||shelfDrag?.activated){
   hovered.value=null
-  doorAimed.value=false
+  resetDoorHint()
   keyFragmentAimed.value=false
   gazeKey=undefined
+  gazeProgress.value=0
   return
  }
  if(time-lastGaze<65)return
@@ -528,17 +547,21 @@ function updateGaze(time:number){
  const book=hit?props.books.find(book=>book.id===hit.object.userData.bookId):undefined
  hovered.value=book??null
  const onDoor=Boolean(hit&&isSecretDoor(hit.object))
- doorAimed.value=onDoor
+ if(book)resetDoorHint()
+ else updateDoorHint(onDoor,time)
  const onFragment=Boolean(hit&&hit.object===keyFragment)
  keyFragmentAimed.value=onFragment
- if(!hit||!key||(!book&&!onDoor&&!onFragment)||gazeBlocked===key||down||keys.size||walkVelocity.lengthSq()>.004){gazeKey=undefined;return}
- if(gazeKey!==key){gazeKey=key;gazeStarted=time;return}
- if(time-gazeStarted>=gazeHoldMs){
-  if(onDoor){
-   if(props.doorUnlocked)atSecretDoor.value=true
-   else openSecretLock()
-   gazeBlocked=key
-  }else if(onFragment)collectKeyFragment()
+ if(!hit||!key||onDoor||(!book&&!onFragment)||gazeBlocked===key||down||keys.size||walkVelocity.lengthSq()>.004){
+  gazeKey=undefined
+  gazeProgress.value=0
+  return
+ }
+ if(gazeKey!==key){gazeKey=key;gazeStarted=time}
+ const elapsed=time-gazeStarted
+ gazeProgress.value=Math.min(1,elapsed/gazeHoldMs)
+ if(elapsed>=gazeHoldMs+160){
+  gazeProgress.value=0
+  if(onFragment)collectKeyFragment()
   else toggleBookCopy(hit)
  }
 }
@@ -621,7 +644,7 @@ onMounted(async()=>{
   listen(document,'visibilitychange',()=>{if(document.hidden){clearInput();stopEntryCamera()}})
   listen(window,'pagehide',stopEntryCamera)
   listen(document,'pointerlockchange',()=>{locked.value=document.pointerLockElement===renderer?.domElement;if(!locked.value)clearInput()})
-  listen(renderer.domElement,'pointerdown',pointerDown as EventListener);listen(renderer.domElement,'pointermove',pointerMove as EventListener);listen(renderer.domElement,'pointerup',pointerUp as EventListener);listen(renderer.domElement,'pointercancel',()=>{cancelShelfDrag();down=undefined});listen(renderer.domElement,'lostpointercapture',()=>{cancelShelfDrag();down=undefined});listen(renderer.domElement,'pointerleave',()=>{hovered.value=null;doorAimed.value=false;keyFragmentAimed.value=false;hoverPoint=undefined});listen(renderer.domElement,'contextmenu',e=>e.preventDefault())
+  listen(renderer.domElement,'pointerdown',pointerDown as EventListener);listen(renderer.domElement,'pointermove',pointerMove as EventListener);listen(renderer.domElement,'pointerup',pointerUp as EventListener);listen(renderer.domElement,'pointercancel',()=>{cancelShelfDrag();down=undefined});listen(renderer.domElement,'lostpointercapture',()=>{cancelShelfDrag();down=undefined});listen(renderer.domElement,'pointerleave',()=>{if(mobile.value)return;hovered.value=null;resetDoorHint();keyFragmentAimed.value=false;hoverPoint=undefined});listen(renderer.domElement,'contextmenu',e=>e.preventDefault())
   listen(renderer.domElement,'dblclick',((event:MouseEvent)=>{event.preventDefault();clearTimeout(clickTimer);approachPoint(event.clientX,event.clientY)}) as EventListener)
   listen(renderer.domElement,'webglcontextlost',e=>{e.preventDefault();failed.value=true;clearInput();emit('error')})
   renderFrame=time=>{
@@ -748,7 +771,7 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
    <aside v-if="hovered&&!selectedBook" class="book-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><img :src="hovered.cover" :alt="hovered.title"/><div><small>{{libraryTopics.find(topic=>topic.id===hovered?.topic)?.short}}</small><strong>{{hovered.title}}</strong><span>{{hovered.author}}</span></div></aside>
    <aside v-if="doorAimed&&!selectedBook" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><DoorClosed :size="19"/><strong>{{doorUnlocked?'Մտնել գաղտնի սենյակ':'Այս դուռը բացելու համար չորս բանալի է անհրաժեշտ։ Իսկ այն, ինչ ներսում է, բացահայտելու համար՝ մի ամբողջ կյանք։'}}</strong></aside>
    <aside v-if="keyFragmentAimed&&keyFragmentAvailable&&!selectedBook&&chamberPosition==='hall'" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><KeyRound :size="19"/><strong>Բանալու կես</strong></aside>
-   <div v-if="chamberPosition==='hall'&&(locked||(mobile&&!selectedBook))" class="hall-crosshair" :class="{'hall-crosshair-touch':mobile,'is-aimed':mobile&&(hovered||doorAimed||keyFragmentAimed)}" aria-hidden="true"/>
+   <div v-if="chamberPosition==='hall'&&(locked||(mobile&&!selectedBook))" class="hall-crosshair" :class="{'hall-crosshair-touch':mobile,'is-aimed':mobile&&(hovered||doorAimed||keyFragmentAimed)}" aria-hidden="true"><AimProgressRing v-if="mobile&&gazeProgress>0" :progress="gazeProgress"/></div>
    <div v-if="chamberPosition==='hall'" class="hall-bottom"><div class="hall-instructions"><Move :size="15"/><span>{{mobile?'Նշակետը պահիր գրքի վրա 1 վրկ · Քաշելով՝ նայել · Լծակով՝ քայլել':locked?'Քլիք՝ ընտրել գիրքը · WASD՝ քայլել · Esc՝ ազատել մկնիկը':'Քլիք՝ ընտրել գիրքը · WASD՝ քայլել · Քաշելով՝ նայել'}}</span></div></div>
    <div v-if="mobile&&chamberPosition==='hall'" class="touch-joystick" role="group" aria-label="Քայլելու touch joystick" @pointerdown="joystickDown" @pointermove="joystickMove" @pointerup="joystickUp" @pointercancel="joystickUp" @lostpointercapture="joystickUp"><ArrowUp class="joy-up" :size="13"/><ArrowDown class="joy-down" :size="13"/><ArrowLeft class="joy-left" :size="13"/><ArrowRight class="joy-right" :size="13"/><span :style="{transform:`translate(${joystick.x*28}px,${joystick.y*28}px)`}"/></div>
    <span v-if="touring" class="tour-status" :class="{'chamber-exit-status':chamberPosition==='leaving'}" role="status">{{chamberPosition==='entering'?'Անցնում ենք դռնով…':chamberPosition==='leaving'?'Վերադառնում ենք սրահ…':passageTravelling?'Բացվում է անցումը…':'Մոտենում ենք նշված կետին…'}}</span><p v-if="tip&&chamberPosition==='hall'" class="hall-tip" role="status">{{tip}}</p>
@@ -772,6 +795,7 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
 
 .door-hover{align-items:center;width:max-content;max-width:calc(100% - 28px);color:#f1d6a0}
 .door-hover>svg{flex-shrink:0}
+.door-hover.book-hover-touch{backdrop-filter:none;background:#061421}
 .hall-door-action{position:absolute;right:clamp(13px,3vw,25px);top:76px;z-index:4;max-width:calc(100% - 26px);flex-wrap:wrap;justify-content:flex-end}
 .hall-door-action button{min-height:44px}
 
