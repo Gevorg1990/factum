@@ -69,8 +69,19 @@ export function createChamberScene(parent:T.Group,mobile:boolean){
 
  const reflectionFrames=new T.Group();reflectionFrames.visible=false;parent.add(reflectionFrames)
  const mirrorSurfaces:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>[]=[]
+ const mobileMirrors:{sprite:T.Sprite;span:number}[]=[]
+ const viewDirection=new T.Vector3(),toMirror=new T.Vector3(),mirrorPosition=new T.Vector3()
  let cameraImage:T.CanvasTexture|undefined
  function mirror(x:number,y:number,z:number,width:number,height:number,rx=0,ry=0){
+  if(mobile){
+   const sprite=new T.Sprite(new T.SpriteMaterial({transparent:true,depthWrite:false,toneMapped:false,fog:false}))
+   sprite.position.set(x,y,z)
+   sprite.layers.set(CHAMBER_MIRROR_LAYER)
+   sprite.visible=false
+   reflectionFrames.add(sprite)
+   mobileMirrors.push({sprite,span:Math.min(width,height)})
+   return
+  }
   const panel=new T.Group();panel.position.set(x,y,z);panel.rotation.set(rx,ry,0);reflectionFrames.add(panel)
   const glass=new T.MeshBasicMaterial({color:'#ffffff',side:T.FrontSide,toneMapped:false,fog:false})
   const geometry=new T.PlaneGeometry(width,height)
@@ -110,6 +121,29 @@ export function createChamberScene(parent:T.Group,mobile:boolean){
    uv.needsUpdate=true
    surface.material.map=cameraImage??null
    surface.material.needsUpdate=true
+  }
+  for(const {sprite} of mobileMirrors){
+   sprite.visible=false
+   sprite.material.map=cameraImage??null
+   sprite.material.needsUpdate=true
+  }
+ }
+ function updateReflectionView(camera:T.PerspectiveCamera){
+  if(!cameraImage||!mobileMirrors.length)return
+  const {width,height}=cameraImage.image as HTMLCanvasElement
+  camera.getWorldDirection(viewDirection)
+  const viewHeightScale=2*Math.tan(T.MathUtils.degToRad(camera.fov/2))/camera.zoom
+  for(const {sprite,span} of mobileMirrors){
+   toMirror.copy(sprite.getWorldPosition(mirrorPosition)).sub(camera.position)
+   const depth=toMirror.dot(viewDirection)
+   // Fade toward room corners while keeping the portrait parallel to the phone screen.
+   const opacity=T.MathUtils.smoothstep(depth/toMirror.length(),.72,.94)
+   sprite.visible=opacity>0&&depth>.1
+   if(!sprite.visible)continue
+   const viewHeight=depth*viewHeightScale
+   const size=Math.min(span/Math.max(width,height),viewHeight*.92/height,viewHeight*camera.aspect*.92/width)
+   sprite.scale.set(width*size,height*size,1)
+   sprite.material.opacity=opacity
   }
  }
  function setMode(mode:'hidden'|'white'|'archive'){
@@ -229,5 +263,5 @@ export function createChamberScene(parent:T.Group,mobile:boolean){
   }
   return result
  }
- return {animate,project,setReflection,setMode,front}
+ return {animate,project,setReflection,updateReflectionView,setMode,front}
 }

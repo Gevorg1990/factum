@@ -712,6 +712,7 @@ onMounted(async()=>{
    const archiveMode=archiveOnEntry.value&&chamberPosition.value!=='hall'
    if(world){
     world.setMode(mirrorMode?'white':archiveMode?'archive':'hidden')
+    if(mirrorMode)world.updateReflectionView(camera)
     if(archiveMode)world.animate(time,dt,Boolean(motionPreference?.matches),openedPassage,openedLocks,orbSurge)
     if(chamberPosition.value==='inside'&&time-projectAt>55){
      projectAt=time
@@ -740,7 +741,7 @@ onUnmounted(()=>{
  stopEntryCamera()
  disposed=true;setChamberReflection(null);clearTimeout(clickTimer);clearShelfDrag();pullouts.forEach(animation=>animation.restore());pullouts.clear();clearInput();if(document.pointerLockElement===renderer?.domElement)document.exitPointerLock();cleanup.forEach(fn=>fn());observer?.disconnect();intersection?.disconnect();renderer?.setAnimationLoop(null)
  const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>(),textures=new Set<THREE.Texture>()
- scene?.traverse(object=>{if(object instanceof THREE.Mesh||object instanceof THREE.Points){geometries.add(object.geometry);for(const material of Array.isArray(object.material)?object.material:[object.material]){materials.add(material);for(const value of Object.values(material))if(value instanceof THREE.Texture)textures.add(value)}}})
+ scene?.traverse(object=>{if(object instanceof THREE.Mesh||object instanceof THREE.Points||object instanceof THREE.Sprite){if(!(object instanceof THREE.Sprite))geometries.add(object.geometry);for(const material of Array.isArray(object.material)?object.material:[object.material]){materials.add(material);for(const value of Object.values(material))if(value instanceof THREE.Texture)textures.add(value)}}})
  geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());environmentTarget?.dispose();renderer?.dispose();renderer?.domElement.remove()
 })
 defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive})
