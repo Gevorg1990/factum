@@ -93,6 +93,13 @@ test('one mirrored camera texture covers both horizontal surfaces and all four w
    const depth=camera.position.distanceTo(sprite.position)
    assert.ok(sprite.scale.x<2*depth*Math.tan(70*Math.PI/360)*camera.aspect)
   }
+  const front=sprites[0]!
+  const direction=front.getWorldPosition(new THREE.Vector3()).sub(camera.position).normalize()
+  camera.lookAt(camera.position.clone().add(direction.applyAxisAngle(new THREE.Vector3(0,1,0),Math.PI/6)))
+  mobileChamber.updateReflectionView(camera)
+  assert.equal(front.material.opacity,1)
+  assert.equal(front.material.map?.generateMipmaps,false)
+  assert.equal(front.material.map?.minFilter,THREE.LinearFilter)
   mobileChamber.setReflection(null)
   assert.ok(sprites.every(sprite=>!sprite.visible&&sprite.material.map===null))
  }finally{

@@ -20,7 +20,8 @@ export async function prepareMirrorForeground(video:HTMLVideoElement,modelPath:s
  const analysisInput=mobile?document.createElement('canvas'):undefined
  const analysis=analysisInput?.getContext('2d')
 
- const scale=Math.min(1,(mobile?384:560)/Math.max(video.videoWidth,video.videoHeight))
+ // Keep the displayed portrait sharper while the mobile segmentation input stays small.
+ const scale=Math.min(1,(mobile?640:560)/Math.max(video.videoWidth,video.videoHeight))
  if(!Number.isFinite(scale)||!video.videoWidth||!video.videoHeight)throw new Error('Reflection video is not ready')
  const width=reflection.width=foreground.width=Math.max(1,Math.round(video.videoWidth*scale))
  const height=reflection.height=foreground.height=Math.max(1,Math.round(video.videoHeight*scale))
@@ -37,8 +38,8 @@ export async function prepareMirrorForeground(video:HTMLVideoElement,modelPath:s
  const verticalFade=subject.createLinearGradient(0,0,0,height)
  verticalFade.addColorStop(0,'transparent')
  verticalFade.addColorStop(.035,'#000')
- verticalFade.addColorStop(.8,'#000')
- verticalFade.addColorStop(.91,'rgba(0,0,0,0.5)')
+ verticalFade.addColorStop(mobile ? .9 : .8,'#000')
+ verticalFade.addColorStop(mobile ? .96 : .91,'rgba(0,0,0,0.5)')
  verticalFade.addColorStop(1,'transparent')
  const files=await FilesetResolver.isSimdSupported()?simd:scalar
  const makeSegmenter=(delegate:'GPU'|'CPU')=>ImageSegmenter.createFromOptions(files,{

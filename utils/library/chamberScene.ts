@@ -107,6 +107,10 @@ export function createChamberScene(parent:T.Group,mobile:boolean){
   if(canvas){
    cameraImage=new T.CanvasTexture(canvas)
    cameraImage.colorSpace=T.SRGBColorSpace
+   if(mobile){
+    cameraImage.generateMipmaps=false
+    cameraImage.minFilter=T.LinearFilter
+   }
    cameraImage.repeat.x=-1
    cameraImage.offset.x=1
   }
@@ -137,7 +141,7 @@ export function createChamberScene(parent:T.Group,mobile:boolean){
    toMirror.copy(sprite.getWorldPosition(mirrorPosition)).sub(camera.position)
    const depth=toMirror.dot(viewDirection)
    // Fade toward room corners while keeping the portrait parallel to the phone screen.
-   const opacity=T.MathUtils.smoothstep(depth/toMirror.length(),.72,.94)
+   const opacity=T.MathUtils.smoothstep(depth/toMirror.length(),.71,.85)
    sprite.visible=opacity>0&&depth>.1
    if(!sprite.visible)continue
    const viewHeight=depth*viewHeightScale
