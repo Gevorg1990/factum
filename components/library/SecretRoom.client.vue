@@ -272,7 +272,7 @@ onBeforeUnmount(stopListening)
      <p role="status">Գտած կեսեր՝ {{halfCount}} / 2։ Երկու կեսը միասին կդառնան չորրորդ բանալին։</p>
      <p v-if="!bookKeyFound&&keyBook?.title.trim()==='Անուշ'">Լոռվա լեռներում հին սովորույթը սիրուց ուժեղ գտնվեց։ Երբ պատմությունը լռի, մի շտապիր փակել գիրքը։</p>
      <p v-else-if="!bookKeyFound">Փնտրիր «{{keyBook?.title}}» գիրքը։ Երբ պատմությունն ավարտվի, մի շտապիր այն փակել։</p>
-     <p v-if="!hallKeyFound&&shelfKeyBook?.id===hallKeyBookId">Առաջին անգամ հետքը նրանց տուն հասցրեց։ Երկրորդ անգամ հետքն անհետացավ։ Իսկ այս անգամ այն մնացել է գրապահարանում։</p>
+     <p v-if="!hallKeyFound&&shelfKeyBook?.id===hallKeyBookId">Նրան ճանաչեցին մի իրով, որը շտապելիս թողել էր հետևում։ Այս անգամ էլ հետքը մնացել է գրապահարանում։</p>
      <p v-else-if="!hallKeyFound&&shelfKeyBook">Սրահում գտիր «{{shelfKeyBook.title}}» գիրքը և նայիր նրա հետևում։</p>
      <button v-if="hallUnavailable&&!hallKeyFound" type="button" class="puzzle-hint" @click="grant(hiddenHallKey)">Փնտրել դարակի գրքերի հետևում</button>
     </section>
