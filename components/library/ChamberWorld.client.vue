@@ -4,7 +4,7 @@ import type {ChamberAnchor,ChamberObject,ChamberAction} from '~/utils/library/ch
 import {chamberDay,chestRiddles,journal,orbRiddles} from '~/data/library/chamber'
 import {useChamberProgress} from '~/utils/library/chamberProgress'
 
-const props=defineProps<{anchors:readonly ChamberAnchor[];fallback?:boolean;cameraStream?:MediaStream;introReady?:boolean;archiveOnEntry?:boolean}>()
+const props=defineProps<{anchors:readonly ChamberAnchor[];fallback?:boolean;mobile?:boolean;cameraStream?:MediaStream;introReady?:boolean;archiveOnEntry?:boolean}>()
 const emit=defineEmits<{leave:[];reveal:[opened:boolean];locks:[count:number];surge:[active:boolean];explore:[];legacy:[];reflection:[canvas:HTMLCanvasElement|null];cameraStop:[];archive:[active:boolean];roomReady:[]}>()
 const {has,grant}=useChamberProgress()
 const modelBase=useRuntimeConfig().app.baseURL
@@ -33,6 +33,7 @@ function toggleArchiveList(){
  expandedMap.value=!expandedMap.value
 }
 const preview=ref<HTMLVideoElement>()
+const showMobileReflection=ref(false)
 let processor:Awaited<ReturnType<typeof import('~/utils/library/mirrorForeground').prepareMirrorForeground>>|undefined
 let reflectionTimer:ReturnType<typeof setTimeout>|undefined
 let reflectionRun=0
@@ -43,6 +44,7 @@ function stopReflection(){
 function clearReflection(){
  clearTimeout(reflectionTimer)
  reflectionRun++
+ showMobileReflection.value=false
  if(preview.value)preview.value.srcObject=null
  processor?.stop()
  processor=undefined
@@ -59,9 +61,13 @@ async function startReflection(){
   video.srcObject=stream
   await video.play()
   if(run!==reflectionRun)return
+  if(props.mobile){
+   showMobileReflection.value=true
+   return
+  }
   const {prepareMirrorForeground}=await import('~/utils/library/mirrorForeground')
   if(run!==reflectionRun)return
-  const foreground=await prepareMirrorForeground(video,`${modelBase}vendor/mirror/selfie-multiclass-v1.tflite`,window.matchMedia('(pointer: coarse)').matches)
+  const foreground=await prepareMirrorForeground(video,`${modelBase}vendor/mirror/selfie-multiclass-v1.tflite`)
   if(run!==reflectionRun){foreground.stop();return}
   processor=foreground
   foreground.start(canvas=>emit('reflection',canvas),stopReflection)
@@ -224,7 +230,7 @@ defineExpose({open})
 
 <template>
  <section ref="area" class="chamber-world" :class="{'chamber-fallback':fallback,'white-mirrors':!archive&&!fallback}" tabindex="-1" aria-label="Գրքերի գաղտնի սենյակ" @keydown.esc.stop="escape">
-  <video v-if="cameraStream" ref="preview" class="reflection-video" muted playsinline autoplay aria-hidden="true"/>
+  <video v-if="cameraStream" ref="preview" class="reflection-video" :class="{'reflection-video-full':showMobileReflection}" muted playsinline aria-hidden="true"/>
   <div v-if="!panel" class="chamber-tools">
    <button v-if="archive" type="button" aria-label="Կնիքների մատյան" @click="open('awards')"><Award :size="19"/></button>
    <button v-if="archive&&!fallback" type="button" aria-label="Սենյակի առարկաները" :aria-expanded="expandedMap" @click="toggleArchiveList"><Map :size="19"/></button>
@@ -312,6 +318,7 @@ defineExpose({open})
 
 <style scoped>
 .reflection-video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.reflection-video-full{inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:1}
 .chamber-world{position:absolute;inset:0;z-index:5;pointer-events:none;color:#f3e2c6;font-size:clamp(.83rem,1.6vw,1rem);outline:none}
 .chamber-world button,.chamber-list,.chamber-desk{pointer-events:auto}.chamber-world button{min-height:44px;padding:7px 13px;cursor:pointer;line-height:1.28;border:1px solid #cda35b80;border-radius:8px;color:#f8e5b8;background:#231a1df5}.chamber-world button:hover,.chamber-world button:focus-visible{background:#483027;outline:1px solid #ecc576;outline-offset:2px}.chamber-world button:disabled{opacity:.6;cursor:default}
 .chamber-tools{position:absolute;right:clamp(9px,2vw,23px);top:clamp(12px,2vw,22px);display:flex;gap:6px;align-items:center}.chamber-tools button{display:flex;align-items:center;gap:6px;min-width:44px;justify-content:center;padding-inline:9px}.chamber-tools .leave{background:#16191ef0}
@@ -337,7 +344,7 @@ defineExpose({open})
 @keyframes welcome-in{from{opacity:0;translate:0 10px}}@keyframes turn-leaf{from{transform:perspective(750px) rotateY(-22deg);opacity:.65}}@keyframes lock-snap{50%{transform:scale(1.14);filter:brightness(1.6)}}@keyframes orb-pulse{40%{box-shadow:0 0 40px #73d6bdb0}}
 @media(max-width:520px){.chamber-tools{top:43px}.chamber-list{top:93px}.anchor-label{display:none}.chamber-desk{max-height:min(78%,74dvh)}.chamber-world .chamber-anchor{width:40px}.chamber-world .seal{min-height:44px}}
 .white-mirrors .chamber-tools button{background:#fffffff2;color:#21313a;border-color:#64767f70}
-.white-mirrors .chamber-tools{top:max(clamp(12px,2vw,22px),env(safe-area-inset-top));right:max(clamp(9px,2vw,23px),env(safe-area-inset-right))}
+.white-mirrors .chamber-tools{z-index:1;top:max(clamp(12px,2vw,22px),env(safe-area-inset-top));right:max(clamp(9px,2vw,23px),env(safe-area-inset-right))}
 .white-mirrors .chamber-tools button:hover{background:#e9f1f3;outline-color:#314c58}
 @media(max-width:380px){.chamber-tools{max-width:calc(100% - 18px);flex-wrap:wrap;justify-content:flex-end}.chamber-list{top:136px}}
 @media(prefers-reduced-motion:reduce){.chamber-world *{animation:none!important;transition:none!important}}

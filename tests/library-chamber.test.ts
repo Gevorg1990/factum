@@ -76,43 +76,10 @@ test('one mirrored camera texture covers both horizontal surfaces and all four w
 
   const mobileRoom=new THREE.Group()
   const mobileChamber=createChamberScene(mobileRoom,true)
-  const camera=new THREE.PerspectiveCamera(70,9/19.5,.1,100)
-  camera.position.copy(center)
-  const portrait={width:360,height:640} as HTMLCanvasElement
-  mobileChamber.setReflection(portrait)
   mobileChamber.setMode('white')
-  const sprites:import('three').Sprite[]=[]
-  mobileRoom.traverse(object=>{if(object instanceof THREE.Sprite)sprites.push(object)})
-  assert.equal(sprites.length,6)
-  for(const sprite of sprites){
-   camera.lookAt(sprite.getWorldPosition(new THREE.Vector3()))
-   mobileChamber.updateReflectionView(camera)
-   assert.equal(sprite.visible,true)
-   assert.equal(sprite.material.opacity,1)
-   assert.ok(Math.abs(sprite.scale.x/sprite.scale.y-portrait.width/portrait.height)<1e-10)
-   const depth=camera.position.distanceTo(sprite.position)
-   assert.ok(sprite.scale.x<2*depth*Math.tan(70*Math.PI/360)*camera.aspect)
-  }
-  const front=sprites[0]!
-  const direction=front.getWorldPosition(new THREE.Vector3()).sub(camera.position).normalize()
-  camera.lookAt(camera.position.clone().add(direction.applyAxisAngle(new THREE.Vector3(0,1,0),Math.PI/6)))
-  mobileChamber.updateReflectionView(camera)
-  assert.equal(front.material.opacity,1)
-  assert.equal(front.material.map?.generateMipmaps,false)
-  assert.equal(front.material.map?.minFilter,THREE.LinearFilter)
-  for(const position of [center,new THREE.Vector3(0,3.8,-5.58)]){
-   camera.position.copy(position)
-   for(let degrees=0;degrees<360;degrees+=2){
-    const angle=THREE.MathUtils.degToRad(degrees)
-    camera.lookAt(camera.position.clone().add(new THREE.Vector3(Math.sin(angle),0,-Math.cos(angle))))
-    mobileChamber.updateReflectionView(camera)
-    const visible=sprites.filter(sprite=>sprite.visible).length
-    assert.ok(visible<=1,'mobile reflections do not overlap during turns')
-    if(position!==center)assert.equal(visible,1)
-   }
-  }
-  mobileChamber.setReflection(null)
-  assert.ok(sprites.every(sprite=>!sprite.visible&&sprite.material.map===null))
+  const reflectionLayer:import('three').Object3D[]=[]
+  mobileRoom.traverse(object=>{if(object.layers.isEnabled(1))reflectionLayer.push(object)})
+  assert.deepEqual(reflectionLayer,[],'mobile video is displayed outside the WebGL scene')
  }finally{
   if(originalDocument)Object.defineProperty(globalThis,'document',originalDocument)
   else Reflect.deleteProperty(globalThis,'document')

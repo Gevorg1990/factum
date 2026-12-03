@@ -650,7 +650,7 @@ onMounted(async()=>{
   listen(renderer.domElement,'webglcontextlost',e=>{e.preventDefault();failed.value=true;clearInput();emit('error')})
   renderFrame=time=>{
    const moving=Boolean(journey||down||lookAt||mirrorTurn||keys.size||joyId!==undefined||pullouts.size||walkVelocity.lengthSq()>.001)
-   const reflecting=chamberPosition.value==='inside'&&entryCamera.value&&!viewingArchive.value
+   const reflecting=!mobile.value&&chamberPosition.value==='inside'&&entryCamera.value&&!viewingArchive.value
    if(disposed||props.paused||document.hidden||!visible||time-last<(moving||reflecting?(mobile.value?32:16):50))return
    const frameElapsed=time-last
    const dt=Math.min(frameElapsed/1000,.05);last=time
@@ -714,7 +714,6 @@ onMounted(async()=>{
    const archiveMode=archiveOnEntry.value&&chamberPosition.value!=='hall'
    if(world){
     world.setMode(mirrorMode?'white':archiveMode?'archive':'hidden')
-    if(mirrorMode)world.updateReflectionView(camera)
     if(archiveMode)world.animate(time,dt,Boolean(motionPreference?.matches),openedPassage,openedLocks,orbSurge)
     if(chamberPosition.value==='inside'&&time-projectAt>55){
      projectAt=time
@@ -762,7 +761,7 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
     <button type="button" class="enter-button" @click="openSecretLock"><DoorClosed :size="17" aria-hidden="true"/>Բացել փականը</button>
    </div>
    <span v-if="doorUnlocked&&atSecretDoor&&chamberPosition==='hall'" id="door-camera-details" class="sr-only">Մտնելու համար սեղմիր Enter կամ ընտրիր սպիտակ լույսը։ Տեսախցիկը կմիանա թույլտվության դեպքում։ Պատկերը կմնա Ձեր սարքում և չի պահպանվի։</span>
-   <LazyLibraryChamberWorld v-if="chamberPosition==='inside'" v-show="!passageTravelling&&(archiveOnEntry||whiteRoomPresented)" ref="worldUI" :anchors="anchors" :fallback="!chamberReady" :camera-stream="entryCamera" :intro-ready="whiteRoomPresented" :archive-on-entry="archiveOnEntry" @leave="leaveSecretRoom" @reveal="setPassage" @locks="setLocks" @surge="setSurge" @explore="explorePassage" @legacy="emit('legacy')" @reflection="setChamberReflection" @camera-stop="stopEntryCamera" @room-ready="onWhiteRoomReady" @archive="setArchive"/>
+   <LazyLibraryChamberWorld v-if="chamberPosition==='inside'" v-show="!passageTravelling&&(archiveOnEntry||whiteRoomPresented)" ref="worldUI" :anchors="anchors" :fallback="!chamberReady" :mobile="mobile" :camera-stream="entryCamera" :intro-ready="whiteRoomPresented" :archive-on-entry="archiveOnEntry" @leave="leaveSecretRoom" @reveal="setPassage" @locks="setLocks" @surge="setSurge" @explore="explorePassage" @legacy="emit('legacy')" @reflection="setChamberReflection" @camera-stop="stopEntryCamera" @room-ready="onWhiteRoomReady" @archive="setArchive"/>
    <div v-if="chamberPosition==='hall'" class="hall-top-actions"><button aria-label="Սկզբնական տեսք" title="Սկզբնական տեսք" @click="reset"><RotateCcw :size="17"/></button><button aria-label="Ամբողջ էկրանով" title="Ամբողջ էկրանով" @click="fullscreen"><Expand :size="17"/></button></div>
    <aside v-if="selectedBook" class="selected-book-panel" :style="{'--book-accent':selectedBook.color}" aria-label="Դարակից ընտրված գիրքը">
     <header class="book-panel-heading"><span>COGNITIO · ԳՐԱԴԱՐԱՆ</span><button type="button" class="return-book" aria-label="Գիրքը դնել դարակում և փակել պատուհանը" @click="closeBook"><X :size="18"/></button></header>

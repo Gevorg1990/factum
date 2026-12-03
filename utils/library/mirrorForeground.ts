@@ -11,52 +11,7 @@ const scalar={
 }
 const reflectionScale=.595
 
-function prepareMobileReflection(video:HTMLVideoElement){
- const reflection=document.createElement('canvas')
- const output=reflection.getContext('2d')
- if(!output)throw new Error('Reflection canvas unavailable')
- let frame=0,closed=false,lastVideo=-1,lastPaint=-Infinity
-
- function stop(){
-  if(closed)return
-  closed=true
-  cancelAnimationFrame(frame)
-  reflection.width=reflection.height=0
- }
-
- function start(onFrame:(canvas:HTMLCanvasElement)=>void,onError:()=>void){
-  const render=(time:number)=>{
-   if(closed)return
-   try{
-    const {videoWidth,videoHeight,currentTime,readyState}=video
-    if(readyState>=2&&videoWidth&&videoHeight&&currentTime!==lastVideo&&time-lastPaint>=30){
-     const scale=Math.min(1,640/Math.max(videoWidth,videoHeight))
-     const width=Math.max(1,Math.round(videoWidth*scale)),height=Math.max(1,Math.round(videoHeight*scale))
-     if(reflection.width!==width||reflection.height!==height){
-      reflection.width=width
-      reflection.height=height
-     }
-     const drawWidth=width*reflectionScale,drawHeight=height*reflectionScale
-     const x=(width-drawWidth)/2,y=(height-drawHeight)/2
-     output.clearRect(0,0,width,height)
-     output.drawImage(video,x,y,drawWidth,drawHeight)
-     lastPaint=time
-     lastVideo=currentTime
-     onFrame(reflection)
-    }
-    if(!closed)frame=requestAnimationFrame(render)
-   }catch{
-    stop()
-    onError()
-   }
-  }
-  frame=requestAnimationFrame(render)
- }
- return {start,stop}
-}
-
-export async function prepareMirrorForeground(video:HTMLVideoElement,modelPath:string,mobile=false){
- if(mobile)return prepareMobileReflection(video)
+export async function prepareMirrorForeground(video:HTMLVideoElement,modelPath:string){
  const reflection=document.createElement('canvas')
  const foreground=document.createElement('canvas')
  const mask=document.createElement('canvas')
