@@ -6,6 +6,8 @@ export const STACK_ROWS=3
 export const BOOKS_PER_ROW=36
 export const SLOTS_PER_TOPIC=STACK_LEVELS*STACK_ROWS*BOOKS_PER_ROW
 export type ShelfPlacements=Record<string,number>
+// Start at eye height and use the nearest rows before filling the top shelves.
+const defaultRowOrder=[3,2,4,1,5,0,6,7,8]
 /** Keep the row and level of books placed before new subjects shared their bay. */
 export function migrateLibraryShelfPlacement(topicId:string,index:number){
  const topic=libraryTopics.find(item=>item.id===topicId)
@@ -46,11 +48,16 @@ export function libraryShelfEntries(books:readonly typeof libraryBooks[number][]
   const used=new Set<number>()
   const reserved=new Map<string,number>()
   for(const book of topicBooks){const index=placements[book.id];if(shelfSlot(topic.id,index,showBiography)&&!used.has(index)){used.add(index);reserved.set(book.id,index)}}
-  return topicBooks.map(book=>{
+  const {columns}=shelfSection(topic.shelf,showBiography)
+  const center=Math.floor((columns-1)/2)
+  const columnsFromCenter=Array.from({length:columns},(_,index)=>center+(index%2?Math.ceil(index/2):-index/2))
+  const available=defaultRowOrder.flatMap(row=>columnsFromCenter.map(column=>row*columns+column)).filter(index=>!used.has(index))
+  let next=0
+  return topicBooks.flatMap(book=>{
    let index=reserved.get(book.id)
-   if(index===undefined){index=0;while(used.has(index))index++}
-   used.add(index)
-   return {...shelfSlot(topic.id,index,showBiography)!,book,slot:index}
+   if(index===undefined)index=available[next++]
+   if(index===undefined)return []
+   return [{...shelfSlot(topic.id,index,showBiography)!,book,slot:index}]
   })
  })
 }

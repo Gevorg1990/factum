@@ -9,7 +9,7 @@ import {galleryPaintedPlacement,galleryPlacement,galleryWallFrames,galleryWallPe
 import {smoothJourneyProgress,walkJourneyDuration} from '~/utils/library/navigation'
 
 const emit = defineEmits<{select:[id:string]; room:[index:number]; ready:[]; error:[]; fullscreen:[element:HTMLElement|null]}>()
-const props=defineProps<{coreArtworks?:GalleryArtwork[];cmsArtworks?:GalleryArtwork[];lastRoom:number;branchRooms:number[]}>()
+const props=defineProps<{coreArtworks?:GalleryArtwork[];cmsArtworks?:GalleryArtwork[];lastRoom:number;branchRooms:number[];detailOpen?:boolean}>()
 const extraRooms=computed(()=>Math.max(0,props.lastRoom-5))
 const branches=computed(()=>new Set(props.branchRooms))
 const host = ref<HTMLElement>()
@@ -21,6 +21,11 @@ const mobile = ref(false)
 const fullscreen = ref(false)
 const fullscreenFallback = ref(false)
 const joystick = ref({x:0,y:0})
+const aimProgress=ref(0)
+const aimPoint=new THREE.Vector2()
+const aimDuration=1000
+let aimArtwork:string|undefined
+let aimStarted=0
 const focusedArtwork=ref<string>()
 const artworkControls=ref<HTMLElement>()
 const artworkLens=ref<HTMLElement>()
@@ -275,15 +280,15 @@ defineExpose({visit,reset,focusArtwork})
 
 function syncFullscreen(){fullscreen.value=document.fullscreenElement===host.value||fullscreenFallback.value;emit('fullscreen',fullscreen.value?host.value||null:null)}
 async function toggleFullscreen(){
+  const element=host.value
+  if(!element)return
   if(document.fullscreenElement===host.value){await document.exitFullscreen();return}
   if(fullscreenFallback.value){fullscreenFallback.value=false;syncFullscreen();return}
-  try {
-    if(!host.value?.requestFullscreen)throw new Error('Fullscreen API unavailable')
-    await host.value.requestFullscreen()
-  } catch {
-    fullscreenFallback.value=true
-    syncFullscreen()
+  if(document.fullscreenEnabled&&element.requestFullscreen){
+    try{await element.requestFullscreen();return}catch{}
   }
+  fullscreenFallback.value=true
+  syncFullscreen()
 }
 
 type WallPlacement=ReturnType<typeof galleryPlacement>
@@ -657,6 +662,26 @@ function galleryHitsAt(clientX:number,clientY:number){
   raycaster.setFromCamera(pointer,camera)
   return raycaster.intersectObjects(scene.children,true)
 }
+function resetAim(){
+  aimArtwork=undefined
+  aimProgress.value=0
+}
+function updateAim(time:number,blocked:boolean){
+  if(!mobile.value||blocked||focusedArtwork.value||props.detailOpen){
+    resetAim()
+    return
+  }
+  raycaster.setFromCamera(aimPoint,camera)
+  const artwork=raycaster.intersectObjects(selectable,false)[0]
+  const id=artwork&&raycaster.intersectObjects(scene.children,true)[0]?.object.userData.artworkId
+  if(typeof id!=='string'){resetAim();return}
+  if(id!==aimArtwork){
+    aimArtwork=id
+    aimStarted=time
+  }
+  aimProgress.value=Math.min(1,(time-aimStarted)/aimDuration)
+  if(aimProgress.value===1&&focusArtwork(id,true))resetAim()
+}
 function wallDestination({point,face,object}:THREE.Intersection):GalleryPoint|undefined {
   if(!face)return
   const normal=face.normal.clone().transformDirection(object.matrixWorld)
@@ -695,6 +720,7 @@ function keyUp(event:KeyboardEvent){keys.delete(event.code)}
 function down(event:PointerEvent){
   if(event.button!==0||drag||loupePointer!==undefined)return
   host.value?.focus({preventScroll:true})
+  resetAim()
   if(moveLoupe(event))loupePointer=event.pointerId
   else drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false}
   renderer?.domElement.setPointerCapture(event.pointerId)
@@ -777,11 +803,13 @@ onMounted(()=>{
     intersection=new IntersectionObserver(entries=>{
       const entry=entries[0]
       visible=Boolean(entry?.isIntersecting)
+      if(!visible)resetAim()
       if(entry&&entry.intersectionRatio>=.2)loadPassageArt?.()
     },{threshold:[.01,.2]})
     intersection.observe(host.value!)
     listen(window,'keydown',keyDown as EventListener);listen(window,'keyup',keyUp as EventListener);listen(window,'blur',(()=>keys.clear()) as EventListener)
     listen(document,'fullscreenchange',syncFullscreen as EventListener)
+    listen(document,'visibilitychange',()=>{if(document.hidden)resetAim()})
     listen(renderer.domElement,'pointerdown',down as EventListener);listen(renderer.domElement,'pointermove',move as EventListener);listen(renderer.domElement,'pointerup',up as EventListener)
     const cancelDrag=(event:Event)=>{
       const id=(event as PointerEvent).pointerId
@@ -864,6 +892,7 @@ onMounted(()=>{
         focusedArtwork.value=arrivedArtwork
         void nextTick(positionArtworkControls)
       }else{positionArtworkControls();if(loupeEnabled.value)positionLoupe()}
+      updateAim(time,moving||turning||Boolean(drag)||touchId!==undefined||walkVelocity.lengthSq()>.01)
     })
     loading.value=false;emit('ready')
   } catch(error) {console.error('Art gallery WebGL initialization failed',error);failed.value=true;loading.value=false;emit('error')}
@@ -882,12 +911,13 @@ onUnmounted(()=>{
 </script>
 
 <template>
+ <Teleport to="body" :disabled="!fullscreenFallback">
   <div ref="host" :class="['virtual-gallery',{expanded:fullscreenFallback}]" tabindex="0" aria-label="Ինտերակտիվ արվեստի պատկերասրահ">
     <div ref="canvasHost" class="gallery-canvas" />
     <div v-if="loading || failed" class="gallery-loading" role="status">{{failed?'3D ցուցադրությունը հասանելի չէ․ գործերը կարող ես դիտել ներքևում։':'Բացվում են արվեստի սրահները…'}}</div>
     <div v-if="!failed" class="gallery-hud">
       <span class="gallery-room-label">{{galleryRooms[activeRoom]?.name||galleryBranchName(activeRoom)||`Պատկերասրահի նոր սրահ ${activeRoom-5}`}}</span>
-      <span class="gallery-controls-hint">{{mobile?'Կրկնակի հպվիր՝ քայլելու համար · մեկ հպումով մոտեցիր նկարին':'Կրկնակի սեղմիր՝ քայլելու համար · մեկ սեղմումով մոտեցիր նկարին · W A S D'}}</span>
+      <span class="gallery-controls-hint">{{mobile?'Պահիր նշակետը նկարի վրա՝ մոտենալու համար · կրկնակի հպվիր հատակին՝ քայլելու համար':'Կրկնակի սեղմիր՝ քայլելու համար · մեկ սեղմումով մոտեցիր նկարին · W A S D'}}</span>
     </div>
     <div v-if="loupeImage&&!failed" ref="artworkLens" class="gallery-artwork-lens" :style="{backgroundImage:loupeBackground}" aria-hidden="true"/>
     <div v-if="focusedArtwork&&!failed" ref="artworkControls" class="gallery-artwork-controls" role="group" aria-label="Նկարը դիտել պատին">
@@ -898,14 +928,20 @@ onUnmounted(()=>{
     <div v-if="mobile && !failed" class="gallery-touch-controls">
       <div class="gallery-joystick" aria-label="Քայլելու կառավարում" @pointerdown="touchStart" @pointermove="touchMove" @pointerup="touchEnd" @pointercancel="touchEnd"><span :style="{transform:`translate(${joystick.x*28}px,${joystick.y*28}px)`}"/></div>
     </div>
+    <span v-if="mobile&&!loading&&!failed&&!focusedArtwork&&!detailOpen" class="gallery-reticle" :style="{'--aim-fill':`${aimProgress*100}%`}" aria-hidden="true"/>
   </div>
+ </Teleport>
 </template>
 
 <style scoped>
 .virtual-gallery{position:relative;height:100%;width:100%;min-height:520px;overflow:hidden;background:#111923;outline:none;touch-action:none}.virtual-gallery:focus-visible{box-shadow:inset 0 0 0 3px #d9bd83}.gallery-canvas{position:absolute;inset:0}.gallery-canvas :deep(canvas){display:block;width:100%;height:100%}.gallery-loading{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;background:radial-gradient(circle,#33404b,#111923);color:#f4dfb4;font-size:17px}.gallery-hud{position:absolute;left:20px;right:20px;top:18px;display:flex;justify-content:space-between;gap:15px;pointer-events:none}.gallery-hud span{padding:9px 13px;border:1px solid #e3c88b66;border-radius:8px;background:#0a1724ce;backdrop-filter:blur(8px);color:#f6e4c4;font-size:13px}.gallery-controls-hint{max-width:55%;text-align:right}.gallery-touch-controls{position:absolute;left:18px;right:18px;bottom:18px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}.gallery-joystick{position:relative;width:108px;height:108px;border:1px solid #dfc18d9c;border-radius:50%;background:#102133ad;pointer-events:auto;touch-action:none}.gallery-joystick span{position:absolute;left:33px;top:33px;width:42px;height:42px;border-radius:50%;background:#e2c38d;box-shadow:0 3px 12px #0008;pointer-events:none}.gallery-turn{display:flex;gap:8px;pointer-events:auto}.gallery-turn button{width:48px;height:48px;border:1px solid #dfc18d9c;border-radius:9px;background:#102133e0;color:#f5dfb6;font-size:28px}.gallery-turn button:focus-visible{outline:2px solid #fff}
 @media(max-width:700px){.gallery-hud{left:12px;right:12px;top:12px;flex-direction:column;align-items:flex-start}.gallery-hud span{font-size:11px;padding:7px 9px}.gallery-controls-hint{max-width:85%;text-align:left}.gallery-touch-controls{bottom:14px;left:12px;right:12px}}
-.virtual-gallery:fullscreen,.virtual-gallery.expanded{width:100vw;height:100dvh;min-height:0;border-radius:0}
-.virtual-gallery.expanded{position:fixed;inset:0;z-index:1000}
+.virtual-gallery:fullscreen{width:100%;height:100%;min-height:0;border-radius:0}
+.virtual-gallery.expanded{position:fixed;inset:0;z-index:2147483000;width:100%;height:100vh;height:100dvh;min-height:0;border-radius:0;overscroll-behavior:none}
+:global(html:has(.virtual-gallery.expanded)){overflow:hidden;overscroll-behavior:none}
+.virtual-gallery.expanded .gallery-fullscreen{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
+.gallery-reticle{position:absolute;z-index:2;left:50%;top:50%;width:17px;height:17px;transform:translate(-50%,-50%);pointer-events:none;border:1px solid #fff9;border-radius:50%;background:conic-gradient(#f6c75e var(--aim-fill),#142436aa 0);box-shadow:0 0 0 1px #14243695}
+.gallery-reticle::after{content:'';position:absolute;inset:6px;border-radius:50%;background:#fff}
 .gallery-hud{right:76px}
 .gallery-fullscreen{position:absolute;right:20px;top:18px;z-index:2;display:grid;place-items:center;width:39px;height:39px;border:1px solid #e3c88b80;border-radius:8px;background:#0a1724e6;color:#f6e4c4;cursor:pointer}
 .gallery-fullscreen:hover{background:#263b4c}.gallery-fullscreen:focus-visible{outline:2px solid #fff;outline-offset:2px}

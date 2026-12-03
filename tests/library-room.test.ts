@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as THREE from 'three'
 import {libraryBooks,libraryTopics} from '../data/library/catalog'
-import {libraryShelfEntries,shelfSlot,migrateLibraryShelfPlacement} from '../utils/library/shelfCatalog'
+import {libraryShelfEntries,shelfSection,shelfSectionPoint,shelfSlot,migrateLibraryShelfPlacement} from '../utils/library/shelfCatalog'
 import {createLibraryRoom,shelfBookMatrix} from '../utils/library/createRoom'
-import {constrainPosition,shelfPoint,ROOM_RADIUS,MAX_WALK_RADIUS,isWalkablePoint,EYE_HEIGHT,findWalkPath,clearWalkSegment,smoothJourneyProgress} from '../utils/library/navigation'
+import {constrainPosition,shelfPoint,secretDoorPlacement,ROOM_RADIUS,MAX_WALK_RADIUS,isWalkablePoint,EYE_HEIGHT,findWalkPath,clearWalkSegment,smoothJourneyProgress} from '../utils/library/navigation'
 
 test('walking stays in the hall and outside the central reading desk',()=>{
  for(const [x,z] of [[40,0],[-35,25],[0,-40],[0,0],[1,.5],[-1,-.6]]){
@@ -50,6 +50,59 @@ test('the hall builds finite real geometry with exactly one physical copy per re
     const positions=mesh.geometry.getAttribute('position')
     for(let i=0;i<positions.array.length;i++)assert.ok(Number.isFinite(positions.array[i]))
     mesh.geometry.computeBoundingSphere();assert.ok(Number.isFinite(mesh.geometry.boundingSphere!.radius))
+   }
+   assert.deepEqual(room.secretDoors.map(door=>door.shelf),[6])
+   const {radius,approachRadius,aimHeight,height,width}=secretDoorPlacement
+   const camera=new THREE.PerspectiveCamera(),ray=new THREE.Raycaster()
+   const fragment=room.keyFragment
+   assert.equal(fragment.visible,false)
+   fragment.updateMatrixWorld(true)
+   const aim=fragment.localToWorld(new THREE.Vector3(-.135,0,0))
+   const outside=new THREE.Vector3(fragment.position.x,0,fragment.position.z).setLength(13)
+   assert.equal(isWalkablePoint(outside.x,outside.z,room.colliders),true)
+   for(const visible of [true,false]){
+    const eye=new THREE.Vector3(visible?outside.x:0,EYE_HEIGHT,visible?outside.z:0)
+    ray.set(eye,aim.clone().sub(eye).normalize())
+    const hit=ray.intersectObject(fragment)[0]
+    const occluder=ray.intersectObjects(room.keyFragmentOccluders)[0]
+    assert.ok(hit)
+    assert.equal(!occluder||hit.distance<occluder.distance,visible)
+   }
+   for(const {shelf,target,hinges,doorwayLight,archiveShell} of room.secretDoors){
+    assert.equal(archiveShell.visible,false)
+    assert.equal(doorwayLight.visible,false)
+    assert.equal(doorwayLight.children.length,2)
+    const door=shelfSectionPoint(shelf,radius),approach=shelfSectionPoint(shelf,approachRadius,approachRadius/radius)
+    assert.ok(findWalkPath({x:0,z:5.2},approach,room.colliders).length)
+    camera.position.set(approach.x,EYE_HEIGHT,approach.z)
+    camera.lookAt(door.x,aimHeight,door.z)
+    camera.updateMatrixWorld()
+    scene.updateMatrixWorld(true)
+    ray.setFromCamera(new THREE.Vector2(),camera)
+    assert.equal(ray.intersectObjects([...room.secretDoors.map(entry=>entry.target),...room.stackMeshes])[0]?.object,target)
+    assert.equal(target.geometry.parameters.height,height)
+    assert.ok(Math.abs(target.geometry.parameters.width-width)<.2)
+    for(const {hinge,openAngle} of hinges)hinge.rotation.y=openAngle
+    scene.updateMatrixWorld(true)
+    const aimAt=(x:number,y:number,z:number)=>{
+     camera.lookAt(x,y,z);camera.updateMatrixWorld();ray.setFromCamera(new THREE.Vector2(),camera)
+    }
+    aimAt(door.x,height+.6,door.z)
+    assert.ok(ray.intersectObjects(scene.children,true)[0]?.object instanceof THREE.Mesh)
+    for(const y of [.55,3.55,6.6,height-.55]){
+     camera.lookAt(door.x,y,door.z)
+     camera.updateMatrixWorld()
+     ray.setFromCamera(new THREE.Vector2(),camera)
+     assert.equal(ray.intersectObjects(scene.children,true)[0]?.object,target,`Shelf ${shelf} opening at height ${y}`)
+    }
+   }
+   const labels=['Հոգեբանություն','Փիլիսոփայություն']
+   for(const [index,label] of labels.entries()){
+    const sign=scene.getObjectByName(label) as THREE.Mesh<THREE.PlaneGeometry>
+    assert.ok(sign)
+    assert.equal(sign.geometry.parameters.width,5.15)
+    const center=shelfSectionPoint(index===0?9:12,17.05)
+    assert.ok(sign.position.distanceTo(new THREE.Vector3(center.x,10.45,center.z))<.001)
    }
    assert.equal(room.selectable.length,0)
    assert.equal(room.colliders.length,24)
@@ -105,6 +158,23 @@ test('CMS detective and novel books occupy separate slots on their shared bay',(
  assert.equal(entries.length,2);assert.equal(entries[0]!.bay,entries[1]!.bay);assert.notEqual(entries[0]!.lateral,entries[1]!.lateral)
 })
 
+test('psychology and philosophy are adjacent and the science bay has no neighboring shelves',()=>{
+ const science=shelfSection(6),psychology=shelfSection(9),philosophy=shelfSection(12)
+ assert.equal(science.width,10.8)
+ assert.equal(psychology.width,5.4)
+ assert.equal(philosophy.width,5.4)
+ assert.deepEqual([psychology.center,philosophy.center],[-2.7,2.7])
+ const psychologyEntries=Array.from({length:18},(_,index)=>shelfSlot('psychology',index)!)
+ const philosophyEntries=Array.from({length:18},(_,index)=>shelfSlot('philosophy',index)!)
+ assert.ok(psychologyEntries.every(slot=>slot.row===0&&slot.lateral<0))
+ assert.ok(philosophyEntries.every(slot=>slot.row===0&&slot.lateral>0))
+ assert.equal(shelfSection(9,true).width,3.6)
+ assert.equal(psychology.angle,philosophy.angle)
+ assert.notEqual(psychology.angle,science.angle)
+ assert.equal(Math.abs(psychology.center-philosophy.center),psychology.width)
+ assert.equal(shelfSlot('psychology',0)?.bay,shelfSlot('philosophy',0)?.bay)
+})
+
 test('new book subjects have distinct identifiers, valid bays and usable CMS shelf slots',()=>{
  assert.equal(new Set(libraryTopics.map(topic=>topic.id)).size,libraryTopics.length)
  assert.equal(new Set(libraryTopics.map(topic=>topic.shelf)).size,libraryTopics.length)
@@ -127,9 +197,11 @@ test('all bundled and importable books match their literary subject',()=>{
 test('a book can occupy a free slot in its own subject while other books retain their places',()=>{
  const books=[libraryBooks[0]!,{...libraryBooks[0]!,id:'another-prose'},{...libraryBooks[1]!}]
  const before=libraryShelfEntries(books)
+ const center=shelfSection(books[0]!.shelf).center
+ assert.ok(before.slice(0,2).every(entry=>entry.level===1&&entry.row===0&&Math.abs(entry.lateral-center)<.15))
  const after=libraryShelfEntries(books,{'gikor':36})
  assert.equal(after.find(entry=>entry.book.id==='gikor')?.slot,36)
- assert.equal(after.find(entry=>entry.book.id==='another-prose')?.slot,0)
+ assert.equal(after.find(entry=>entry.book.id==='another-prose')?.slot,before.find(entry=>entry.book.id==='gikor')?.slot)
  assert.equal(after.find(entry=>entry.book.id==='qaj-nazar')?.slot,before.find(entry=>entry.book.id==='qaj-nazar')?.slot)
  assert.equal(shelfSlot('prose',36)?.row,1)
  assert.equal(shelfSlot('tales',36)?.row,2)
