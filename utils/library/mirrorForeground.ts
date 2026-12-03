@@ -40,17 +40,6 @@ function prepareMobileReflection(video:HTMLVideoElement){
      const x=(width-drawWidth)/2,y=(height-drawHeight)/2
      output.clearRect(0,0,width,height)
      output.drawImage(video,x,y,drawWidth,drawHeight)
-     // Fade the oval's perimeter while keeping the camera image crisp in the middle.
-     output.save()
-     output.translate(width/2,height/2)
-     output.scale(drawWidth/2,drawHeight/2)
-     output.globalCompositeOperation='destination-in'
-     const edge=output.createRadialGradient(0,0,.76,0,0,1)
-     edge.addColorStop(0,'#000')
-     edge.addColorStop(1,'transparent')
-     output.fillStyle=edge
-     output.fillRect(-1,-1,2,2)
-     output.restore()
      lastPaint=time
      lastVideo=currentTime
      onFrame(reflection)
