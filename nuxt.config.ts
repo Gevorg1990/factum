@@ -18,6 +18,7 @@ export default defineNuxtConfig({
   },
   routeRules: {
     '/**': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/images/social/factum-og.png': { redirect: { to: '/images/social/cognitio-og.png', statusCode: 301 } },
     '/admin': { prerender: false, headers: { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' } },
     '/profile': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
     '/login': { prerender: false },
@@ -40,5 +41,5 @@ export default defineNuxtConfig({
     { rel: 'preload', href: '/fonts/noto-sans-armenian-armenian-v47.woff2', as: 'font', type: 'font/woff2', crossorigin: 'anonymous' },
     { rel: 'preload', href: '/fonts/noto-sans-armenian-latin-v47.woff2', as: 'font', type: 'font/woff2', crossorigin: 'anonymous' },
   ], title: 'COGNITIO — Գիտելիքի աշխարհ', meta: [{ name: 'theme-color', content: '#081326' }, { name: 'application-name', content: 'COGNITIO' }, { name: 'description', content: 'Հայկական կրթական հարթակ՝ հանրագիտարան, խաղեր և պատմություն' }] } },
-  runtimeConfig: { geographySearchUrl: 'https://photon.komoot.io', azureSpeechKey: '', azureSpeechRegion: '', directusToken: process.env.DIRECTUS_SERVER_TOKEN || '', openaiApiKey: '', public: { siteUrl: process.env.NUXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : ''), directusUrl: process.env.NUXT_PUBLIC_DIRECTUS_URL || '' } }
+  runtimeConfig: { geographySearchUrl: 'https://photon.komoot.io', avoiceUrl: '', avoiceToken: '', sonaboUrl: '', sonaboToken: '', azureSpeechKey: '', azureSpeechRegion: '', directusToken: process.env.DIRECTUS_SERVER_TOKEN || '', openaiApiKey: '', public: { siteUrl: process.env.NUXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : ''), directusUrl: process.env.NUXT_PUBLIC_DIRECTUS_URL || '', donationUrl: '', contactEmail: '' } }
 })

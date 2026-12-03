@@ -1,15 +1,53 @@
 <script setup lang="ts">
-import {ArrowLeft,ArrowUpRight,Columns3,Landmark,Move3D,Search,BookOpen,Heart,Bookmark,Clock3,Volume2} from 'lucide-vue-next'
-import {normalizeBookSearch} from '~/utils/library/navigation'
+import {ArrowLeft,ArrowUpRight,Columns3,Landmark,Move3D,Search,BookOpen,Heart,Bookmark,Clock3,Volume2,DoorClosed} from 'lucide-vue-next'
+import {normalizeBookSearch,secretDoorTopics} from '~/utils/library/navigation'
 import {latestReadingBookmark,readingPositionLabel} from '~/utils/library/reading'
 import {libraryTopics,type LibraryBook} from '~/data/library/catalog'
+import {useChamberProgress} from '~/utils/library/chamberProgress'
 const route=useRoute()
 const router=useRouter()
 const {data:catalog}=await useFetch('/api/library')
 const libraryBooks=shallowRef<readonly LibraryBook[]>(catalog.value?.items||[])
+const hiddenKeyBook=computed(()=>libraryBooks.value.find(book=>book.file&&book.title.trim()==='Անուշ')
+ ?? libraryBooks.value.find(book=>book.file&&book.id==='gikor')
+ ?? libraryBooks.value.find(book=>book.file))
 const catalogPage=ref(1),moreCatalog=ref(Boolean(catalog.value?.hasMore)),loadingCatalog=ref(false)
 async function loadMoreCatalog(){loadingCatalog.value=true;try{const next=await $fetch('/api/library',{query:{page:catalogPage.value+1}});const known=new Set(libraryBooks.value.map(book=>book.id));libraryBooks.value=[...libraryBooks.value,...next.items.filter(book=>!known.has(book.id))];catalogPage.value++;moreCatalog.value=Boolean(next.hasMore)}finally{loadingCatalog.value=false}}
-const hall=ref<{visit:(index:number)=>void;reset:()=>void;focusBook:(id:string)=>boolean}>(),active=ref<number|null>(null),ready=ref(false)
+const hall=ref<{visit:(index:number)=>void;reset:()=>void;focusBook:(id:string)=>boolean;findSecretEntry:(shelf:number)=>boolean;leaveSecretRoom:()=>void;enterArchive:()=>boolean}>(),active=ref<number|null>(null),ready=ref(false)
+const {has,grant,ready:chamberProgressReady,error:chamberProgressError,sync:syncChamberProgress}=useChamberProgress()
+const secretOpen=ref(false),secretVisited=ref(false),fallbackChamber=ref(false)
+const hallUnavailable=ref(false)
+const doorUnlocked=computed(()=>has('door'))
+const fallbackUI=ref<{open:(object:'passage')=>void}>()
+function openSecretRoom(){
+ if(!chamberProgressReady.value){void syncChamberProgress();return}
+ secretVisited.value=true;secretOpen.value=true
+}
+function unlockSecretRoom(){
+ grant('door')
+ secretOpen.value=false
+}
+async function closeSecretRoom(){
+ secretOpen.value=false
+ if(doorUnlocked.value){
+  await nextTick()
+  if(fallbackChamber.value)leaveFallback()
+  else hall.value?.leaveSecretRoom()
+ }
+}
+function leaveFallback(){fallbackChamber.value=false}
+function findSecretEntry(shelf:number){
+ if(!hall.value?.findSecretEntry(shelf)){
+  if(!doorUnlocked.value){openSecretRoom();return}
+  fallbackChamber.value=true
+ }
+ roomFrame.value?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'})
+}
+function enterArchive(){
+ if(!hall.value?.enterArchive())fallbackChamber.value=true
+ roomFrame.value?.scrollIntoView({behavior:'instant',block:'center'})
+}
+function readDiscoveredBook(id:string,listen:boolean){secretOpen.value=false;readBook(id,listen?'resume':'beginning',listen)}
 const {library,toggleBook}=useProgress()
 const {records,load}=useLibraryReading()
 const resumeBookmarks=computed(()=>Object.fromEntries(Object.entries(records.value).map(([id,state])=>[id,latestReadingBookmark(state)])))
@@ -18,7 +56,15 @@ const readerListen=ref(false)
 const personal=ref<'all'|'favorites'|'reading'|'bookmarks'>('all')
 const query=ref(''),limit=ref(12),reader=ref<LibraryBook|null>(null),roomFrame=ref<HTMLElement>()
 const filteredBooks=computed(()=>{const term=normalizeBookSearch(query.value);return libraryBooks.value.filter(book=>(personal.value==='all'||personal.value==='favorites'&&library.value.includes(book.id)||personal.value==='reading'&&Boolean(records.value[book.id]?.updatedAt)&&(library.value.includes(book.id)||Boolean(records.value[book.id]?.bookmarks.length))||personal.value==='bookmarks'&&Boolean(records.value[book.id]?.bookmarks.length))&&(active.value===null||book.shelf===active.value)&&normalizeBookSearch(`${book.title} ${book.originalTitle} ${book.author}`).includes(term))})
-const availableTopics=computed(()=>libraryTopics.map(topic=>({...topic,count:libraryBooks.value.filter(book=>book.topic===topic.id).length})))
+const availableTopics=computed(()=>{
+ const counts=new Map<string,number>()
+ for(const {topic} of libraryBooks.value)counts.set(topic,(counts.get(topic)??0)+1)
+ const orderedTopics=[...libraryTopics.filter(topic=>topic.id!=='psychology'),libraryTopics.find(topic=>topic.id==='psychology')!]
+ return orderedTopics.map(topic=>{
+  const count=counts.get(topic.id)??0
+  return {...topic,count,door:count===0&&topic.id==='science'}
+ }).filter(topic=>topic.count>0||topic.door||!secretDoorTopics.some(id=>id===topic.id))
+})
 const visibleBooks=computed(()=>filteredBooks.value.slice(0,limit.value))
 onMounted(()=>libraryBooks.value.forEach(book=>load(book.id)))
 watch([query,active,personal],()=>{limit.value=12})
@@ -37,6 +83,7 @@ async function openLinkedBook(book:LibraryBook){
 let loadingTargetId='',focusedTargetId=''
 const targetNotice=ref('')
 async function onHallReady(){
+ hallUnavailable.value=false
  ready.value=true
  const id=route.query.book
  if(typeof id!=='string'||!id)return
@@ -63,19 +110,30 @@ useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
  <main class="grand-library-page">
   <div class="library-path"><NuxtLink to="/"><ArrowLeft :size="14"/>Գլխավոր</NuxtLink><span>COGNITIO · ՎԻՐՏՈՒԱԼ ԳՐԱԴԱՐԱՆ</span><span class="room-number">ԱՌԱՋԻՆ ՍՐԱՀ</span></div>
   <header class="library-title"><div><p class="library-kicker">ՄԻ ՏԱՐԱԾՔ, ՀԱԶԱՐ ԱՇԽԱՐՀ</p><h1>Գիտելիքի <em>մեծ սրահը</em></h1><p class="library-subtitle">Մարմարե սյուների ու ոսկեգույն գմբեթի ներքո՝ քո հաջորդ բացահայտումը։</p></div><div class="library-seal" aria-hidden="true"><Landmark :size="32" :stroke-width="1"/><span>COGNITIO</span></div></header>
-  <section ref="roomFrame" class="grand-library-frame" aria-label="Գրադարանի ինտերակտիվ 3D միջավայր"><ClientOnly><LazyLibraryGrandHall :key="libraryBooks.length" ref="hall" :books="libraryBooks" :paused="Boolean(reader)" @ready="onHallReady" @read="readBook" @listen="id=>readBook(id,'resume',true)"/><template #fallback><div class="library-placeholder"><Landmark :size="42" :stroke-width="1"/><span>Բացում ենք սրահի դռները…</span></div></template></ClientOnly></section>
+  <section ref="roomFrame" class="grand-library-frame" aria-label="Գրադարանի ինտերակտիվ 3D միջավայր"><ClientOnly><LazyLibraryGrandHall :key="libraryBooks.length" ref="hall" :books="libraryBooks" :paused="Boolean(reader)" :secret-open="secretOpen" :door-unlocked="doorUnlocked" :has-hidden-key="Boolean(hiddenKeyBook)" @legacy="openSecretRoom" @ready="onHallReady" @error="hallUnavailable=true" @door="openSecretRoom" @read="readBook" @listen="id=>readBook(id,'resume',true)"/><template #fallback><div class="library-placeholder"><Landmark :size="42" :stroke-width="1"/><span>Բացում ենք սրահի դռները…</span></div></template></ClientOnly><LazyLibraryChamberWorld v-if="fallbackChamber" ref="fallbackUI" :anchors="[]" fallback archive-on-entry @leave="leaveFallback" @explore="fallbackUI?.open('passage')" @legacy="openSecretRoom"/></section>
+  <LazyLibrarySecretRoom v-if="secretVisited" :open="secretOpen" :unlocked="doorUnlocked" :books="libraryBooks" :key-book="hiddenKeyBook" :hall-unavailable="hallUnavailable" @close="closeSecretRoom" @unlock="unlockSecretRoom" @book="readDiscoveredBook"/>
+  <p v-if="chamberProgressError" role="status">Չհաջողվեց համաժամացնել գաղտնի սենյակի առաջընթացը։ <button type="button" @click="syncChamberProgress">Կրկին փորձել</button></p>
   <p v-if="targetNotice" role="status">{{targetNotice}}</p>
   <nav class="library-room-nav" aria-label="Մոտենալ գրադարանի բաժիններին">
    <button type="button" class="library-all-room" :disabled="!ready" :class="{active:active===null}" :aria-pressed="active===null" @click="active=null;hall?.reset()"><Columns3 :size="18"/><span>Ամբողջ սրահը</span></button>
-   <div class="library-topic-grid"><button v-for="topic in availableTopics" :key="topic.id" type="button" :disabled="!ready" :class="{active:active===topic.shelf}" :aria-pressed="active===topic.shelf" @click="visit(topic.shelf)"><small>{{topic.count ? `${topic.count} գիրք` : 'Բաժին'}}</small><span>{{topic.short}}</span><ArrowUpRight :size="15"/></button></div>
+   <div class="library-topic-grid">
+    <template v-for="topic in availableTopics" :key="topic.id">
+     <button v-if="topic.door" class="library-door-link" type="button" @click="findSecretEntry(topic.shelf)"><DoorClosed :size="17"/><span>Գաղտնի դուռ</span><ArrowUpRight :size="15"/></button>
+     <button v-else type="button" :disabled="!ready" :class="{active:active===topic.shelf}" :aria-pressed="active===topic.shelf" @click="visit(topic.shelf)"><small>{{topic.count ? `${topic.count} գիրք` : 'Բաժին'}}</small><span>{{topic.short}}</span><ArrowUpRight :size="15"/></button>
+    </template>
+   </div>
+   <button v-if="doorUnlocked" type="button" class="library-all-room" @click="enterArchive"><BookOpen :size="18" aria-hidden="true"/>Գաղտնի պահոց</button>
   </nav>
   <section class="library-editions" aria-label="Գրքերը և բաժինները"><nav class="personal-library-tabs" aria-label="Իմ գրադարանը"><button :aria-pressed="personal==='all'" @click="personal='all'">Բոլոր գրքերը</button><button :aria-pressed="personal==='favorites'" @click="personal='favorites';active=null"><Heart :size="15"/>Պահպանված գրքեր</button><button :aria-pressed="personal==='reading'" @click="personal='reading';active=null"><Clock3 :size="15"/>Շարունակել կարդալ</button><button :aria-pressed="personal==='bookmarks'" @click="personal='bookmarks';active=null"><Bookmark :size="15"/>Էջանշաններով</button></nav><header><div><h2>Գտիր քո գիրքը</h2><p>{{catalog?.total||libraryBooks.length}} տարբեր գիրք · Հայերեն բնագրեր</p></div><label class="catalog-search"><Search :size="17"/><input v-model="query" type="search" placeholder="Գրքի անուն կամ հեղինակ…" aria-label="Որոնել գրադարանի գրքերը"/></label></header><p class="catalog-results" role="status">{{filteredBooks.length}} գիրք{{active!==null?' · '+libraryTopics.find(topic=>topic.shelf===active)?.short:''}}</p><div class="edition-grid"><article v-for="book in visibleBooks" :key="book.id" class="edition-card" :style="{'--book-accent':book.color}"><button type="button" class="edition-main" :disabled="!ready" :aria-label="`${book.title}՝ գտնել դարակում`" @click="findBook(book)"><span class="edition-cover"><img :src="book.cover" :alt="`${book.title} գրքի շապիկ`" width="108" height="154" loading="lazy" decoding="async"/></span><span class="edition-details"><small>{{libraryTopics.find(topic=>topic.id===book.topic)?.short}}</small><strong>{{book.title}}</strong><span>{{book.author}}</span><b>Գտնել դարակում <ArrowUpRight :size="13" aria-hidden="true"/></b></span></button><button type="button" class="catalog-favorite save-control" :aria-pressed="library.includes(book.id)" @click="toggleBook(book.id)"><Heart :size="14" :fill="library.includes(book.id)?'currentColor':'none'"/>{{library.includes(book.id)?'Պահպանված է':'Պահպանել'}}</button><div v-if="book.file" class="catalog-reading-actions"><button type="button" class="catalog-read" @click="readBook(book.id,'beginning')"><BookOpen :size="14"/>Կարդալ</button><button type="button" class="catalog-read catalog-listen" @click="readBook(book.id,'resume',true)"><Volume2 :size="14"/>Լսել</button><button v-if="resumeBookmarks[book.id]" type="button" class="catalog-read catalog-resume" :title="'Շարունակել կարդալ · '+(resumeBookmarks[book.id]!.excerpt||readingPositionLabel(book.topic,resumeBookmarks[book.id]!))" :aria-label="'Շարունակել կարդալ · '+readingPositionLabel(book.topic,resumeBookmarks[book.id]!)" @click="readBook(book.id,'bookmark')"><Clock3 :size="14"/><span>{{readingPositionLabel(book.topic,resumeBookmarks[book.id]!)}}</span></button></div></article></div><div v-if="!filteredBooks.length" class="catalog-empty">{{active!==null&&!query.trim() ? moreCatalog ? 'Այս բաժնի գրքերը կարող են լինել հաջորդ էջերում․ բեռնիր ևս գրքեր։' : 'Այս բաժնում դեռ գրքեր չկան։' : 'Գիրք չի գտնվել։ Փոխիր որոնումը կամ ընտրիր «Ամբողջ սրահը»։'}}</div><button v-if="visibleBooks.length<filteredBooks.length" class="catalog-more" @click="limit+=12">Ցույց տալ հաջորդ գրքերը</button></section>
-  <LazyLibraryBookReader v-if="reader" :key="reader.id+':'+readerStart+':'+readerListen" :book="reader" :start="readerStart" :listen="readerListen" @close="reader=null"/>
+  <LazyLibraryBookReader v-if="reader" :key="reader.id+':'+readerStart+':'+readerListen" :book="reader" :start="readerStart" :listen="readerListen" :has-hidden-key="reader.id===hiddenKeyBook?.id" @close="reader=null"/>
   <button v-if="moreCatalog" class="catalog-more" :disabled="loadingCatalog" @click="loadMoreCatalog">{{loadingCatalog?'Բեռնվում է…':'Բեռնել ևս գրքեր'}}</button>
   <footer class="library-room-note"><span><Move3D :size="15"/>Քայլիր սրահում և բացահայտիր տարածքը։</span><p>Ոգեշնչված ԱՄՆ Կոնգրեսի գրադարանի շքեղ ընթերցասրահից։ <a href="https://www.loc.gov/about/online-tours/thomas-jefferson-building/main-reading-room/" target="_blank" rel="noopener noreferrer">Տես ոգեշնչման աղբյուրը ↗</a></p></footer>
  </main>
 </template>
 <style scoped>
+.grand-library-frame{position:relative}
+.library-topic-grid .library-door-link{color:#f1d5a0;background:#39291b66}
+
 .personal-library-tabs{display:flex;flex-wrap:wrap;gap:9px;margin:0 0 24px}.personal-library-tabs button{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #b49a633f;border-radius:20px;background:#101e31;font-size:10px;color:#aebdcb}.personal-library-tabs button[aria-pressed=true]{color:#e4c58a;border-color:#c5a267aa;background:#b7975c16}.edition-card>.catalog-favorite{display:inline-flex;width:auto;align-self:flex-start;align-items:center;gap:7px;margin-top:12px;padding:8px 10px;border:1px solid #b69a6340;border-radius:7px;font-size:9px;color:#aabac8}.edition-card>.catalog-favorite[aria-pressed=true]{color:#e3bd79;border-color:#c09f5e88}
 
 .catalog-search{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid #bca46c40;border-radius:10px;background:#122238;color:#b5c1cc}.catalog-search input{background:transparent;outline:none;width:240px;max-width:100%;font-size:11px;color:#eadfc9}.catalog-results{font-size:10px;color:#9aabba;margin-bottom:16px}.catalog-reading-actions>.catalog-read{width:auto;align-items:center;justify-content:center;gap:8px;margin-top:14px;padding:9px 12px;border:1px solid #bd9f6560;border-radius:7px;font-size:10px;color:#e0c896}.catalog-empty{padding:35px;text-align:center;color:#a8b6c4;font-size:12px;border:1px dashed #ad976442;border-radius:12px}.catalog-more{display:block;margin:24px auto 0;border:1px solid #bba16b60;border-radius:9px;padding:12px 20px;color:#dfc590;font-size:11px}.library-editions header>div>p{margin-top:10px;font-size:10px;color:#91a3b2}@media(max-width:600px){.catalog-search{width:100%}.catalog-search input{width:100%}}
@@ -94,16 +152,20 @@ useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
 
 /* Each card borrows its light and trim from the book's catalog cover color. */
 .edition-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.edition-card{position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;min-height:222px;padding:17px;border:1px solid color-mix(in srgb,var(--book-accent) 42%,#8b815d);border-radius:16px;background:#101e2c;box-shadow:inset 0 1px #ffffff12,0 12px 30px #0003;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
-.edition-card:hover,.edition-card:focus-within{transform:translateY(-3px);border-color:color-mix(in srgb,var(--book-accent) 78%,#ead6a6);box-shadow:inset 0 1px #ffffff20,0 18px 34px #0006}
+.edition-card{position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;min-height:222px;padding:17px;border:1px solid color-mix(in srgb,var(--book-accent) 42%,#8b815d);border-radius:16px;background:#101e2c;box-shadow:inset 0 1px #ffffff12,0 12px 30px #0003;transition:background-color .18s ease,border-color .18s ease}
+.edition-card:has(:focus-visible){border-color:#c6ab77}
+@media(hover:hover) and (pointer:fine){
+ .edition-card:hover{background-color:color-mix(in srgb,var(--book-accent) 22%,#101e2c);border-color:color-mix(in srgb,var(--book-accent) 45%,#d4bd8b)}
+ .edition-card>.edition-main:not(:disabled):hover{filter:none}
+ .edition-card>.edition-main:not(:disabled):not(:focus-visible):hover{outline:none}
+}
 .edition-card::before{content:'';position:absolute;top:17px;bottom:17px;left:0;width:3px;border-radius:0 3px 3px 0;background:var(--book-accent)}
 .edition-card>.edition-main{display:flex;align-items:flex-start;gap:17px;width:100%;min-width:0;text-align:left}
 .edition-card>.edition-main:focus-visible,.edition-card>button:not(.edition-main):focus-visible{outline:2px solid #e8cc91;outline-offset:4px}
 .edition-card>.edition-main:disabled{opacity:1}
-.edition-card .edition-cover{display:block;position:relative;z-index:0;flex:0 0 108px;width:108px;height:154px;overflow:hidden;border:2px solid color-mix(in srgb,var(--book-accent) 60%,#152234);border-left-width:9px;border-radius:3px 6px 6px 3px;background:#142231;box-shadow:-3px 0 0 #091522,-5px 12px 12px #000a,inset -2px 0 #ffffff22;transition:box-shadow .2s ease}
+.edition-card .edition-cover{display:block;position:relative;z-index:0;flex:0 0 108px;width:108px;height:154px;overflow:hidden;border:2px solid color-mix(in srgb,var(--book-accent) 60%,#152234);border-left-width:9px;border-radius:3px 6px 6px 3px;background:#142231;box-shadow:-3px 0 0 #091522,-5px 12px 12px #000a,inset -2px 0 #ffffff22}
 .edition-card .edition-cover::before{content:'';position:absolute;z-index:2;top:0;bottom:0;left:0;width:7px;background:linear-gradient(90deg,#000a,color-mix(in srgb,var(--book-accent) 48%,#152234) 55%,#ffffff36 85%,transparent);box-shadow:1px 0 2px #0009;pointer-events:none}
 .edition-card .edition-cover img{display:block;width:100%;max-width:100%;height:100%;object-fit:contain;object-position:center;border-radius:0 2px 2px 0;box-shadow:none;background:#142231}
-.edition-card:hover .edition-cover,.edition-card:focus-within .edition-cover{box-shadow:-3px 0 0 #091522,-5px 15px 14px #000b,inset -2px 0 #ffffff22}
 .edition-card .edition-details{position:relative;z-index:1;display:flex;flex:1;flex-direction:column;align-self:stretch;gap:9px;min-width:0;min-height:154px;padding:11px 12px;border:1px solid #ffffff19;border-radius:9px;background:#061421;box-shadow:inset 0 1px #ffffff0c}
 .edition-card .edition-details small{align-self:flex-start;padding:0;color:#c8d5df;font-size:11px;font-weight:650;line-height:1.5}
 .edition-card .edition-details strong{font-size:clamp(16px,1.35vw,19px);line-height:1.5;font-weight:800;color:#fff;overflow-wrap:anywhere;text-shadow:0 1px 2px #000}
@@ -116,7 +178,7 @@ useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
 .edition-card .catalog-reading-actions>.catalog-read:hover{border-color:#e9cf94;filter:brightness(1.12)}
 @media(max-width:1100px){.edition-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.edition-grid{grid-template-columns:1fr}.edition-card{min-height:0}.edition-card .edition-cover{flex-basis:90px;width:90px;height:130px}.edition-card .edition-details{min-height:130px}}
-@media(prefers-reduced-motion:reduce){.edition-card,.edition-card .edition-cover{transition:none}.edition-card:hover,.edition-card:focus-within{transform:none}}
+@media(prefers-reduced-motion:reduce){.edition-card{transition:none}}
 /* Keep the hall control separate from the growing subject list. */
 .library-room-nav{display:block;overflow:visible;padding:12px;border-color:#baa16c43}
 .library-room-nav .library-all-room{display:flex;width:100%;min-width:0;min-height:52px;justify-content:flex-start;gap:11px;padding:12px 17px;border:1px solid #baa16c4d;border-radius:9px;background:#17283b;color:#e5d3ae;font-size:12px;font-weight:700;text-align:left}

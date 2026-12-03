@@ -1,23 +1,156 @@
 <script setup lang="ts">
 import * as THREE from 'three'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
-import {Expand,Move,Heart,RotateCcw,ArrowUp,ArrowDown,ArrowLeft,ArrowRight,Landmark,X,Volume2} from 'lucide-vue-next'
+import {Expand,Move,Heart,RotateCcw,ArrowUp,ArrowDown,ArrowLeft,ArrowRight,Landmark,X,Volume2,DoorClosed,KeyRound} from 'lucide-vue-next'
 import {libraryTopics,type LibraryBook} from '~/data/library/catalog'
 import type {BookObject} from '~/utils/library/createRoom'
 import {createBookPullout} from '~/utils/library/bookPullout'
 import {createLibraryRoom,shelfBookMatrix} from '~/utils/library/createRoom'
-import {libraryShelfEntries,shelfSlot,migrateLibraryShelfPlacement,type ShelfPlacements,SLOTS_PER_TOPIC} from '~/utils/library/shelfCatalog'
-import {constrainPosition,EYE_HEIGHT,shelfPoint,isWalkablePoint,findWalkPath,smoothJourneyProgress,walkJourneyDuration} from '~/utils/library/navigation'
+import {libraryShelfEntries,shelfSectionPoint,shelfSlot,migrateLibraryShelfPlacement,type ShelfPlacements,SLOTS_PER_TOPIC} from '~/utils/library/shelfCatalog'
+import type {ChamberAnchor,createChamberScene} from '~/utils/library/chamberScene'
+import {constrainPosition,EYE_HEIGHT,secretDoorPlacement,isWalkablePoint,findWalkPath,smoothJourneyProgress,walkJourneyDuration,CHAMBER_MIRROR_LAYER} from '~/utils/library/navigation'
+import {entrancePuzzles,hiddenBookKey,hiddenHallKey,useChamberProgress} from '~/utils/library/chamberProgress'
 const {library,toggleBook}=useProgress()
-const props=defineProps<{paused?:boolean;books:readonly LibraryBook[]}>()
+const {has,grant}=useChamberProgress()
+const props=defineProps<{paused?:boolean;secretOpen?:boolean;doorUnlocked?:boolean;hasHiddenKey?:boolean;books:readonly LibraryBook[]}>()
+const keyFragmentAvailable=computed(()=>props.hasHiddenKey&&!props.doorUnlocked&&!has(hiddenHallKey)&&entrancePuzzles.every(id=>has('key:'+id)))
+const showBiography=computed(()=>props.books.some(book=>book.topic==='biography'))
 const initialView={x:0,z:5.2,pitch:.08}
-const emit=defineEmits<{ready:[];error:[];read:[id:string];listen:[id:string]}>()
+const hallBackground=new THREE.Color('#c8c5ba'),mirrorBackground=new THREE.Color('#ffffff')
+const emit=defineEmits<{ready:[];error:[];read:[id:string];listen:[id:string];door:[];legacy:[]}>()
 const host=ref<HTMLElement>(),canvasHost=ref<HTMLElement>(),loading=ref(true),failed=ref(false),walking=ref(false),locked=ref(false),touring=ref(false)
 const selectedBook=ref<LibraryBook|null>(null)
 const pullouts=new Map<string,ReturnType<typeof createBookPullout>>()
 let selectedCopy:string|undefined
+const doorAimed=ref(false)
+const keyFragmentAimed=ref(false)
+const atSecretDoor=ref(false)
+const chamberPosition=ref<'hall'|'entering'|'inside'|'leaving'>('hall')
+const passageTravelling=ref(false)
+const chamberMoving=computed(()=>chamberPosition.value==='entering'||chamberPosition.value==='leaving'||passageTravelling.value)
+const portalFade=ref<HTMLElement>()
+const thresholdPoint=new THREE.Vector3()
+const entryCamera=shallowRef<MediaStream>()
+const cameraPermissionPending=ref(false),archiveOnEntry=ref(false)
+let entryCameraRequest=0
+const whiteRoomFullscreen=ref(false)
+const nativeScreenVeil=ref(false)
+const whiteRoomPresented=ref(false)
+let nativeExitPending=false,nativeExitRequested=false,nativeEntryRequested=false
+const afterScreenResize=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))
+function stopEntryCamera(){
+ entryCameraRequest++
+ cameraPermissionPending.value=false
+ entryCamera.value?.getTracks().forEach(track=>track.stop())
+ entryCamera.value=undefined
+}
+async function requestCameraAndEnter(){
+ if(cameraPermissionPending.value)return
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){proceedIntoChamber();return}
+ const request=++entryCameraRequest
+ cameraPermissionPending.value=true
+ let stream:MediaStream|undefined
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:640},height:{ideal:640}},audio:false})
+ }catch{/* Continue into the white room if the camera is unavailable or permission is denied. */}
+ if(request!==entryCameraRequest||disposed||document.hidden||!atSecretDoor.value||props.paused||props.secretOpen||!props.doorUnlocked||chamberPosition.value!=='hall'){
+  stream?.getTracks().forEach(track=>track.stop())
+  if(request===entryCameraRequest)stopEntryCamera()
+  return
+ }
+ cameraPermissionPending.value=false
+ stream?.getVideoTracks().forEach(track=>{track.enabled=false})
+ entryCamera.value=stream
+ proceedIntoChamber()
+}
+function proceedIntoChamber(){
+ archiveOnEntry.value=false
+ nativeExitRequested=false
+ nativeEntryRequested=false
+ // Make the room UI available before the walk ends, without loading the camera model.
+ void import('./ChamberWorld.client.vue').catch(()=>{})
+ walkThroughDoor(false)
+ if(chamberPosition.value==='hall')stopEntryCamera()
+}
+async function onWhiteRoomReady(){
+ const element=host.value
+ if(disposed||chamberPosition.value!=='inside'||archiveOnEntry.value||nativeEntryRequested)return
+ nativeEntryRequested=true
+ // Paint the white cover before the browser switches to its fullscreen layer.
+ await afterScreenResize()
+ if(disposed||chamberPosition.value!=='inside')return
+ if(element?.requestFullscreen&&document.fullscreenEnabled&&document.fullscreenElement!==element&&navigator.userActivation?.isActive!==false){
+  try{await element.requestFullscreen({navigationUI:'hide'})}catch{}
+ }
+ await afterScreenResize()
+ if(entryCamera.value)await loadChamber()
+ if(chamberPosition.value==='inside'&&!disposed){
+  nativeScreenVeil.value=false
+  whiteRoomPresented.value=true
+ }
+ else if(document.fullscreenElement===element)restoreDeviceScreen()
+}
+function restoreDeviceScreen(){
+ if(nativeExitRequested||document.fullscreenElement!==host.value)return
+ nativeExitRequested=true
+ nativeExitPending=true
+ nativeScreenVeil.value=true
+ void document.exitFullscreen().then(afterScreenResize).catch(()=>{}).finally(()=>{
+  nativeExitPending=false
+  nativeScreenVeil.value=false
+ })
+}
+const worldUI=ref<{open:(object:'passage')=>void}>()
+const anchors=shallowRef<ChamberAnchor[]>([])
+const chamberReady=ref(false)
+let world:ReturnType<typeof createChamberScene>|undefined
+let worldLoading:Promise<void>|undefined
+let openedPassage:boolean=false,openedLocks=0,orbSurge:boolean=false,inPassage=false
+const viewingArchive=ref(false)
+let projectAt=0
+let mirrorTurn:{yaw:number;pitch:number}|undefined
+function setChamberReflection(canvas:HTMLCanvasElement|null){
+ world?.setReflection(canvas)
+}
+function faceArchive(){
+ if(!world||chamberPosition.value!=='inside'||inPassage)return
+ const view=world.front()
+ const dx=view.x-camera.position.x,dz=view.z-camera.position.z
+ const distance=Math.hypot(dx,dz)
+ const target={yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(view.y-camera.position.y,distance)}
+ lookAt=undefined
+ if(motionPreference?.matches){yaw=target.yaw;pitch=target.pitch;return}
+ mirrorTurn=target
+}
+function setArchive(value:boolean){
+ viewingArchive.value=value
+ if(chamberPosition.value==='inside'&&!inPassage)faceArchive()
+}
+function setPassage(value:boolean){openedPassage=value}
+function setLocks(value:number){openedLocks=value}
+function setSurge(value:boolean){orbSurge=value}
+
+function loadChamber(){
+ if(chamberReady.value)return Promise.resolve()
+ const door=secretDoors[0]
+ if(!door)return Promise.resolve()
+ worldLoading??=import('~/utils/library/chamberScene').then(({createChamberScene})=>{
+  if(disposed)return
+  world=createChamberScene(door.chamber,mobile.value)
+  chamberReady.value=true
+ }).catch(()=>{worldLoading=undefined})
+ return worldLoading
+}
+let motionPreference:MediaQueryList|undefined
+let secretDoors:ReturnType<typeof createLibraryRoom>['secretDoors']=[]
+let secretTargets:THREE.Mesh[]=[]
+let keyFragment:THREE.Mesh|undefined
+let keyFragmentOccluders:THREE.Mesh[]=[]
 const hovered=ref<LibraryBook|null>(null),hoverPosition=ref({x:0,y:0})
 const joystick=ref({x:0,y:0}),mobile=ref(false),tip=ref('')
+const gazePoint=new THREE.Vector2(0,0)
+const gazeHoldMs=1000
+let gazeKey:string|undefined,gazeStarted=0,lastGaze=0,gazeBlocked:string|undefined
 let environmentTarget:THREE.WebGLRenderTarget|undefined
 let renderFrame:((time:number)=>void)|undefined
 let renderer:THREE.WebGLRenderer|undefined,camera:THREE.PerspectiveCamera,scene:THREE.Scene,observer:ResizeObserver,intersection:IntersectionObserver
@@ -26,7 +159,7 @@ let clickTimer:ReturnType<typeof setTimeout>|undefined
 let shelfHoldTimer:ReturnType<typeof setTimeout>|undefined
 let destinationMarker:THREE.Mesh|undefined,markerUntil=0
 let visible=true,disposed=false,last=0,yaw=0,pitch=initialView.pitch,targetHeight=EYE_HEIGHT,keys=new Set<string>(),lookAt:THREE.Vector3|undefined
-let journey:{points:THREE.Vector3[];lengths:number[];total:number;started:number;duration:number;height:number;onArrive?:()=>void}|undefined
+let journey:{points:THREE.Vector3[];lengths:number[];total:number;started:number;elapsed:number;duration:number;height:number;onArrive?:()=>void}|undefined
 const walkVelocity=new THREE.Vector2()
 let hoverMesh:THREE.Object3D|undefined
 const hoverTarget=new THREE.Vector3()
@@ -36,29 +169,158 @@ const placements=ref<ShelfPlacements>({})
 let shelfDrag:{mesh:THREE.InstancedMesh;id:string;topic:string;original:THREE.Matrix4;markers?:THREE.InstancedMesh;slots:number[];target:number|null;travel:number;activated:boolean}|undefined
 let colliders:{x:number;z:number;r:number}[]=[],down:{x:number;y:number;id:number;travel:number;dragging:boolean}|undefined,joyId:number|undefined,joyOrigin={x:0,y:0},cleanup:(()=>void)[]=[]
 function enter(){walking.value=true;targetHeight=EYE_HEIGHT;host.value?.focus({preventScroll:true})}
-function reset(){closeBook();keys.clear();journey=undefined;walkVelocity.set(0,0);touring.value=false;walking.value=false;targetHeight=EYE_HEIGHT;camera?.position.set(initialView.x,EYE_HEIGHT,initialView.z);yaw=0;pitch=initialView.pitch;lookAt=undefined;joystick.value={x:0,y:0};document.exitPointerLock?.()}
-function dome(){lookAt=undefined;journey=undefined;walkVelocity.set(0,0);touring.value=false;pitch=1.04;host.value?.focus({preventScroll:true})}
+function reset(){if(chamberPosition.value!=='hall')return;atSecretDoor.value=false;gazeBlocked=undefined;gazeKey=undefined;hovered.value=null;closeBook();keys.clear();journey=undefined;walkVelocity.set(0,0);touring.value=false;walking.value=false;targetHeight=EYE_HEIGHT;camera?.position.set(initialView.x,EYE_HEIGHT,initialView.z);yaw=0;pitch=initialView.pitch;lookAt=undefined;joystick.value={x:0,y:0};document.exitPointerLock?.()}
+function dome(){atSecretDoor.value=false;lookAt=undefined;journey=undefined;walkVelocity.set(0,0);touring.value=false;pitch=1.04;host.value?.focus({preventScroll:true})}
 function beginJourney(x:number,z:number,onArrive?:()=>void){
+ if(chamberPosition.value!=='hall')return false
  const start=constrainPosition(camera.position.x,camera.position.z)
  camera.position.x=start.x;camera.position.z=start.z
  const route=findWalkPath(start,{x,z},colliders)
  if(!route.length)return false
+ atSecretDoor.value=false
  keys.clear();walkVelocity.set(0,0);walking.value=true;targetHeight=EYE_HEIGHT;lookAt=undefined
+ startJourney(route,onArrive)
+ return true
+}
+function startJourney(route:readonly {x:number;z:number}[],onArrive?:()=>void){
  const points=[camera.position.clone(),...route.map(p=>new THREE.Vector3(p.x,EYE_HEIGHT,p.z))],lengths:number[]=[]
  let total=0;for(let i=1;i<points.length;i++){const a=points[i-1]!,b=points[i]!;const length=Math.hypot(b.x-a.x,b.z-a.z);lengths.push(length);total+=length}
- journey={points,lengths,total,started:performance.now(),duration:walkJourneyDuration(total),height:camera.position.y,onArrive}
- touring.value=true;return true
+ journey={points,lengths,total,started:performance.now(),elapsed:0,duration:walkJourneyDuration(total),height:camera.position.y,onArrive}
+ touring.value=true
+}
+function findSecretEntry(shelf:number){
+ if(failed.value||!camera||!secretDoors.some(door=>door.shelf===shelf))return false
+ if(chamberPosition.value!=='hall')return true
+ const {radius,approachRadius,aimHeight}=secretDoorPlacement
+ const viewWidth=secretDoorPlacement.width+.6
+ const framingDistance=viewWidth/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect)
+ const distanceFromCenter=Math.max(3.8,Math.min(approachRadius,radius-framingDistance))
+ const approach=shelfSectionPoint(shelf,distanceFromCenter,distanceFromCenter/radius),target=shelfSectionPoint(shelf,radius)
+ closeBook()
+ const started=beginJourney(approach.x,approach.z,()=>{
+  const dx=target.x-camera.position.x,dz=target.z-camera.position.z
+  yaw=Math.atan2(-dx,-dz)
+  pitch=Math.atan2(aimHeight-camera.position.y,Math.hypot(dx,dz))
+  lookAt=undefined
+ })
+ if(started){
+  atSecretDoor.value=true
+  lookAt=new THREE.Vector3(target.x,aimHeight,target.z)
+ }
+ host.value?.focus({preventScroll:true})
+ return started
+}
+function openSecretLock(){
+ if(chamberPosition.value!=='hall'||props.secretOpen)return
+ closeBook()
+ clearInput()
+ if(document.fullscreenElement===host.value)void document.exitFullscreen().catch(()=>{})
+ if(document.pointerLockElement===renderer?.domElement)document.exitPointerLock()
+ atSecretDoor.value=true
+ if(props.doorUnlocked)void requestCameraAndEnter()
+ else emit('door')
+}
+function leaveSecretRoom(){
+ if(chamberPosition.value!=='inside')return
+ stopEntryCamera()
+ mirrorTurn=undefined
+ setChamberReflection(null)
+ if(!whiteRoomFullscreen.value&&document.fullscreenElement!==host.value)host.value?.scrollIntoView({behavior:'instant',block:'center'})
+ walkThroughDoor(true)
+}
+function walkThroughDoor(leaving:boolean){
+ const door=secretDoors[0]
+ if(!door||failed.value||!props.doorUnlocked||chamberPosition.value!==(leaving?'inside':'hall'))return
+ clearInput()
+ const {radius,approachRadius,interiorRadius}=secretDoorPlacement
+ const approach=shelfSectionPoint(door.shelf,approachRadius)
+ const threshold=shelfSectionPoint(door.shelf,radius)
+ const inside=shelfSectionPoint(door.shelf,interiorRadius)
+ const heading=Math.atan2(approach.x-inside.x,approach.z-inside.z)+(leaving?Math.PI:0)
+ const arrive=()=>{
+  viewingArchive.value=!leaving&&archiveOnEntry.value
+  yaw=heading;pitch=0;mirrorTurn=undefined
+  whiteRoomPresented.value=false
+  chamberPosition.value=leaving?'hall':'inside'
+  atSecretDoor.value=leaving
+  if(!leaving&&!archiveOnEntry.value){
+   nativeScreenVeil.value=true
+   whiteRoomFullscreen.value=true
+  }else whiteRoomFullscreen.value=false
+  if(leaving)restoreDeviceScreen()
+  host.value?.focus({preventScroll:true})
+ }
+ const cross=()=>{
+  lookAt=undefined
+  const goal=leaving?approach:inside
+  if(motionPreference?.matches){yaw=heading;pitch=0;camera.position.set(goal.x,EYE_HEIGHT,goal.z);arrive();return}
+  mirrorTurn={yaw:heading,pitch:0}
+  startJourney([threshold,goal],arrive)
+ }
+ if(leaving){
+  chamberPosition.value='leaving'
+  if(inPassage&&!motionPreference?.matches){
+   inPassage=false
+   startJourney(passageRoute().slice(0,-1).reverse(),cross)
+  }else {inPassage=false;cross()}
+  return
+ }
+ void loadChamber()
+ if(!beginJourney(approach.x,approach.z,cross))return
+ chamberPosition.value='entering'
+ if(motionPreference?.matches||Math.hypot(camera.position.x-approach.x,camera.position.z-approach.z)<.25){
+  journey=undefined
+  touring.value=false
+  camera.position.set(approach.x,EYE_HEIGHT,approach.z)
+  cross()
+ }else lookAt=new THREE.Vector3(threshold.x,EYE_HEIGHT,threshold.z)
+}
+function enterArchive(){
+ if(!camera||failed.value||!secretDoors.length)return false
+ if(chamberPosition.value==='hall'){
+  stopEntryCamera()
+  archiveOnEntry.value=true
+  walkThroughDoor(false)
+ }
+ return true
+}
+function passageRoute(){
+ const chamber=secretDoors[0]!.chamber
+ return [[0,-3.2],[1.2,-5.95],[1.15,-8.7],[0,-9.7],[0,-12.1]].map(([x,z])=>chamber.localToWorld(new THREE.Vector3(x,0,z)))
+}
+function explorePassage(){
+ if(!openedPassage||chamberPosition.value!=='inside'||passageTravelling.value)return
+ if(inPassage){worldUI.value?.open('passage');return}
+ const route=passageRoute()
+ clearInput()
+ lookAt=route.at(-1)?.clone().setY(EYE_HEIGHT)
+ const arrive=()=>{
+  inPassage=true;passageTravelling.value=false;lookAt=undefined
+  worldUI.value?.open('passage')
+ }
+ if(motionPreference?.matches){
+  const goal=route.at(-1)!
+  camera.position.set(goal.x,EYE_HEIGHT,goal.z)
+  const before=route.at(-2)!
+  yaw=Math.atan2(before.x-goal.x,before.z-goal.z);pitch=-.1
+  arrive();return
+ }
+ passageTravelling.value=true
+ startJourney(route.slice(1),arrive)
 }
 function visit(shelf:number){
  if(!camera)return
- const point=shelfPoint(shelf,11.1)
- if(beginJourney(point.x,point.z))lookAt=new THREE.Vector3(shelfPoint(shelf,17).x,2.5,shelfPoint(shelf,17).z)
+ const sharedReadingBay=shelf===9||shelf===12
+ const radius=sharedReadingBay?8.5:11.1
+ const point=shelfSectionPoint(shelf,radius,radius/17,showBiography.value)
+ const target=shelfSectionPoint(shelf,17,1,showBiography.value)
+ if(beginJourney(point.x,point.z))lookAt=new THREE.Vector3(target.x,sharedReadingBay?5.55:2.5,target.z)
  host.value?.focus({preventScroll:true})
 }
-function keyDown(e:KeyboardEvent){if(props.paused)return;if(e.code==='Escape'&&selectedBook.value){closeBook();return}if(!host.value?.contains(document.activeElement)&&!locked.value)return;const key=e.code;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)){e.preventDefault();if(!walking.value)enter();keys.add(key);journey=undefined;touring.value=false;lookAt=undefined}}
+function keyDown(e:KeyboardEvent){if(props.paused||chamberPosition.value!=='hall')return;if(e.code==='Escape'&&selectedBook.value){closeBook();return}if(!host.value?.contains(document.activeElement)&&!locked.value)return;const key=e.code;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)){e.preventDefault();atSecretDoor.value=false;if(!walking.value)enter();keys.add(key);journey=undefined;touring.value=false;lookAt=undefined}}
 function focusBook(id:string){
  const mesh=pickableBooks.find(mesh=>mesh.userData.bookId===id) as THREE.InstancedMesh|undefined
- if(!mesh)return false
+ if(!mesh||chamberPosition.value!=='hall')return false
  const matrix=new THREE.Matrix4();mesh.getMatrixAt(0,matrix)
  const position=new THREE.Vector3(),rotation=new THREE.Quaternion(),scale=new THREE.Vector3();matrix.decompose(position,rotation,scale)
  const goal=position.clone().addScaledVector(new THREE.Vector3(0,0,1).applyQuaternion(rotation),6.6)
@@ -67,8 +329,11 @@ function focusBook(id:string){
  return started
 }
 watch(()=>props.paused,value=>{if(value){clearInput();renderer?.setAnimationLoop(null)}else if(renderFrame&&!disposed){last=performance.now();renderer?.setAnimationLoop(renderFrame)}})
+watch(()=>props.doorUnlocked,unlocked=>{
+ if(unlocked&&atSecretDoor.value)void nextTick(()=>host.value?.focus({preventScroll:true}))
+})
 function keyUp(e:KeyboardEvent){keys.delete(e.code)}
-function clearInput(){cancelShelfDrag();journey=undefined;touring.value=false;hovered.value=null;hoverPoint=undefined;walkVelocity.set(0,0);keys.clear();joystick.value={x:0,y:0};joyId=undefined;down=undefined}
+function clearInput(){clearTimeout(clickTimer);cancelShelfDrag();if(!chamberMoving.value){journey=undefined;touring.value=false}hovered.value=null;doorAimed.value=false;keyFragmentAimed.value=false;hoverPoint=undefined;walkVelocity.set(0,0);keys.clear();joystick.value={x:0,y:0};joyId=undefined;down=undefined;gazeKey=undefined}
 function clearShelfDrag(){
  clearTimeout(shelfHoldTimer);shelfHoldTimer=undefined
  if(!shelfDrag)return
@@ -76,10 +341,18 @@ function clearShelfDrag(){
  shelfDrag=undefined
 }
 function cancelShelfDrag(){
- if(shelfDrag){shelfDrag.mesh.setMatrixAt(0,shelfDrag.original);shelfDrag.mesh.instanceMatrix.needsUpdate=true;shelfDrag.mesh.computeBoundingSphere();clearShelfDrag()}
+ if(!shelfDrag)return
+ if(shelfDrag.activated){shelfDrag.mesh.setMatrixAt(0,shelfDrag.original);shelfDrag.mesh.instanceMatrix.needsUpdate=true;shelfDrag.mesh.computeBoundingSphere()}
+ clearShelfDrag()
 }
 function activateShelfDrag(){
  if(!shelfDrag||shelfDrag.activated)return
+ const {mesh,original}=shelfDrag
+ const key=mesh.uuid+':0'
+ const animation=pullouts.get(key)
+ if(animation){animation.restore();pullouts.delete(key)}
+ if(selectedCopy===key)closeBook()
+ mesh.getMatrixAt(0,original)
  shelfDrag.activated=true
  clearTimeout(clickTimer)
  journey=undefined;touring.value=false;walkVelocity.set(0,0)
@@ -91,7 +364,7 @@ function showShelfTargets(){
  const entries=libraryShelfEntries(props.books,placements.value),used=new Set(entries.filter(item=>item.book.topic===shelfDrag!.topic).map(item=>item.slot))
  const slots:number[]=[],matrices:THREE.Matrix4[]=[]
  for(let index=0;index<SLOTS_PER_TOPIC;index++){
-  const slot=shelfSlot(shelfDrag.topic,index);if(!slot||used.has(index))continue
+  const slot=shelfSlot(shelfDrag.topic,index,showBiography.value);if(!slot||used.has(index))continue
   slots.push(index);matrices.push(shelfBookMatrix(slot))
  }
  if(!slots.length)return
@@ -110,22 +383,26 @@ function showShelfTargets(){
  shelfDrag.slots=slots;shelfDrag.markers=markers
 }
 function pointerDown(e:PointerEvent){
- if(e.button!==0||down)return
+ if(e.button!==0||down||chamberMoving.value)return
+ if(mobile.value)gazeKey=undefined
  host.value?.focus({preventScroll:true});down={x:e.clientX,y:e.clientY,id:e.pointerId,travel:0,dragging:false};renderer?.domElement.setPointerCapture(e.pointerId)
+ if(chamberPosition.value==='inside')return
  const hit=pickBook(e.clientX,e.clientY),mesh=hit?.object
  if(!(mesh instanceof THREE.InstancedMesh))return
  const book=props.books.find(item=>item.id===mesh.userData.bookId);if(!book)return
- for(const [key,animation] of pullouts){if(animation.mesh===mesh){animation.restore();pullouts.delete(key)}}
- if(selectedBook.value?.id===book.id){selectedBook.value=null;selectedCopy=undefined}
- const original=new THREE.Matrix4();mesh.getMatrixAt(0,original)
- shelfDrag={mesh,id:book.id,topic:book.topic,original,slots:[],target:null,travel:0,activated:false}
+ shelfDrag={mesh,id:book.id,topic:book.topic,original:new THREE.Matrix4(),slots:[],target:null,travel:0,activated:false}
  clearTimeout(shelfHoldTimer)
  shelfHoldTimer=setTimeout(()=>{if(down?.id===e.pointerId)activateShelfDrag()},350)
 }
 function pointerMove(e:PointerEvent){
- if(renderer){const rect=renderer.domElement.getBoundingClientRect();hoverPoint=locked.value?new THREE.Vector2(0,0):new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);hoverPosition.value={x:Math.max(12,Math.min(e.clientX-rect.left+18,rect.width-285)),y:Math.max(14,Math.min(e.clientY-rect.top+18,rect.height-170))}}
+ if(chamberMoving.value)return
+ if(renderer&&!mobile.value){const rect=renderer.domElement.getBoundingClientRect();hoverPoint=locked.value?new THREE.Vector2(0,0):new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);hoverPosition.value={x:Math.max(12,Math.min(e.clientX-rect.left+18,rect.width-285)),y:Math.max(14,Math.min(e.clientY-rect.top+18,rect.height-170))}}
  if(!locked.value&&(!down||down.id!==e.pointerId))return
  const dx=locked.value?e.movementX:e.clientX-down!.x,dy=locked.value?e.movementY:e.clientY-down!.y
+ if(shelfDrag&&mobile.value&&!shelfDrag.activated){
+  if(Math.hypot(dx,dy)<6)return
+  clearShelfDrag()
+ }
  if(shelfDrag&&down){
   shelfDrag.travel+=Math.hypot(dx,dy);down.x=e.clientX;down.y=e.clientY
   if(shelfDrag.travel>=6&&renderer){
@@ -134,7 +411,7 @@ function pointerMove(e:PointerEvent){
    camera.updateMatrixWorld();scene.updateMatrixWorld();raycaster.setFromCamera(point,camera)
    const target=shelfDrag.markers?raycaster.intersectObject(shelfDrag.markers,false)[0]:undefined
    shelfDrag.target=target?.instanceId===undefined?null:shelfDrag.slots[target.instanceId]??null
-   const matrix=shelfDrag.target===null?shelfDrag.original:shelfBookMatrix(shelfSlot(shelfDrag.topic,shelfDrag.target)!)
+   const matrix=shelfDrag.target===null?shelfDrag.original:shelfBookMatrix(shelfSlot(shelfDrag.topic,shelfDrag.target,showBiography.value)!)
    if(shelfDrag.target!==null){const p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();matrix.decompose(p,q,s);p.addScaledVector(new THREE.Vector3(0,0,1).applyQuaternion(q),.42);matrix.compose(p,q,s)}
    shelfDrag.mesh.setMatrixAt(0,matrix);shelfDrag.mesh.instanceMatrix.needsUpdate=true;shelfDrag.mesh.computeBoundingSphere()
    renderer.domElement.style.cursor=shelfDrag.target===null?'grabbing':'copy'
@@ -145,7 +422,10 @@ function pointerMove(e:PointerEvent){
   down.travel+=Math.hypot(dx,dy);down.x=e.clientX;down.y=e.clientY
   if(!down.dragging){if(down.travel<6)return;down.dragging=true;journey=undefined;touring.value=false;walkVelocity.set(0,0)}
  }
- yaw-=dx*.003;pitch=THREE.MathUtils.clamp(pitch-dy*.0025,-1.15,1.4);lookAt=undefined
+ atSecretDoor.value=false
+ mirrorTurn=undefined
+ const inChamber=chamberPosition.value==='inside'
+ yaw-=dx*.003;pitch=THREE.MathUtils.clamp(pitch-dy*.0025,inChamber?-1.54:-1.15,inChamber?1.54:1.4);lookAt=undefined
 }
 function pointerUp(event:PointerEvent){
  if(shelfDrag){
@@ -154,7 +434,7 @@ function pointerUp(event:PointerEvent){
   if(drag.travel>=6){
    const target=drag.target
    if(target!==null){
-    drag.mesh.setMatrixAt(0,shelfBookMatrix(shelfSlot(drag.topic,target)!));placements.value={...placements.value,[drag.id]:target}
+    drag.mesh.setMatrixAt(0,shelfBookMatrix(shelfSlot(drag.topic,target,showBiography.value)!));placements.value={...placements.value,[drag.id]:target}
     try{window.localStorage.setItem('factum-library-placements-v2',JSON.stringify(placements.value))}catch{}
     tip.value='Գիրքը տեղափոխվեց ազատ դարակ։'
    }else{drag.mesh.setMatrixAt(0,drag.original);tip.value='Գիրքը դիր ոսկեգույն ազատ տեղում։'}
@@ -166,14 +446,19 @@ function pointerUp(event:PointerEvent){
  }
  const click=down&&down.id===event.pointerId&&down.travel<6&&event.button===0
  down=undefined
- if(click){
+ if(click&&chamberPosition.value==='hall'){
   clearTimeout(clickTimer)
-  const x=event.clientX,y=event.clientY
-  if(pickBook(x,y))clickTimer=setTimeout(()=>{const hit=pickBook(x,y);if(hit)toggleBookCopy(hit)},240)
+  const hit=pickHallTarget(event.clientX,event.clientY)
+  if(hit&&props.doorUnlocked&&isSecretDoor(hit.object)){openSecretLock();return}
+  if(hit)clickTimer=setTimeout(()=>{
+   if(hit.object===keyFragment)collectKeyFragment()
+   else if(isSecretDoor(hit.object))openSecretLock()
+   else toggleBookCopy(hit)
+  },240)
  }
 }
 function approachPoint(clientX:number,clientY:number){
- if(!renderer||!camera)return
+ if(!renderer||!camera||chamberPosition.value!=='hall')return
  const rect=renderer.domElement.getBoundingClientRect(),point=locked.value?new THREE.Vector2(0,0):new THREE.Vector2((clientX-rect.left)/rect.width*2-1,-(clientY-rect.top)/rect.height*2+1)
  camera.updateMatrixWorld();scene.updateMatrixWorld();raycaster.setFromCamera(point,camera)
  const hit=raycaster.intersectObjects(scene.children,true).find(hit=>hit.object instanceof THREE.Mesh&&hit.object!==destinationMarker)
@@ -193,24 +478,85 @@ function closeBook(){
  if(selectedCopy)pullouts.get(selectedCopy)?.setOpen(false)
  selectedCopy=undefined;selectedBook.value=null
 }
-function pickBook(clientX:number,clientY:number){
+function pickHallTarget(clientX:number,clientY:number){
  if(!renderer||!camera)return undefined
  const rect=renderer.domElement.getBoundingClientRect(),point=locked.value?new THREE.Vector2(0,0):new THREE.Vector2((clientX-rect.left)/rect.width*2-1,-(clientY-rect.top)/rect.height*2+1)
  camera.updateMatrixWorld();scene.updateMatrixWorld();raycaster.setFromCamera(point,camera)
- return raycaster.intersectObjects(pickableBooks,false)[0]
+ return raycastHallTarget()
+}
+function pickBook(clientX:number,clientY:number){
+ const hit=pickHallTarget(clientX,clientY)
+ return hit&&(hit.object===keyFragment||isSecretDoor(hit.object))?undefined:hit
+}
+function isSecretDoor(object:THREE.Object3D){
+ return secretDoors.some(door=>door.target===object)
+}
+function raycastHallTarget(){
+ const door=raycaster.intersectObjects(secretTargets,false)[0]
+ const book=raycaster.intersectObjects(pickableBooks,false)[0]
+ const target=door&&(!book||door.distance<book.distance)?door:book
+ const fragment=keyFragment&&keyFragmentAvailable.value?raycaster.intersectObject(keyFragment,false)[0]:undefined
+ if(fragment&&(!target||fragment.distance<target.distance)){
+  const obstacle=raycaster.intersectObjects(keyFragmentOccluders,false)[0]
+  if(!obstacle||fragment.distance<obstacle.distance)return fragment
+ }
+ return target
+}
+function collectKeyFragment(){
+ if(chamberPosition.value!=='hall'||!keyFragmentAvailable.value||!grant(hiddenHallKey))return
+ keyFragmentAimed.value=false
+ tip.value=has(hiddenBookKey)?'Երկու կեսերն էլ գտար։ Վերադարձիր գաղտնի դռան մոտ։':'Գտար չորրորդ բանալու մի կեսը։'
+}
+function bookCopyKey(hit:Pick<THREE.Intersection,'object'|'instanceId'>){
+ return hit.object.uuid+':'+(hit.instanceId??'single')
+}
+function updateGaze(time:number){
+ if(props.secretOpen||selectedBook.value||journey||joyId!==undefined||shelfDrag?.activated){
+  hovered.value=null
+  doorAimed.value=false
+  keyFragmentAimed.value=false
+  gazeKey=undefined
+  return
+ }
+ if(time-lastGaze<65)return
+ lastGaze=time
+ raycaster.setFromCamera(gazePoint,camera)
+ const hit=raycastHallTarget()
+ const key=hit?bookCopyKey(hit):undefined
+ if(gazeBlocked!==key)gazeBlocked=undefined
+ hoverMesh=hit?.object
+ const book=hit?props.books.find(book=>book.id===hit.object.userData.bookId):undefined
+ hovered.value=book??null
+ const onDoor=Boolean(hit&&isSecretDoor(hit.object))
+ doorAimed.value=onDoor
+ const onFragment=Boolean(hit&&hit.object===keyFragment)
+ keyFragmentAimed.value=onFragment
+ if(!hit||!key||(!book&&!onDoor&&!onFragment)||gazeBlocked===key||down||keys.size||walkVelocity.lengthSq()>.004){gazeKey=undefined;return}
+ if(gazeKey!==key){gazeKey=key;gazeStarted=time;return}
+ if(time-gazeStarted>=gazeHoldMs){
+  if(onDoor){
+   if(props.doorUnlocked)atSecretDoor.value=true
+   else openSecretLock()
+   gazeBlocked=key
+  }else if(onFragment)collectKeyFragment()
+  else toggleBookCopy(hit)
+ }
 }
 function toggleBookCopy(hit:Pick<THREE.Intersection,'object'|'instanceId'>){
  const mesh=hit.object as THREE.Mesh,book=props.books.find(book=>book.id===mesh.userData.bookId)
  if(!book)return
- const key=mesh.uuid+':'+(hit.instanceId??'single')
+ const key=bookCopyKey(hit)
  if(selectedCopy===key){closeBook();return}
  closeBook();journey=undefined;touring.value=false;keys.clear();walkVelocity.set(0,0)
- // Remove the temporary hover offset before capturing the book's exact resting pose.
- const featured=bookObjects.find(item=>item.mesh===mesh)
- if(featured){mesh.position.copy(featured.rest);mesh.updateMatrix()}
  let animation=pullouts.get(key)
- if(!animation){animation=createBookPullout(mesh,hit.instanceId);pullouts.set(key,animation)}
+ if(!animation){
+  // Remove the temporary hover offset before capturing the book's exact resting pose.
+  const featured=bookObjects.find(item=>item.mesh===mesh)
+  if(featured){mesh.position.copy(featured.rest);mesh.updateMatrix()}
+  animation=createBookPullout(mesh,hit.instanceId);pullouts.set(key,animation)
+ }
  animation.setOpen(true);selectedCopy=key;selectedBook.value=book;hovered.value=null;hoverPoint=undefined
+ if(mobile.value){gazeBlocked=key;gazeKey=undefined}
  if(document.pointerLockElement===renderer?.domElement)document.exitPointerLock()
 }
 function teleportAt(clientX:number,clientY:number){
@@ -227,7 +573,7 @@ function teleportAt(clientX:number,clientY:number){
  if(destinationMarker){destinationMarker.position.set(hit.x,.035,hit.z);destinationMarker.visible=true;markerUntil=performance.now()+850}
  host.value?.focus({preventScroll:true})
 }
-function joystickDown(e:PointerEvent){e.preventDefault();if(joyId!==undefined)return;enter();journey=undefined;walkVelocity.set(0,0);lookAt=undefined;touring.value=false;joyId=e.pointerId;const rect=(e.currentTarget as HTMLElement).getBoundingClientRect();joyOrigin={x:rect.left+rect.width/2,y:rect.top+rect.height/2};(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);joystickMove(e)}
+function joystickDown(e:PointerEvent){e.preventDefault();if(joyId!==undefined)return;atSecretDoor.value=false;enter();journey=undefined;walkVelocity.set(0,0);lookAt=undefined;touring.value=false;joyId=e.pointerId;const rect=(e.currentTarget as HTMLElement).getBoundingClientRect();joyOrigin={x:rect.left+rect.width/2,y:rect.top+rect.height/2};(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);joystickMove(e)}
 function joystickMove(e:PointerEvent){if(e.pointerId!==joyId)return;let x=(e.clientX-joyOrigin.x)/32,y=(e.clientY-joyOrigin.y)/32;const length=Math.hypot(x,y);if(length>1){x/=length;y/=length}joystick.value={x,y}}
 function joystickUp(e:PointerEvent){if(e.pointerId===joyId){joystick.value={x:0,y:0};joyId=undefined}}
 async function fullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await host.value?.requestFullscreen()}catch{tip.value='Ամբողջ էկրանով դիտումը այս սարքում հասանելի չէ։'}}
@@ -237,6 +583,7 @@ function safeMove(dx:number,dz:number){
  camera.position.x=next.x;camera.position.z=next.z
 }
 onMounted(async()=>{
+ motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)')
  mobile.value=window.matchMedia('(pointer: coarse)').matches
  try{
   const saved=window.localStorage.getItem('factum-library-placements-v2')
@@ -247,7 +594,7 @@ onMounted(async()=>{
     const topic=topics.get(id)
     if(!topic||!Number.isInteger(slot))return []
     const next=saved===null?migrateLibraryShelfPlacement(topic,Number(slot)):Number(slot)
-    return next!==null&&shelfSlot(topic,next)?[[id,next]]:[]
+    return next!==null&&shelfSlot(topic,next,showBiography.value)?[[id,next]]:[]
    })) as ShelfPlacements
    if(saved===null)window.localStorage.setItem('factum-library-placements-v2',JSON.stringify(placements.value))
   }
@@ -257,29 +604,34 @@ onMounted(async()=>{
   await Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,1500))]);if(disposed||!canvasHost.value)return
   renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05
   canvasHost.value.appendChild(renderer.domElement);renderer.domElement.setAttribute('aria-label','Իրական եռաչափ գրադարանի սրահ')
-  scene=new THREE.Scene();scene.background=new THREE.Color('#c8c5ba');scene.fog=new THREE.Fog('#c8c5ba',42,90)
+  scene=new THREE.Scene();scene.background=hallBackground;scene.fog=new THREE.Fog('#c8c5ba',42,90)
   // A small, locally generated environment adds soft reflections without an HDR download.
   const environment=new RoomEnvironment(),pmrem=new THREE.PMREMGenerator(renderer)
   try{environmentTarget=pmrem.fromScene(environment,.06,.1,100,{size:256});scene.environment=environmentTarget.texture;scene.environmentIntensity=.38}finally{environment.dispose();pmrem.dispose()}
   camera=new THREE.PerspectiveCamera(70,1,.12,80);camera.position.set(initialView.x,EYE_HEIGHT,initialView.z);camera.rotation.order='YXZ'
-  const room=createLibraryRoom(scene,mobile.value,props.books,placements.value);for(const texture of room.textures)texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),mobile.value?4:8);colliders=room.colliders;bookObjects=room.selectable;pickableBooks=[...room.selectable.map(book=>book.mesh),...room.stackMeshes]
+  const room=createLibraryRoom(scene,mobile.value,props.books,placements.value);secretDoors=room.secretDoors;secretTargets=secretDoors.map(door=>door.target);for(const texture of room.textures)texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),mobile.value?4:8);colliders=room.colliders;bookObjects=room.selectable;pickableBooks=[...room.selectable.map(book=>book.mesh),...room.stackMeshes]
+  keyFragment=room.keyFragment
+  keyFragmentOccluders=room.keyFragmentOccluders
   destinationMarker=new THREE.Mesh(new THREE.RingGeometry(.28,.4,32),new THREE.MeshBasicMaterial({color:'#ffe0a0',transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide}))
   destinationMarker.rotation.x=-Math.PI/2;destinationMarker.visible=false;scene.add(destinationMarker)
   const resize=()=>{if(!canvasHost.value||!renderer)return;const {width,height}=canvasHost.value.getBoundingClientRect();if(!width||!height)return;const ratio=Math.min(devicePixelRatio||1,mobile.value?1.6:2,Math.sqrt((mobile.value?1_250_000:4_000_000)/(width*height)));if(Math.abs(renderer.getPixelRatio()-ratio)>.01)renderer.setPixelRatio(ratio);renderer.setSize(width,height);camera.aspect=width/height;camera.updateProjectionMatrix()};observer=new ResizeObserver(resize);observer.observe(canvasHost.value);resize()
   intersection=new IntersectionObserver(([entry])=>{visible=Boolean(entry?.isIntersecting);if(!visible)clearInput()});intersection.observe(canvasHost.value)
   const listen=(target:EventTarget,event:string,handler:EventListener)=>{target.addEventListener(event,handler);cleanup.push(()=>target.removeEventListener(event,handler))}
   listen(window,'keydown',keyDown as EventListener);listen(window,'keyup',keyUp as EventListener);listen(window,'blur',clearInput)
-  listen(document,'visibilitychange',()=>{if(document.hidden)clearInput()})
+  listen(document,'visibilitychange',()=>{if(document.hidden){clearInput();stopEntryCamera()}})
+  listen(window,'pagehide',stopEntryCamera)
   listen(document,'pointerlockchange',()=>{locked.value=document.pointerLockElement===renderer?.domElement;if(!locked.value)clearInput()})
-  listen(renderer.domElement,'pointerdown',pointerDown as EventListener);listen(renderer.domElement,'pointermove',pointerMove as EventListener);listen(renderer.domElement,'pointerup',pointerUp as EventListener);listen(renderer.domElement,'pointercancel',()=>{cancelShelfDrag();down=undefined});listen(renderer.domElement,'lostpointercapture',()=>{cancelShelfDrag();down=undefined});listen(renderer.domElement,'pointerleave',()=>{hovered.value=null;hoverPoint=undefined});listen(renderer.domElement,'contextmenu',e=>e.preventDefault())
+  listen(renderer.domElement,'pointerdown',pointerDown as EventListener);listen(renderer.domElement,'pointermove',pointerMove as EventListener);listen(renderer.domElement,'pointerup',pointerUp as EventListener);listen(renderer.domElement,'pointercancel',()=>{cancelShelfDrag();down=undefined});listen(renderer.domElement,'lostpointercapture',()=>{cancelShelfDrag();down=undefined});listen(renderer.domElement,'pointerleave',()=>{hovered.value=null;doorAimed.value=false;keyFragmentAimed.value=false;hoverPoint=undefined});listen(renderer.domElement,'contextmenu',e=>e.preventDefault())
   listen(renderer.domElement,'dblclick',((event:MouseEvent)=>{event.preventDefault();clearTimeout(clickTimer);approachPoint(event.clientX,event.clientY)}) as EventListener)
   listen(renderer.domElement,'webglcontextlost',e=>{e.preventDefault();failed.value=true;clearInput();emit('error')})
   renderFrame=time=>{
-   const moving=Boolean(journey||down||lookAt||keys.size||joyId!==undefined||pullouts.size||walkVelocity.lengthSq()>.001)
+   const moving=Boolean(journey||down||lookAt||mirrorTurn||keys.size||joyId!==undefined||pullouts.size||walkVelocity.lengthSq()>.001)
    if(disposed||props.paused||document.hidden||!visible||time-last<(moving?(mobile.value?32:16):50))return
-   const dt=Math.min((time-last)/1000,.05);last=time
-   if(journey){
-    const progress=Math.min(1,(time-journey.started)/journey.duration),distance=smoothJourneyProgress(progress)*journey.total
+   const frameElapsed=time-last
+   const dt=Math.min(frameElapsed/1000,.05);last=time
+   if(journey&&!nativeExitPending){
+    journey.elapsed=chamberMoving.value?journey.elapsed+Math.min(frameElapsed,110):time-journey.started
+    const progress=Math.min(1,journey.elapsed/journey.duration),distance=smoothJourneyProgress(progress)*journey.total
     let travelled=0,index=0;while(index<journey.lengths.length-1&&travelled+journey.lengths[index]!<distance){travelled+=journey.lengths[index]!;index++}
     const t=Math.min(1,(distance-travelled)/(journey.lengths[index]||1))
     camera.position.lerpVectors(journey.points[index]!,journey.points[index+1]!,t);camera.position.y=THREE.MathUtils.lerp(journey.height,EYE_HEIGHT,smoothJourneyProgress(progress))
@@ -294,16 +646,67 @@ onMounted(async()=>{
    if(!journey)camera.position.y=THREE.MathUtils.lerp(camera.position.y,targetHeight,1-Math.exp(-dt*4))
    if(lookAt){const dx=lookAt.x-camera.position.x,dz=lookAt.z-camera.position.z,distance=Math.hypot(dx,dz);if(distance<.35){lookAt=undefined}else{const targetYaw=Math.atan2(-dx,-dz),dy=Math.atan2(lookAt.y-camera.position.y,distance);yaw+=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw))*(1-Math.exp(-dt*3));pitch=THREE.MathUtils.lerp(pitch,dy,1-Math.exp(-dt*3))}}
    if(destinationMarker?.visible){const remaining=(markerUntil-time)/850;destinationMarker.visible=remaining>0;(destinationMarker.material as THREE.MeshBasicMaterial).opacity=Math.max(0,remaining)*.8}
+   if(mirrorTurn){
+    const angle=Math.atan2(Math.sin(mirrorTurn.yaw-yaw),Math.cos(mirrorTurn.yaw-yaw))
+    const easing=1-Math.exp(-dt*8)
+    if(Math.abs(angle)+Math.abs(mirrorTurn.pitch-pitch)<.012){
+     yaw=mirrorTurn.yaw;pitch=mirrorTurn.pitch;mirrorTurn=undefined
+    }else{
+     yaw+=angle*easing;pitch=THREE.MathUtils.lerp(pitch,mirrorTurn.pitch,easing)
+    }
+   }
+   const chamberZoom=chamberPosition.value==='inside'&&!inPassage
+    ?Math.min(1,Math.max(.67,camera.aspect/.94)):1
+   if(camera.zoom!==chamberZoom){camera.zoom=chamberZoom;camera.updateProjectionMatrix()}
    camera.rotation.set(pitch,yaw,0,'YXZ');camera.updateMatrixWorld()
-   if(hoverPoint&&time-lastHover>75&&!down){
+   if(keyFragment)keyFragment.visible=keyFragmentAvailable.value&&chamberPosition.value==='hall'
+   if(mobile.value&&chamberPosition.value==='hall')updateGaze(time)
+   else if(!mobile.value&&chamberPosition.value==='hall'&&hoverPoint&&time-lastHover>75&&!down){
     lastHover=time;raycaster.setFromCamera(hoverPoint,camera)
-    const hit=raycaster.intersectObjects(pickableBooks,false)[0]
+    const hit=raycastHallTarget()
     const book=hit?props.books.find(book=>book.id===hit.object.userData.bookId):undefined
-    hoverMesh=hit?.object;hovered.value=book||null;if(renderer)renderer.domElement.style.cursor='grab'
+    hoverMesh=hit?.object;hovered.value=book||null;doorAimed.value=Boolean(hit&&isSecretDoor(hit.object));keyFragmentAimed.value=Boolean(hit&&hit.object===keyFragment);if(renderer)renderer.domElement.style.cursor=doorAimed.value||keyFragmentAimed.value?'pointer':'grab'
+   }
+   const crossing=chamberPosition.value==='entering'||chamberPosition.value==='leaving'
+   const depth=crossing&&secretDoors[0]?secretDoors[0].chamber.worldToLocal(thresholdPoint.copy(camera.position)).z:0
+   const enteringWhiteRoom=chamberPosition.value==='entering'&&!archiveOnEntry.value
+   if(chamberPosition.value==='leaving'&&!archiveOnEntry.value){
+    whiteRoomFullscreen.value=depth<-.18
+    if(chamberPosition.value==='leaving'&&depth>=-.18)restoreDeviceScreen()
+   }
+   if(portalFade.value){
+    const fade=crossing&&!motionPreference?.matches
+     ?(enteringWhiteRoom?1:THREE.MathUtils.smoothstep(depth,-3,-.8))
+      *(1-THREE.MathUtils.smoothstep(depth,enteringWhiteRoom?-.8:.36,3.3)):0
+    portalFade.value.style.opacity=String(fade)
+   }
+   const insideWhiteRoom=chamberPosition.value==='inside'&&!viewingArchive.value&&!inPassage&&!passageTravelling.value
+    ||enteringWhiteRoom&&depth<=-.8
+    ||chamberPosition.value==='leaving'&&!archiveOnEntry.value&&depth<-.18
+   const mirrorMode=insideWhiteRoom
+   camera.layers.set(mirrorMode?CHAMBER_MIRROR_LAYER:0)
+   scene.background=mirrorMode?mirrorBackground:hallBackground
+   const archiveMode=archiveOnEntry.value&&chamberPosition.value!=='hall'
+   if(world){
+    world.setMode(mirrorMode?'white':archiveMode?'archive':'hidden')
+    if(archiveMode)world.animate(time,dt,Boolean(motionPreference?.matches),openedPassage,openedLocks,orbSurge)
+    if(chamberPosition.value==='inside'&&time-projectAt>55){
+     projectAt=time
+     const next=inPassage||!viewingArchive.value?[]:world.project(camera,openedPassage)
+     if(next.length!==anchors.value.length||next.some((item,i)=>item.id!==anchors.value[i]?.id||item.x!==anchors.value[i]?.x||item.y!==anchors.value[i]?.y))anchors.value=next
+    }
    }
    const hoverEase=1-Math.exp(-dt*10)
    for(const book of bookObjects){if(pullouts.has(book.mesh.uuid+':single'))continue;const active=book.mesh===hoverMesh&&book.id===hovered.value?.id;hoverTarget.copy(book.rest).addScaledVector(book.normal,active?.3:0);book.mesh.position.lerp(hoverTarget,hoverEase)}
    for(const [key,animation] of pullouts){if(!animation.update(dt))pullouts.delete(key)}
+   for(const door of secretDoors){
+    door.archiveShell.visible=archiveMode
+    door.doorwayLight.visible=Boolean(props.doorUnlocked)&&!mirrorMode&&chamberPosition.value!=='inside'
+    for(const {hinge,openAngle} of door.hinges){
+     const angle=props.doorUnlocked?openAngle:0
+     hinge.rotation.y=motionPreference?.matches?angle:THREE.MathUtils.lerp(hinge.rotation.y,angle,hoverEase)
+    }
+   }
    renderer?.render(scene,camera)
   }
   renderer.setAnimationLoop(props.paused?null:renderFrame)
@@ -311,21 +714,30 @@ onMounted(async()=>{
  }catch(error){console.error('Library room initialization failed',error);failed.value=true;loading.value=false;emit('error')}
 })
 onUnmounted(()=>{
- disposed=true;clearTimeout(clickTimer);clearShelfDrag();pullouts.forEach(animation=>animation.restore());pullouts.clear();clearInput();if(document.pointerLockElement===renderer?.domElement)document.exitPointerLock();cleanup.forEach(fn=>fn());observer?.disconnect();intersection?.disconnect();renderer?.setAnimationLoop(null)
+ stopEntryCamera()
+ disposed=true;setChamberReflection(null);clearTimeout(clickTimer);clearShelfDrag();pullouts.forEach(animation=>animation.restore());pullouts.clear();clearInput();if(document.pointerLockElement===renderer?.domElement)document.exitPointerLock();cleanup.forEach(fn=>fn());observer?.disconnect();intersection?.disconnect();renderer?.setAnimationLoop(null)
  const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>(),textures=new Set<THREE.Texture>()
- scene?.traverse(object=>{if(object instanceof THREE.Mesh){geometries.add(object.geometry);for(const material of Array.isArray(object.material)?object.material:[object.material]){materials.add(material);for(const value of Object.values(material))if(value instanceof THREE.Texture)textures.add(value)}}})
+ scene?.traverse(object=>{if(object instanceof THREE.Mesh||object instanceof THREE.Points){geometries.add(object.geometry);for(const material of Array.isArray(object.material)?object.material:[object.material]){materials.add(material);for(const value of Object.values(material))if(value instanceof THREE.Texture)textures.add(value)}}})
  geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());environmentTarget?.dispose();renderer?.dispose();renderer?.domElement.remove()
 })
-defineExpose({visit,reset,focusBook})
+defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive})
 </script>
 <template>
- <div ref="host" class="grand-hall" tabindex="0" aria-label="Վիրտուալ գրադարան․ WASD կամ սլաքներով քայլիր, մկնիկը քաշելով նայիր շուրջդ, մկնիկը կազմի վրա պահելով ճանաչիր գիրքը">
+ <div ref="host" class="grand-hall" :class="{'white-room-fullscreen':whiteRoomFullscreen}" tabindex="0" :aria-label="mobile?'Վիրտուալ գրադարան․ գիրքը ընտրելու համար կենտրոնի կետը պահիր դրա վրա մեկ վայրկյան':'Վիրտուալ գրադարան․ WASD կամ սլաքներով քայլիր, մկնիկը քաշելով նայիր շուրջդ, մկնիկը կազմի վրա պահելով ճանաչիր գիրքը'" :aria-describedby="doorUnlocked&&atSecretDoor&&chamberPosition==='hall'?'door-camera-details':undefined" @keydown.enter.self.prevent="doorUnlocked&&atSecretDoor&&openSecretLock()">
   <div ref="canvasHost" class="hall-canvas"/>
+  <div class="device-screen-veil" :class="{'is-visible':nativeScreenVeil,'covers-page':nativeScreenVeil&&chamberPosition==='inside'}" aria-hidden="true"/>
+  <div ref="portalFade" class="portal-fade" aria-hidden="true"/>
+  <div v-if="archiveOnEntry&&(chamberMoving||chamberPosition==='inside'&&viewingArchive)" class="chamber-shadows" :class="{'crossing':chamberMoving}" aria-hidden="true"/>
   <div v-if="loading" class="hall-loading"><Landmark :size="42" :stroke-width="1"/><span>Բացում ենք սրահի դռները…</span><i/></div>
   <div v-if="failed" class="hall-loading"><Landmark :size="36"/><strong>3D սրահը չհաջողվեց բացել</strong><span>Փորձիր թարմացնել էջը կամ միացնել բրաուզերի գրաֆիկական արագացումը։</span></div>
   <template v-if="!loading&&!failed">
-   <div class="hall-badge"><i/>COGNITIO · ԳՐԱԴԱՐԱՆԻ ՄԵԾ ՍՐԱՀ<span>ՍՐԱՀ 01</span></div>
-   <div class="hall-top-actions"><button aria-label="Սկզբնական տեսք" title="Սկզբնական տեսք" @click="reset"><RotateCcw :size="17"/></button><button aria-label="Ամբողջ էկրանով" title="Ամբողջ էկրանով" @click="fullscreen"><Expand :size="17"/></button></div>
+   <div v-show="chamberPosition!=='inside'||viewingArchive" class="hall-badge"><i/>{{chamberPosition==='inside'?'ԳՐՔԵՐԻ ԳԱՂՏՆԻ ՍԵՆՅԱԿ':'COGNITIO · ԳՐԱԴԱՐԱՆԻ ՄԵԾ ՍՐԱՀ'}}<span v-if="chamberPosition!=='inside'">ՍՐԱՀ 01</span></div>
+   <div v-if="atSecretDoor&&!doorUnlocked&&!selectedBook&&chamberPosition==='hall'" class="hall-buttons hall-door-action">
+    <button type="button" class="enter-button" @click="openSecretLock"><DoorClosed :size="17" aria-hidden="true"/>Բացել փականը</button>
+   </div>
+   <span v-if="doorUnlocked&&atSecretDoor&&chamberPosition==='hall'" id="door-camera-details" class="sr-only">Մտնելու համար սեղմիր Enter կամ ընտրիր սպիտակ լույսը։ Տեսախցիկը կմիանա թույլտվության դեպքում։ Պատկերը կմնա Ձեր սարքում և չի պահպանվի։</span>
+   <LazyLibraryChamberWorld v-if="chamberPosition==='inside'" v-show="!passageTravelling&&(archiveOnEntry||whiteRoomPresented)" ref="worldUI" :anchors="anchors" :fallback="!chamberReady" :camera-stream="entryCamera" :intro-ready="whiteRoomPresented" :archive-on-entry="archiveOnEntry" @leave="leaveSecretRoom" @reveal="setPassage" @locks="setLocks" @surge="setSurge" @explore="explorePassage" @legacy="emit('legacy')" @reflection="setChamberReflection" @camera-stop="stopEntryCamera" @room-ready="onWhiteRoomReady" @archive="setArchive"/>
+   <div v-if="chamberPosition==='hall'" class="hall-top-actions"><button aria-label="Սկզբնական տեսք" title="Սկզբնական տեսք" @click="reset"><RotateCcw :size="17"/></button><button aria-label="Ամբողջ էկրանով" title="Ամբողջ էկրանով" @click="fullscreen"><Expand :size="17"/></button></div>
    <aside v-if="selectedBook" class="selected-book-panel" :style="{'--book-accent':selectedBook.color}" aria-label="Դարակից ընտրված գիրքը">
     <header class="book-panel-heading"><span>COGNITIO · ԳՐԱԴԱՐԱՆ</span><button type="button" class="return-book" aria-label="Գիրքը դնել դարակում և փակել պատուհանը" @click="closeBook"><X :size="18"/></button></header>
     <div class="book-panel-summary"><div class="book-cover-frame"><img :src="selectedBook.cover" :alt="selectedBook.title"/></div><div class="book-panel-title"><small>{{libraryTopics.find(topic=>topic.id===selectedBook?.topic)?.short}}</small><h2>{{selectedBook.title}}</h2><p>{{selectedBook.author}}</p><span class="book-language">Հայերեն</span></div></div>
@@ -333,15 +745,41 @@ defineExpose({visit,reset,focusBook})
     <div class="book-panel-actions"><button v-if="selectedBook.file" type="button" class="book-read-action" @click="emit('read',selectedBook.id)">Կարդալ գիրքը <ArrowRight :size="16"/></button><button v-if="selectedBook.file" type="button" class="book-listen-action" @click="emit('listen',selectedBook.id)"><Volume2 :size="16"/>Լսել</button><button type="button" class="book-save-action save-control" :aria-pressed="library.includes(selectedBook.id)" @click="toggleBook(selectedBook.id)"><Heart :size="16" :fill="library.includes(selectedBook.id)?'currentColor':'none'"/>{{library.includes(selectedBook.id)?'Պահպանված է':'Պահպանել'}}</button></div>
     <button type="button" class="book-return-action" @click="closeBook"><ArrowLeft :size="16" aria-hidden="true"/>Գիրքը դնել դարակում</button>
    </aside>
-   <aside v-if="hovered&&!selectedBook" class="book-hover" :style="{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><img :src="hovered.cover" :alt="hovered.title"/><div><small>{{libraryTopics.find(topic=>topic.id===hovered?.topic)?.short}}</small><strong>{{hovered.title}}</strong><span>{{hovered.author}}</span></div></aside>
-   <div v-if="locked" class="hall-crosshair" aria-hidden="true"/>
-   <div class="hall-bottom"><div class="hall-instructions"><Move :size="15"/><span>{{mobile?'Հպում՝ ընտրել գիրքը · Joystick՝ քայլել · Քաշելով՝ նայել':locked?'Քլիք՝ ընտրել գիրքը · WASD՝ քայլել · Esc՝ ազատել մկնիկը':'Քլիք՝ ընտրել գիրքը · WASD՝ քայլել · Քաշելով՝ նայել'}}</span></div></div>
-   <div v-if="mobile" class="touch-joystick" role="group" aria-label="Քայլելու touch joystick" @pointerdown="joystickDown" @pointermove="joystickMove" @pointerup="joystickUp" @pointercancel="joystickUp" @lostpointercapture="joystickUp"><ArrowUp class="joy-up" :size="13"/><ArrowDown class="joy-down" :size="13"/><ArrowLeft class="joy-left" :size="13"/><ArrowRight class="joy-right" :size="13"/><span :style="{transform:`translate(${joystick.x*28}px,${joystick.y*28}px)`}"/></div>
-   <span v-if="touring" class="tour-status" role="status">Մոտենում ենք նշված կետին…</span><p v-if="tip" class="hall-tip" role="status">{{tip}}</p>
+   <aside v-if="hovered&&!selectedBook" class="book-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><img :src="hovered.cover" :alt="hovered.title"/><div><small>{{libraryTopics.find(topic=>topic.id===hovered?.topic)?.short}}</small><strong>{{hovered.title}}</strong><span>{{hovered.author}}</span></div></aside>
+   <aside v-if="doorAimed&&!selectedBook" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><DoorClosed :size="19"/><strong>{{doorUnlocked?'Մտնել գաղտնի սենյակ':'Այս դուռը բացելու համար չորս բանալի է անհրաժեշտ։ Իսկ այն, ինչ ներսում է, բացահայտելու համար՝ մի ամբողջ կյանք։'}}</strong></aside>
+   <aside v-if="keyFragmentAimed&&keyFragmentAvailable&&!selectedBook&&chamberPosition==='hall'" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><KeyRound :size="19"/><strong>Բանալու կես</strong></aside>
+   <div v-if="chamberPosition==='hall'&&(locked||(mobile&&!selectedBook))" class="hall-crosshair" :class="{'hall-crosshair-touch':mobile,'is-aimed':mobile&&(hovered||doorAimed||keyFragmentAimed)}" aria-hidden="true"/>
+   <div v-if="chamberPosition==='hall'" class="hall-bottom"><div class="hall-instructions"><Move :size="15"/><span>{{mobile?'Նշակետը պահիր գրքի վրա 1 վրկ · Քաշելով՝ նայել · Լծակով՝ քայլել':locked?'Քլիք՝ ընտրել գիրքը · WASD՝ քայլել · Esc՝ ազատել մկնիկը':'Քլիք՝ ընտրել գիրքը · WASD՝ քայլել · Քաշելով՝ նայել'}}</span></div></div>
+   <div v-if="mobile&&chamberPosition==='hall'" class="touch-joystick" role="group" aria-label="Քայլելու touch joystick" @pointerdown="joystickDown" @pointermove="joystickMove" @pointerup="joystickUp" @pointercancel="joystickUp" @lostpointercapture="joystickUp"><ArrowUp class="joy-up" :size="13"/><ArrowDown class="joy-down" :size="13"/><ArrowLeft class="joy-left" :size="13"/><ArrowRight class="joy-right" :size="13"/><span :style="{transform:`translate(${joystick.x*28}px,${joystick.y*28}px)`}"/></div>
+   <span v-if="touring" class="tour-status" :class="{'chamber-exit-status':chamberPosition==='leaving'}" role="status">{{chamberPosition==='entering'?'Անցնում ենք դռնով…':chamberPosition==='leaving'?'Վերադառնում ենք սրահ…':passageTravelling?'Բացվում է անցումը…':'Մոտենում ենք նշված կետին…'}}</span><p v-if="tip&&chamberPosition==='hall'" class="hall-tip" role="status">{{tip}}</p>
   </template>
  </div>
 </template>
 <style scoped>
+.grand-hall.white-room-fullscreen{position:fixed;inset:0;width:100%;height:100%;min-height:0;z-index:2147483000;background:#fff}
+:global(body:has(.white-room-fullscreen)){overflow:hidden}
+:global(body:has(.device-screen-veil.covers-page)::after){content:'';position:fixed;inset:0;background:#fff;z-index:2147483647}
+:global(body:has(.white-room-fullscreen,.device-screen-veil.is-visible) .factum-header){visibility:hidden;pointer-events:none}
+.grand-hall:fullscreen{width:100%;min-height:0}
+.device-screen-veil{position:fixed;inset:0;z-index:2147483001;background:#fff;opacity:0;pointer-events:none;transition:opacity .46s ease-out}
+.device-screen-veil.is-visible{opacity:1;pointer-events:auto;transition-duration:0s}
+@media(prefers-reduced-motion:reduce){.device-screen-veil{transition:none}}
+.portal-fade{position:absolute;inset:0;z-index:3;opacity:0;background:#fff;pointer-events:none}
+.chamber-shadows{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 45px 13px #2b1a1030;z-index:1}
+.chamber-shadows.crossing{animation:threshold-shade 1s ease-out both}
+@keyframes threshold-shade{0%{background:#10091344}70%{background:#0f091833}100%{background:transparent}}
+@media(prefers-reduced-motion:reduce){.chamber-shadows.crossing{animation:none}}
+
+.door-hover{align-items:center;width:max-content;max-width:calc(100% - 28px);color:#f1d6a0}
+.door-hover>svg{flex-shrink:0}
+.hall-door-action{position:absolute;right:clamp(13px,3vw,25px);top:76px;z-index:4;max-width:calc(100% - 26px);flex-wrap:wrap;justify-content:flex-end}
+.hall-door-action button{min-height:44px}
+
+.tour-status.chamber-exit-status{top:auto;left:auto;right:clamp(13px,3vw,25px);bottom:22px}
+.hall-crosshair.hall-crosshair-touch{z-index:3;width:6px;height:6px;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #172329c0,0 1px 4px #000}
+.hall-crosshair.hall-crosshair-touch.is-aimed{background:#ffd37e}
+.book-hover.book-hover-touch{left:50%;top:calc(50% + 18px);transform:translateX(-50%);width:min(232px,calc(100% - 28px));padding:9px;gap:9px}
+.book-hover.book-hover-touch>img{width:36px;height:54px}
 .selected-book-panel{position:absolute;z-index:5;right:22px;top:76px;width:min(390px,calc(100% - 32px));max-height:calc(100% - 100px);overflow:auto;padding:22px;border:1px solid #bca16b66;background:radial-gradient(ellipse at 100% 0,#b99b5c16,transparent 65%),linear-gradient(145deg,#17283bf5,#091626fa);backdrop-filter:blur(22px);border-radius:20px;box-shadow:0 24px 70px #0008,inset 0 1px #f5ddaa12;color:#eee3cf;font-family:'Noto Sans Armenian',sans-serif;animation:book-panel-enter .25s ease-out}
 .book-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:17px;margin-bottom:21px;border-bottom:1px solid #c4a56826}.book-panel-heading>span{font-size:9px;letter-spacing:1.8px;color:#bca576}.return-book{display:grid;place-items:center;width:32px;height:32px;border:1px solid #bca16b30;border-radius:50%;background:#ffffff04;color:#b8c4cd;transition:background .2s,color .2s}.return-book:hover{background:#ffffff0d;color:#f1d7a3}
 .book-panel-summary{display:flex;gap:21px;align-items:center}.book-cover-frame{display:grid;place-items:center;flex-shrink:0;width:100px;height:145px;padding:0;overflow:hidden;background:linear-gradient(135deg,#d5b27312,#020b1466);border:1px solid #c8ad7426;border-radius:9px}.book-cover-frame img{width:100%;height:100%;object-fit:cover;filter:drop-shadow(4px 7px 5px #0008)}.book-panel-title{min-width:0}.book-panel-title small{font-size:10px;color:#c5a86f}.book-panel-title h2{font-size:21px;font-weight:500;line-height:1.5;margin:9px 0 8px;color:#f1e5ca}.book-panel-title p{font-size:12px;color:#acbdcc;line-height:1.8}.book-language{display:inline-block;margin-top:12px;padding:4px 9px;border:1px solid #b89c5f30;border-radius:20px;color:#c6b58f;font-size:9px}

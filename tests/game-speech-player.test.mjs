@@ -14,7 +14,7 @@ const { descriptor } = parse(readFileSync(new URL('../' + filename, import.meta.
 const script = compileScript(descriptor, { id: 'quiz-player-test' })
 const code = ts.transpileModule(script.content, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
 const tick = () => new Promise(resolve => setImmediate(resolve))
-function setup(topic = 'geography', fakeTimers = false) {
+function setup(topic = 'geography', fakeTimers = false, silentQuestions = false) {
   const timers = new Map()
   let timerId = 0
   const mounted = [], unmounted = [], audios = [], requests = [], utterances = [], recognitions = [], cues = [], roundModes = []
@@ -51,16 +51,34 @@ function setup(topic = 'geography', fakeTimers = false) {
     setTimeout: fakeTimers ? (fn, delay) => { const id = ++timerId; timers.set(id, { fn, delay }); return id } : setTimeout,
     clearTimeout: fakeTimers ? id => timers.delete(id) : clearTimeout,
     useMillionAudio: () => ({ enabled: vue.ref(false), stop() {}, unlock: async () => {}, play: async cue => { cues.push(cue) } }),
-    $fetch: async () => ({ available: true }),
+    $fetch: async (...args) => { statusRequests.push(args); return { available: true } },
     fetch: async (...args) => { requests.push(args); return fetcher(...args) },
   })
-  const props = vue.reactive({ topic, paused: false })
+  const statusRequests = []
+  const props = vue.reactive({ topic, paused: false, silentQuestions })
   const quiz = exports.default.setup(props, { expose() {}, emit() {} })
   mounted.forEach(callback => callback())
-  return { quiz, props, audios, requests, utterances, recognitions, cues, roundModes,
+  return { quiz, props, audios, requests, statusRequests, utterances, recognitions, cues, roundModes,
     advanceFeedback: () => { for (const [id, timer] of [...timers]) if (timer.delay === 2500) { timers.delete(id); timer.fn() } },
     feedbackCount: () => [...timers.values()].filter(timer => timer.delay === 2500).length, setFetcher: fn => { fetcher = fn }, dispose: () => unmounted.forEach(callback => callback()) }
 }
+test('silent questions skip speech requests while preserving typed and microphone answers', async () => {
+  for (const [topic, answer] of [['geography', 'Երևան'], ['chemistry', 'Երկաթ']]) {
+    const app = setup(topic, true, true)
+    app.quiz.start()
+    await app.quiz.readQuestion()
+    assert.equal(app.statusRequests.length, 0)
+    assert.equal(app.requests.length, 0)
+    assert.equal(app.audios.length, 0)
+    assert.equal(app.recognitions.length, 0)
+    app.quiz.listen()
+    assert.equal(app.recognitions.length, 1)
+    app.quiz.answer.value = answer
+    app.quiz.check()
+    assert.equal(app.quiz.score.value, 100)
+    app.dispose()
+  }
+})
 test('both game blocks default to Hayk and send only the stored question reference', async () => {
   for (const topic of ['geography', 'chemistry']) {
     const app = setup(topic)

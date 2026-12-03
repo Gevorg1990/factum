@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import { Check } from 'lucide-vue-next'
-defineProps<{ modelValue: 'male' | 'female'; name: string }>()
+const props = defineProps<{ modelValue: 'male' | 'female'; name: string; voices?: readonly ('male' | 'female')[] }>()
 const emit = defineEmits<{ 'update:modelValue': [value: 'male' | 'female'] }>()
 const options = [
-  { value: 'male' as const, icon: '👨', label: 'Տղամարդ', description: 'Տղամարդու ձայն՝ Հայկ' },
-  { value: 'female' as const, icon: '👩', label: 'Կին', description: 'Կնոջ ձայն՝ Անահիտ' },
+  { value: 'male' as const, icon: '👨', label: 'Տղամարդ', description: 'Տղամարդու ձայն' },
+  { value: 'female' as const, icon: '👩', label: 'Կին', description: 'Կնոջ ձայն' },
 ]
+const shownOptions = computed(() => props.voices ? options.filter(option => props.voices?.includes(option.value)) : options)
 </script>
 
 <template>
   <fieldset class="voice-choice">
     <legend>Ընթերցողի ձայնը</legend>
     <div class="voice-choice-options">
-      <label v-for="option in options" :key="option.value" class="voice-choice-option" :class="{ 'is-selected': modelValue === option.value }">
+      <label v-for="option in shownOptions" :key="option.value" class="voice-choice-option" :class="{ 'is-selected': modelValue === option.value }">
         <input class="sr-only" type="radio" :name="name" :value="option.value" :checked="modelValue === option.value" :aria-label="option.description" @change="emit('update:modelValue', option.value)" />
         <span class="voice-choice-avatar" aria-hidden="true">{{ option.icon }}</span>
         <span>{{ option.label }}</span>

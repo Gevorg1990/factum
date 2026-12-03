@@ -1,0 +1,9 @@
+MediaPipe Selfie Multiclass Segmenter (256 x 256), model version 1
+Copyright Google LLC. Licensed under the Apache License, Version 2.0.
+The model file is an unmodified copy of the official Google distribution.
+
+Source: https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite
+SHA-256: c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0
+
+The MediaPipe Tasks Vision package and its WebAssembly runtime are also
+distributed under the Apache License, Version 2.0.

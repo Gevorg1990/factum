@@ -7,6 +7,8 @@ import { parseContent, kindSchema } from '../../../shared/cms'
 import { db } from '../../utils/db'
 import { requireUser } from '../../utils/auth'
 import {galleryAutomaticSlot,galleryDefaultSlot,galleryIsSculpture} from '../../../utils/art/galleryLayout'
+import { bookRecordingMaxBytes, bookRecordingPath, publishedBookAudioChapters, publishedBookRecordings } from '../../../shared/bookRecordings'
+import { head } from '@vercel/blob'
 export default defineEventHandler(async event => {
   const user = await requireUser(event, ['ADMIN','EDITOR'])
   const query = getQuery(event)
@@ -66,6 +68,24 @@ export default defineEventHandler(async event => {
     throw createError({statusCode:400,statusMessage:'Որոշ դաշտեր լրացված չեն կամ սխալ են։ Ստուգիր ստորև նշված դաշտերը։',data:{fields}})
   }
   const { action, version, data, ...fields } = input
+  if (input.kind === 'BOOK' && action !== 'archive') {
+    const chapters = publishedBookAudioChapters(data.audioChapters)
+    if (action === 'publish' && Array.isArray(data.audioChapters) && chapters.length !== data.audioChapters.length) {
+      throw createError({ statusCode: 400, message: 'Հրապարակելուց առաջ յուրաքանչյուր գլխին կցիր առնվազն մեկ MP3։' })
+    }
+    const urls = [...new Set([
+      ...Object.values(publishedBookRecordings(data.audioRecordings)),
+      ...chapters.flatMap(chapter => Object.values(chapter.recordings)),
+    ])]
+    for (let offset = 0; offset < urls.length; offset += 8) {
+      const batch = urls.slice(offset, offset + 8)
+      const blobs = await Promise.all(batch.map(url => head(bookRecordingPath(url)!).catch(() => null)))
+      if (blobs.some((blob, index) => !blob || blob.url !== batch[index] || blob.contentType !== 'audio/mpeg' ||
+        blob.size <= 0 || blob.size > bookRecordingMaxBytes)) {
+        throw createError({ statusCode: 400, message: 'MP3 ֆայլը պահոցում չի գտնվել։ Կցիր այն նորից։' })
+      }
+    }
+  }
   if(input.kind==='GEO_CATEGORY'&&event.method==='PUT'){const current=await db.content.findUnique({where:{id:String(query.id||'')},select:{data:true}});if(current&&(current.data as Record<string,unknown>).area!==data.area)throw createError({statusCode:400,statusMessage:'Գործող բաժնի տեղը մի փոխիր․ անհրաժեշտության դեպքում ստեղծիր նոր բաժին։'})}
   if(input.kind==='GEO_ENTRY'&&event.method==='POST'&&data.id!==input.key)throw createError({statusCode:400,statusMessage:'Նոր նյութի ներքին նշումը պետք է համապատասխանի հասցեի նշմանը։'})
   if(input.kind==='GEO_ENTRY'&&event.method==='PUT'){const current=await db.content.findUnique({where:{id:String(query.id||'')},select:{data:true}});if(current&&(current.data as Record<string,unknown>).id!==data.id)throw createError({statusCode:400,statusMessage:'Աշխարհագրական նյութի սկզբնական նշումը չի փոխվում։'})}

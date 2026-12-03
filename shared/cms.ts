@@ -3,17 +3,24 @@ import {geographyCategorySchema,geographyEntrySchema} from './geographyCms'
 import { millionSlotOf } from './millionStages'
 import {artCmsSchema} from './artCms'
 import {libraryTopics} from '../data/library/catalog'
+import { bookAudioChapterLimit, bookAudioChapterTitleLimit, bookRecordingPath, bookRecordingVoices } from './bookRecordings'
 import { z } from 'zod'
 export const kinds = ['GEO_ENTRY','GEO_CATEGORY','BOOK','ARTICLE','CATEGORY','AUTHOR','PERSON','FACT','EVENT','GAME','MONUMENT','WORK','ARTWORK','PAGE','VIDEO','SETTING'] as const
 export const kindSchema = z.enum(kinds)
 const text = z.string().max(200000)
 const section = z.object({ title: text, text })
 const source = z.object({ name: text, url: z.string().url() })
+const bookRecordings = z.partialRecord(z.enum(bookRecordingVoices), z.string().max(2000).refine(bookRecordingPath))
+const bookAudioChapters = z.array(z.object({
+  id: z.uuid(),
+  title: z.string().trim().min(1).max(bookAudioChapterTitleLimit),
+  recordings: bookRecordings,
+})).max(bookAudioChapterLimit).refine(chapters => new Set(chapters.map(chapter => chapter.id)).size === chapters.length)
 // Preserve rich legacy fields while validating the fields used by public renderers.
 const shapes = {
   GEO_ENTRY:geographyEntrySchema,
   GEO_CATEGORY:geographyCategorySchema,
-  BOOK:z.object({id:text,title:text,author:text.trim().min(1),topic:z.string().refine(value=>libraryTopics.some(topic=>topic.id===value)),description:text.trim().min(1),cover:z.string().min(1).max(2000).refine(value=>/^\/(?!\/)/.test(value)||/^https:\/\//.test(value)),text:z.string().trim().min(100).max(2000000).refine(value=>(value.match(/[Ա-Ֆա-ֆև]/g)||[]).length>50,'Գրքի տեքստը պետք է լինի հայերեն'),source:text.optional(),textLicense:text.optional(),coverCredit:text.optional(),coverSource:text.optional(),coverLicense:text.optional(),edition:text.optional(),rightsConfirmed:z.boolean().optional()}),
+  BOOK:z.object({id:text,title:text,author:text.trim().min(1),topic:z.string().refine(value=>libraryTopics.some(topic=>topic.id===value)),description:text.trim().min(1),cover:z.string().min(1).max(2000).refine(value=>/^\/(?!\/)/.test(value)||/^https:\/\//.test(value)),text:z.string().trim().min(100).max(2000000).refine(value=>(value.match(/[Ա-Ֆա-ֆև]/g)||[]).length>50,'Գրքի տեքստը պետք է լինի հայերեն'),source:text.optional(),textLicense:text.optional(),coverCredit:text.optional(),coverSource:text.optional(),coverLicense:text.optional(),edition:text.optional(),rightsConfirmed:z.boolean().optional(),audioRecordings:bookRecordings.optional(),audioChapters:bookAudioChapters.optional()}),
   ARTICLE: z.object({ id: text, subject: text, title: text.min(1), answer: text, detail: text, video: z.string().trim().max(2000).refine(value => !value || Boolean(articleVideoSource(value)), 'Մուտքագրիր YouTube, Vimeo կամ HTTPS MP4/WebM հղում').optional(), sections: z.array(section.extend({image:z.string().max(2000).refine(v=>!v||/^\/(?!\/)[^\\]*$/.test(v)||/^https:\/\//.test(v)).optional()})).optional(), source: source.optional() }).passthrough(),
   CATEGORY: z.object({ slug: text.min(1), name: text.min(1),image:z.string().max(2000).optional(),cardVideo:z.string().max(2000).refine(value=>!value||/^\/videos\/previews\/[^\\]+\.(mp4|webm)$/.test(value)||/^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/factum\/previews\/[^/]+\.mp4$/i.test(value),'Վերբեռնիր վիդեոն՝ ավտոմատ օպտիմիզացման համար').optional() }).passthrough(),
   AUTHOR: z.object({ name: text.min(1), bio: text.optional() }).passthrough(),
@@ -41,7 +48,6 @@ export function parseContent(value: unknown) {
   if (result.kind==='GEO_ENTRY'&&!result.data.id) result.data.id=result.key
   if (['GEO_CATEGORY','BOOK','ARTICLE','PERSON','FACT','MONUMENT','ARTWORK'].includes(result.kind)) result.data.id = result.key
   if (result.kind === 'ARTICLE' && result.data.listed === undefined) result.data.listed = true
-  if (result.kind === 'EVENT') result.data.year = result.key
   if (result.kind === 'CATEGORY') result.data.slug = result.key
   if (result.kind === 'PERSON') result.data.name = result.title
   return result

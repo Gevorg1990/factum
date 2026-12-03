@@ -1,8 +1,8 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {libraryBooks,libraryTopics} from '../../data/library/catalog'
-import {libraryShelfEntries,type ShelfPlacements} from './shelfCatalog'
-import {shelfPoint,shelfAngle} from './navigation'
+import {shelfSection,shelfSectionPoint,libraryShelfEntries,type ShelfPlacements} from './shelfCatalog'
+import {shelfPoint,shelfAngle,secretDoorPlacement,secretDoorTopics} from './navigation'
 export type BookObject={id:string;mesh:T.Mesh;rest:T.Vector3;normal:T.Vector3}
 export function shelfBookMatrix(entry:Pick<ReturnType<typeof libraryShelfEntries>[number],'bay'|'level'|'row'|'lateral'>){
  const a=-Math.PI/2+entry.bay*Math.PI/4,rot=-a-Math.PI/2
@@ -45,10 +45,12 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
  const contact=new T.MeshBasicMaterial({map:contactTexture,transparent:true,opacity:.38,depthWrite:false,toneMapped:false});materials.push(contact)
  function contactShadow(x:number,z:number,w:number,d:number){add(new T.PlaneGeometry(w,d),contact,x,-.004,z,-Math.PI/2)}
  contactShadow(0,0,6,6)
+ const secretShelves=libraryTopics.filter(topic=>secretDoorTopics.some(id=>id===topic.id)&&!books.some(book=>book.topic===topic.id))
+ const excluded=new Set(secretShelves.map(topic=>topic.shelf))
+ const showBiography=!excluded.has(7)
  // Octagonal walls, three-storey stacks, marble piers, and glazed clerestory.
  for(let i=0;i<8;i++){
   const a=-Math.PI/2+i*Math.PI/4,x=Math.cos(a)*18.4,z=Math.sin(a)*18.4,rot=-a-Math.PI/2
-  box(14.5,13,.35,plaster,x,6.4,z,rot)
   const normal=new T.Vector3(-Math.cos(a),0,-Math.sin(a)),tangent=new T.Vector3(Math.cos(rot),0,-Math.sin(rot))
   const point=(lx:number,ly:number,lz:number)=>new T.Vector3(x,ly,z).addScaledVector(tangent,lx).addScaledVector(normal,lz)
   function local(w:number,h:number,d:number,m:T.Material,lx:number,ly:number,lz:number){const p=point(lx,ly,lz);box(w,h,d,m,p.x,p.y,p.z,rot)}
@@ -58,13 +60,34 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
    for(const side of [-1,1])local(.16,2.8,.3,stone,offset+side*1.2,11,.35)
    local(2.6,.2,.4,gold,offset,12.45,.35)
   }
-  // Each bay has three levels, each filled with instanced books.
-  for(let level=0;level<3;level++){
-   const y=.25+level*3.25
-   local(10.8,2.95,.28,dark,0,y+1.48,.28)
-   for(const sx of [-5.45,-1.82,1.82,5.45])local(.17,3.12,.95,wood,sx,y+1.5,.6)
-   for(let row=0;row<4;row++)local(11,.11,1,wood,0,y+.14+row*.9,.65)
-   local(11.25,.19,1.12,gold,0,y+3,.6)
+  const hasSecretDoor=secretShelves.some(topic=>topic.id==='science'&&shelfAngle(topic.shelf)===a)
+  if(hasSecretDoor){
+   const {width,height,radius}=secretDoorPlacement
+   const wallSide=(14.5-width)/2
+   for(const side of [-1,1])local(wallSide,13,.35,plaster,side*(width+wallSide)/2,6.4,0)
+   local(width,12.9-height,.35,plaster,0,(12.9+height)/2,0)
+   const panelWidth=(10.8-width)/2,depth=18.4-radius
+   for(const side of [-1,1]){
+    const center=side*(width+panelWidth)/2
+    local(panelWidth,9.75,.42,wood,center,4.875,depth)
+    for(const y of [1.75,4.88,8]){
+     local(panelWidth-.32,2.68,.13,dark,center,y,depth+.24)
+     local(panelWidth-.45,2.51,.13,wood,center,y,depth+.28)
+    }
+   }
+   local(width,9.75-height,.42,wood,0,(9.75+height)/2,depth)
+   local(width-.32,9.32-height,.13,dark,0,(9.75+height)/2,depth+.24)
+   local(width-.48,9.15-height,.13,wood,0,(9.75+height)/2,depth+.28)
+  }else{
+   box(14.5,13,.35,plaster,x,6.4,z,rot)
+   const dividers=i===7&&!showBiography?[-5.45,0,5.45]:[-5.45,-1.82,1.82,5.45]
+   for(let level=0;level<3;level++){
+    const y=.25+level*3.25
+    local(10.8,2.95,.28,dark,0,y+1.48,.28)
+    for(const sx of dividers)local(.17,3.12,.95,wood,sx,y+1.5,.6)
+    for(let row=0;row<4;row++)local(11,.11,1,wood,0,y+.14+row*.9,.65)
+    local(11.25,.19,1.12,gold,0,y+3,.6)
+   }
   }
   const ca=a+Math.PI/8,px=Math.cos(ca)*15.85,pz=Math.sin(ca)*15.85
   colliders.push({x:px,z:pz,r:.85});contactShadow(px,pz,2.8,2.8)
@@ -136,22 +159,224 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
   if(portrait){c.font='18px sans-serif';c.fillText('COGNITIO · LIBRARY',w/2,78);c.font='35px "Noto Sans Armenian",sans-serif';const words=title.split(' ');let line='',lines:string[]=[];for(const word of words){if(c.measureText(line+' '+word).width>w-70){lines.push(line);line=word}else line+=(line?' ':'')+word}if(line)lines.push(line);lines.forEach((text,i)=>c.fillText(text,w/2,250+i*55));c.font='21px "Noto Sans Armenian",sans-serif';c.fillText(author,w/2,560,w-65);c.font='55px serif';c.fillText('✦',w/2,640)}else{c.font='600 76px "Noto Sans Armenian",sans-serif';c.textBaseline='middle';c.fillText(title,w/2,h/2,w-90)}
   const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;textures.push(t);return t
  }
+ const roomTopics=libraryTopics.filter(topic=>!excluded.has(topic.shelf))
  const lecternBays=new Set<number>()
- for(const topic of libraryTopics){
+ for(const topic of roomTopics){
   const angle=shelfAngle(topic.shelf),rot=-angle-Math.PI/2
   const material=new T.MeshBasicMaterial({map:titleTexture(topic.title,'','#102033'),toneMapped:false});materials.push(material)
-  const siblings=libraryTopics.filter(item=>shelfAngle(item.shelf)===angle),slot=siblings.findIndex(item=>item.id===topic.id)
-  const sectionWidth=10.8/siblings.length,offset=(slot-(siblings.length-1)/2)*sectionWidth
-  const sign=new T.Mesh(new T.PlaneGeometry(siblings.length===1?8.5:sectionWidth-.25,1.15),material);sign.position.set(Math.cos(angle)*17.05+Math.cos(rot)*offset,10.45,Math.sin(angle)*17.05-Math.sin(rot)*offset);sign.rotation.y=rot;scene.add(sign)
+  const {width,center}=shelfSection(topic.shelf,showBiography)
+  const sign=new T.Mesh(new T.PlaneGeometry(width===10.8?8.5:width-.25,1.15),material);sign.position.set(Math.cos(angle)*17.05+Math.cos(rot)*center,10.45,Math.sin(angle)*17.05-Math.sin(rot)*center);sign.rotation.y=rot;sign.name=topic.title;scene.add(sign)
   const bay=Math.round((angle+Math.PI/2)/(Math.PI/4))
   if(!lecternBays.has(bay)){
    lecternBays.add(bay)
    const lectern=shelfPoint(topic.shelf,13.7);box(2.1,.15,1.2,wood,lectern.x,1.1,lectern.z,rot);box(.22,1,.22,gold,lectern.x,.5,lectern.z)
   }
  }
+ // The full-height door replaces the science shelves.
+ function doorPart(parent:T.Group,w:number,h:number,d:number,material:T.Material,x:number,y:number,z:number){
+  const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),material)
+  mesh.position.set(x,y,z)
+  parent.add(mesh)
+  return mesh
+ }
+ function mergeFurnitureParts(parent:T.Group,parts:T.Mesh[]){
+  const groups=new Map<T.Material,T.Mesh[]>()
+  for(const mesh of parts){
+   const material=mesh.material as T.Material
+   const siblings=groups.get(material)??[]
+   siblings.push(mesh)
+   groups.set(material,siblings)
+  }
+  for(const [material,meshes] of groups){
+   if(meshes.length<2)continue
+   const merged=mergeGeometries(meshes.map(mesh=>{
+    mesh.updateMatrix()
+    return mesh.geometry.applyMatrix4(mesh.matrix)
+   }))
+   parent.remove(...meshes)
+   meshes.forEach(mesh=>mesh.geometry.dispose())
+   if(merged)parent.add(new T.Mesh(merged,material))
+  }
+ }
+ const portal=new T.MeshBasicMaterial({visible:false});materials.push(portal)
+ const secretDoors=secretShelves.filter(topic=>topic.id==='science').map(topic=>{
+  const {rot}=shelfSection(topic.shelf)
+  const {width,height,radius}=secretDoorPlacement
+  const point=shelfSectionPoint(topic.shelf,radius)
+  const doorway=new T.Group()
+  doorway.position.set(point.x,0,point.z)
+  doorway.rotation.y=rot
+  scene.add(doorway)
+  const target=doorPart(doorway,width-.18,height,.1,portal,0,height/2,0)
+  const doorwayLight=new T.Group()
+  doorwayLight.visible=false
+  doorway.add(doorwayLight)
+  const white=new T.MeshBasicMaterial({color:'#ffffff',toneMapped:false,fog:false})
+  const brightOpening=new T.Mesh(new T.PlaneGeometry(width-.44,height-.36),white)
+  brightOpening.position.set(0,height/2-.02,-.17)
+  doorwayLight.add(brightOpening)
+  const spillMaterial=new T.ShaderMaterial({
+   transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,
+   vertexShader:`varying vec2 surfaceUv;
+    void main(){surfaceUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+   fragmentShader:`varying vec2 surfaceUv;
+    void main(){
+     float sides=1.0-smoothstep(.24,.5,abs(surfaceUv.x-.5));
+     float distanceFalloff=pow(smoothstep(0.0,1.0,surfaceUv.y),1.42);
+     gl_FragColor=vec4(1.0,1.0,1.0,sides*distanceFalloff*.79);
+    }`,
+  })
+  const spillDistance=5.8
+  const spill=new T.Mesh(new T.PlaneGeometry(width+1.12,spillDistance),spillMaterial)
+  spill.rotation.x=-Math.PI/2
+  spill.position.set(0,.023,spillDistance/2-.01)
+  doorwayLight.add(spill)
+  const chamber=new T.Group()
+  doorway.add(chamber)
+  const archiveShell=new T.Group()
+  archiveShell.visible=false
+  chamber.add(archiveShell)
+  const chamberWall=mat('#d7bd92')
+  doorPart(archiveShell,8,.24,11,stone,0,-.111,-5.6)
+  doorPart(archiveShell,8,.25,11,plaster,0,height,-5.6)
+  for(const side of [-1,1]){
+   doorPart(archiveShell,.28,height,11,chamberWall,side*4,height/2,-5.6)
+   doorPart(archiveShell,1.35,height,.24,chamberWall,side*3.34,height/2,-.2)
+   doorPart(archiveShell,2.78,height,.28,chamberWall,side*2.61,height/2,-11)
+   for(const depth of [-3.4,-6.5,-9.55]){
+    doorPart(archiveShell,.25,5.8,.33,wood,side*3.78,2.9,depth)
+    doorPart(archiveShell,.19,.12,.39,gold,side*3.68,.15,depth)
+    doorPart(archiveShell,.19,.12,.39,gold,side*3.68,5.72,depth)
+   }
+   doorPart(archiveShell,.19,.12,10.5,gold,side*3.79,5.78,-5.55)
+  }
+  doorPart(archiveShell,2.44,height-5.45,.28,chamberWall,0,(height+5.45)/2,-11)
+  mergeFurnitureParts(archiveShell,archiveShell.children as T.Mesh[])
+  for(const x of [-width/2+.16,width/2-.16])doorPart(doorway,.32,height,.43,gold,x,height/2,.17)
+  doorPart(doorway,width,.34,.45,gold,0,height-.17,.17)
+  doorPart(doorway,width,.16,.72,stone,0,.08,.32)
+  const leaf=width-.64,leafHeight=height-.49
+  const face=texture((ctx,size)=>{
+   // Fit the engraving to the resized door surface.
+   ctx.scale(size/leaf,size/9.26)
+   const w=leaf,h=9.26,cx=w/2,cy=h*.38
+   const surface=ctx.createLinearGradient(0,0,w,h)
+   surface.addColorStop(0,'#263128');surface.addColorStop(.5,'#131b17');surface.addColorStop(1,'#2d211b')
+   ctx.fillStyle=surface;ctx.fillRect(0,0,w,h)
+   for(let i=1;i<95;i++){
+    const x=i/95*w
+    ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x+.05,h*.33,x-.07,h*.76,x+.02,h)
+    ctx.lineWidth=.013;ctx.strokeStyle=i%3?'#d0a46a18':'#00000070';ctx.stroke()
+   }
+   const brass='#b58b50',shadow='#0d110e',light='#efca8a'
+   function ring(x:number,y:number,r:number,color:string,lineWidth:number){
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=lineWidth;ctx.stroke()
+   }
+   function path(points:number[][],color:string,lineWidth:number){
+    ctx.beginPath()
+    for(const [index,[x,y]] of points.entries()){if(index)ctx.lineTo(x!,y!);else ctx.moveTo(x!,y!)}
+    ctx.strokeStyle=color;ctx.lineWidth=lineWidth;ctx.stroke()
+   }
+   function star(x:number,y:number,r:number){
+    ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r*.24,y-r*.24);ctx.lineTo(x+r,y);ctx.lineTo(x+r*.24,y+r*.24)
+    ctx.lineTo(x,y+r);ctx.lineTo(x-r*.24,y+r*.24);ctx.lineTo(x-r,y);ctx.lineTo(x-r*.24,y-r*.24)
+    ctx.closePath();ctx.fillStyle=light;ctx.fill()
+   }
+   // Carved arch set within a rectangular shelf-sized frame.
+   for(const [margin,color] of [[.22,shadow],[.27,brass],[.34,'#71553a']] as const){
+    ctx.beginPath();ctx.moveTo(margin,h-.3);ctx.lineTo(margin,2.12)
+    ctx.quadraticCurveTo(margin,.45,cx,.29+margin);ctx.quadraticCurveTo(w-margin,.45,w-margin,2.12)
+    ctx.lineTo(w-margin,h-.3);ctx.closePath();ctx.strokeStyle=color;ctx.lineWidth=.027;ctx.stroke()
+   }
+   ring(cx,cy,1.27,brass,.024);ring(cx,cy,1.15,'#94734c',.013);ring(cx,cy,.82,brass,.022)
+   for(let i=0;i<32;i++){
+    const a=i*Math.PI/16,c=Math.cos(a),s=Math.sin(a),r=i%4===0?.99:1.09
+    path([[cx+c*r,cy+s*r],[cx+c*1.16,cy+s*1.16]],i%4===0?light:brass,.014)
+   }
+   for(let i=0;i<8;i++){
+    const a=i*Math.PI/4
+    star(cx+Math.cos(a)*.59,cy+Math.sin(a)*.59,i%2===0?.105:.059)
+   }
+   star(cx,cy,.34)
+   for(const chain of [
+    [[.63,1.82],[1.03,2.41],[.68,3.06],[.91,3.63]],
+    [[w-.8,1.65],[w-1.13,2.3],[w-.68,2.71],[w-.9,3.09]],
+    [[.67,5.37],[1.08,5.92],[.72,6.49],[1.23,7.03]],
+    [[w-.72,5.16],[w-1.02,5.55],[w-.75,6.06],[w-1.16,6.54]],
+   ]){
+    path(chain,'#ba98636b',.014)
+    for(const [x,y] of chain)star(x!,y!,.049)
+   }
+   path([[cx,5.21],[cx,7.88]],brass,.018)
+   for(const y of [5.58,6.25,6.92,7.59]){
+    ctx.beginPath();ctx.arc(cx,y,.29,0,Math.PI*2);ctx.fillStyle='#694627';ctx.fill()
+    ring(cx,y,.29,light,.019);ring(cx,y,.24,'#26241b',.023)
+    ctx.beginPath();ctx.arc(cx,y-.057,.069,0,Math.PI*2)
+    ctx.moveTo(cx-.036,y-.012);ctx.lineTo(cx-.066,y+.12);ctx.lineTo(cx+.066,y+.12);ctx.lineTo(cx+.036,y-.012);ctx.closePath()
+    ctx.fillStyle='#090c09';ctx.fill()
+   }
+   // Secondary engravings fill the wider surface without crowding the locks.
+   for(const side of [-1,1]){
+    const x=cx+side*w*.25
+    for(const y of [3.7,6.65]){
+     ring(x,y,.54,'#9f784c',.019)
+     ring(x,y,.41,'#684d34',.013)
+     star(x,y,.15)
+     for(let i=0;i<8;i++){
+      const a=i*Math.PI/4
+      star(x+Math.cos(a)*.45,y+Math.sin(a)*.45,.033)
+     }
+    }
+   }
+   star(cx,8.15,.13)
+  },mobile?512:768)
+  const carvedWood=mat('#eee4d3',.12,.72)
+  carvedWood.map=face
+  carvedWood.emissiveMap=face
+  carvedWood.emissive.set('#82745e')
+  carvedWood.emissiveIntensity=.24
+  const hinge=new T.Group()
+  hinge.position.set(-width/2+.32,.15,.24)
+  doorway.add(hinge)
+  doorPart(hinge,leaf-.03,leafHeight,.2,wood,leaf/2,leafHeight/2,0)
+  const decoratedFace=new T.Mesh(new T.PlaneGeometry(leaf-.035,leafHeight-.02),carvedWood)
+  decoratedFace.position.set(leaf/2,leafHeight/2,.107)
+  hinge.add(decoratedFace)
+  doorPart(hinge,.24,.65,.15,gold,leaf-.37,2.85,.27)
+  doorPart(hinge,.26,.13,.22,gold,leaf-.45,2.93,.36)
+  // Keep each material on the movable leaf to a single draw.
+  mergeFurnitureParts(hinge,hinge.children as T.Mesh[])
+  const hinges=[{hinge,openAngle:-1.27}]
+  return {shelf:topic.shelf,target,hinges,chamber,archiveShell,doorwayLight}
+ })
  // Central circular desk, radial reading tables, brass lamps and chairs.
  cylinder(2.2,.92,wood,0,.46,0);cylinder(2.35,.12,gold,0,.96,0)
  const bulbMat=new T.MeshBasicMaterial({color:'#ffe9b2'});materials.push(bulbMat)
+ const fragmentShape=new T.Shape()
+ fragmentShape.moveTo(.035,.042)
+ fragmentShape.bezierCurveTo(.083,.15,.25,.145,.25,0)
+ fragmentShape.bezierCurveTo(.25,-.14,.083,-.145,.035,-.042)
+ fragmentShape.lineTo(-.06,-.042)
+ fragmentShape.lineTo(-.06,-.091)
+ fragmentShape.lineTo(-.115,-.091)
+ fragmentShape.lineTo(-.115,-.042)
+ fragmentShape.lineTo(-.16,-.042)
+ fragmentShape.lineTo(-.16,-.078)
+ fragmentShape.lineTo(-.218,-.078)
+ fragmentShape.lineTo(-.218,-.042)
+ fragmentShape.lineTo(-.25,-.027)
+ fragmentShape.lineTo(-.225,.004)
+ fragmentShape.lineTo(-.25,.042)
+ fragmentShape.closePath()
+ const bowOpening=new T.Path()
+ bowOpening.absarc(.14,0,.059,0,Math.PI*2,true)
+ fragmentShape.holes.push(bowOpening)
+ const fragmentGeometry=new T.ExtrudeGeometry(fragmentShape,{depth:.034,curveSegments:6,bevelSize:.007,bevelThickness:.007,bevelSegments:1})
+ fragmentGeometry.translate(0,0,-.017)
+ const keyFragment=new T.Mesh(fragmentGeometry,mat('#d9ae62',.48,.38))
+ keyFragment.scale.setScalar(.7)
+ keyFragment.visible=false
+ scene.add(keyFragment)
  for(let i=0;i<8;i++){
   const a=i*Math.PI/4+Math.PI/8,x=Math.cos(a)*8,z=Math.sin(a)*8,rot=-a
   box(2.6,.15,1.25,wood,x,.95,z,rot)
@@ -160,13 +385,27 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
   add(new T.SphereGeometry(.3,12,8,0,Math.PI*2,0,Math.PI/2),mat('#486758',.3,.4),x,1.65,z)
   add(new T.SphereGeometry(.11,8,6),bulbMat,x,1.62,z)
   const cx=Math.cos(a)*9.4,cz=Math.sin(a)*9.4;box(.85,.14,.85,velvet,cx,.55,cz,rot);box(.85,.95,.12,wood,cx,1,cz,rot)
+  if(i===1){
+   keyFragment.position.set(Math.cos(a)*9.64,.21,Math.sin(a)*9.64)
+   keyFragment.rotation.y=Math.PI/2-a
+   keyFragment.rotateX(-.45)
+  }
   colliders.push({x,z,r:1.5},{x:cx,z:cz,r:.65});contactShadow(x,z,3.7,2.6);contactShadow(cx,cz,1.5,1.5)
  }
  // Merge static geometry by material to keep mobile draw calls low.
- for(const [material,geometries] of batches){const merged=mergeGeometries(geometries);if(merged)scene.add(new T.Mesh(merged,material));geometries.forEach(g=>g.dispose())}
+ const keyFragmentOccluders:T.Mesh[]=[]
+ for(const [material,geometries] of batches){
+  const merged=mergeGeometries(geometries)
+  if(merged){
+   const mesh=new T.Mesh(merged,material)
+   scene.add(mesh)
+   if(material===wood||material===velvet)keyFragmentOccluders.push(mesh)
+  }
+  geometries.forEach(g=>g.dispose())
+ }
  const ambient=new T.HemisphereLight('#eaf0f4','#9a8872',1.6);scene.add(ambient)
  const sun=new T.DirectionalLight('#fff1dc',2.6);sun.position.set(-8,19,4);scene.add(sun)
  const fill=new T.DirectionalLight('#d4e4f1',.65);fill.position.set(10,11,-10);scene.add(fill)
  for(const [x,z] of [[0,0],[-10,-8],[10,8]]){const light=new T.PointLight('#ffe3ba',mobile?60:80,30,2);light.position.set(x!,8,z!);scene.add(light)}
- return {selectable,stackMeshes,colliders,textures,materials}
+ return {selectable,stackMeshes,colliders,textures,materials,secretDoors,keyFragment,keyFragmentOccluders}
 }

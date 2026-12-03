@@ -100,3 +100,15 @@ test('every published Armenian biography exposes its own parts and can be read',
     await assert.rejects(async () => get({ query: { personId } }), error => error.statusCode === 404)
   }
 })
+
+test('AVoice supports biography status and Armenian WAV playback without an Azure key', async () => {
+  config = { avoiceUrl: 'http://127.0.0.1:8765' }
+  assert.equal((await get({ query: { personId: 'hambardzumyan' } })).available, true)
+  const event = body()
+  assert.deepEqual(await post(event), wav)
+  assert.equal(event.headers['Content-Type'], 'audio/wav')
+  assert.equal(calls.at(-1).url, 'http://127.0.0.1:8765/v1/audio/speech')
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body), {
+    text: biographyChunks(viktor)[0], language: 'hy', instruct: 'female',
+  })
+})

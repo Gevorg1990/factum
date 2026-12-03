@@ -61,8 +61,11 @@ test('the hall builds finite real geometry with exactly one physical copy per re
 })
 
 
+test('the library camera uses the adjusted eye height',()=>{
+ assert.equal(EYE_HEIGHT,3.8)
+})
+
 test('click destinations reject furniture, the outside of the room and invalid coordinates',()=>{
- assert.equal(EYE_HEIGHT,2.4)
  const obstacles=[{x:8,z:0,r:1.5}]
  assert.equal(isWalkablePoint(0,12,obstacles),true)
  assert.equal(isWalkablePoint(0,0,obstacles),false)

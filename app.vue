@@ -6,7 +6,8 @@ const requestUrl = useRequestURL()
 const configuredUrl = String(config.public.siteUrl || '').trim()
 const isLocalHost = ['localhost', '127.0.0.1', '[::1]'].includes(requestUrl.hostname)
 const publicOrigin = configuredUrl || (isLocalHost ? '' : requestUrl.origin)
-const socialImage = publicOrigin ? new URL('/images/social/factum-og.png', publicOrigin).href : '/images/social/factum-og.png'
+const socialImagePath = '/images/social/cognitio-og.png'
+const socialImage = publicOrigin ? new URL(socialImagePath, publicOrigin).href : socialImagePath
 
 useSeoMeta({
   ogType: 'website',
@@ -25,4 +26,25 @@ useHead(() => ({
 }))
 </script>
 
-<template><div class="min-h-screen factum-app"><ShootingStars/><SiteHeader/><NuxtPage/><footer class="border-t border-slate-800/70 mt-16 py-9 text-center muted text-sm">{{siteSettings[0]?.text || 'COGNITIO · Գիտելիքը բոլորի համար · Զարգացման տարբերակ'}}</footer></div></template>
+<template>
+  <div class="min-h-screen factum-app">
+    <ShootingStars />
+    <SiteHeader />
+    <div class="factum-page">
+      <NuxtPage />
+    </div>
+    <SiteFooter :note="siteSettings[0]?.text" :public-origin="publicOrigin" />
+  </div>
+</template>
+
+<style scoped>
+.factum-app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.factum-page {
+  flex: 1 0 auto;
+  min-width: 0;
+}
+</style>

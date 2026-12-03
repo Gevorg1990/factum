@@ -188,6 +188,7 @@ const shownSections = computed(() => sections.value.filter(section => activeCate
   <main class="shell py-10 profile-page">
     <ClientOnly>
     <AccountPanel />
+    <ProfileSupport />
     <header class="profile-heading"><span class="gold profile-eyebrow">ՔՈ ԱՆՁՆԱԿԱՆ ԳԻՏԵԼԻՔՆԵՐԻ ՀԱՎԱՔԱԾՈՒՆ</span><h2 class="heading">Իմ հավաքածուն</h2><p class="muted">{{savedCount}} պահպանված նյութ։ Ընտրիր բաժինը և շարունակիր բացահայտել։</p></header>
     <div class="profile-summary" aria-label="Քո հավաքածուի ամփոփումը">
       <div><span class="profile-summary-icon"><Bookmark :size="19" /></span><p><strong>{{savedEntries.length+savedLibraryCount}}</strong><span>պահպանված նյութ</span></p></div>

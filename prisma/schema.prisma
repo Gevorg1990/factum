@@ -48,6 +48,12 @@ model User {
   progress Progress[]
   edits Content[] @relation("Editor")
   audit AuditLog[]
+  avatar ProfileAvatar?
+}
+model ProfileAvatar {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  image Bytes
 }
 model Session {
   tokenHash String @id

@@ -23,7 +23,7 @@ export function bookAudioChunks(text:string):string[]{
  return chunks
 }
 
-// Azure's WAV response has no word timings. Use the current part and its playback
+// The WAV response has no word timings. Use the current part and its playback
 // fraction to find a nearby visible line, without loading any other book.
 export function locateBookAudioLine(chunks:readonly string[],pages:readonly string[],part:number,fraction:number):{page:number;line:number}|null{
  if(!chunks.length||!pages.length)return null

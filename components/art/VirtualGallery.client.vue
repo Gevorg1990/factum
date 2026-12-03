@@ -198,7 +198,7 @@ function routeTo(destination:GalleryPoint,room:number,{artwork=false,speed}: {ar
     lengths.push(length);total+=length
   }
   const walkSpeed=THREE.MathUtils.lerp(galleryWalkSpeed,galleryLongWalkSpeed,THREE.MathUtils.smoothstep(total,4,16))
-  const duration=walkJourneyDuration(total,speed??(artwork?undefined:walkSpeed))
+  const duration=walkJourneyDuration(total,speed??walkSpeed)
   journey={points,lengths,total,elapsed:0,duration}
   walkVelocity.set(0,0)
   keys.clear()
@@ -260,7 +260,7 @@ function focusArtwork(id:string,turnFromStart=false) {
   if(!endpoint||!journey)return false
   const actualDistance=Math.hypot(endpoint.x-view.x,endpoint.z-view.z)
   // Aim midway between the top and bottom of the full framed artwork.
-  journey.duration=Math.max(turnFromStart?1800:1000,journey.duration)
+  if(!turnFromStart)journey.duration=Math.max(1000,journey.duration)
   journey.aim={
     id,turnFromStart,
     target:{
