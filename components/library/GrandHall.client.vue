@@ -28,6 +28,8 @@ let doorLookStarted:number|undefined
 let doorLastSeen:number|undefined
 const keyFragmentAimed=ref(false)
 const atSecretDoor=ref(false)
+const doorClosed=ref(false)
+const secretDoorOpen=computed(()=>Boolean(props.doorUnlocked)&&!doorClosed.value)
 const chamberPosition=ref<'hall'|'entering'|'inside'|'leaving'>('hall')
 const passageTravelling=ref(false)
 const chamberMoving=computed(()=>chamberPosition.value==='entering'||chamberPosition.value==='leaving'||passageTravelling.value)
@@ -221,8 +223,14 @@ function openSecretLock(){
  if(document.fullscreenElement===host.value)void document.exitFullscreen().catch(()=>{})
  if(document.pointerLockElement===renderer?.domElement)document.exitPointerLock()
  atSecretDoor.value=true
- if(props.doorUnlocked)void requestCameraAndEnter()
- else emit('door')
+ if(!props.doorUnlocked){emit('door');return}
+ if(doorClosed.value){doorClosed.value=false;return}
+ void requestCameraAndEnter()
+}
+function toggleSecretDoor(){
+ if(!props.doorUnlocked||chamberPosition.value!=='hall')return
+ doorClosed.value=!doorClosed.value
+ if(doorClosed.value)stopEntryCamera()
 }
 function leaveSecretRoom(){
  if(chamberPosition.value!=='inside')return
@@ -271,6 +279,7 @@ function walkThroughDoor(leaving:boolean){
  }
  void loadChamber()
  if(!beginJourney(approach.x,approach.z,cross))return
+ doorClosed.value=false
  chamberPosition.value='entering'
  if(motionPreference?.matches||Math.hypot(camera.position.x-approach.x,camera.position.z-approach.z)<.25){
   journey=undefined
@@ -726,9 +735,9 @@ onMounted(async()=>{
    for(const [key,animation] of pullouts){if(!animation.update(dt))pullouts.delete(key)}
    for(const door of secretDoors){
     door.archiveShell.visible=archiveMode
-    door.doorwayLight.visible=Boolean(props.doorUnlocked)&&!mirrorMode&&chamberPosition.value!=='inside'
+    door.doorwayLight.visible=secretDoorOpen.value&&!mirrorMode&&chamberPosition.value!=='inside'
     for(const {hinge,openAngle} of door.hinges){
-     const angle=props.doorUnlocked?openAngle:0
+     const angle=secretDoorOpen.value?openAngle:0
      hinge.rotation.y=motionPreference?.matches?angle:THREE.MathUtils.lerp(hinge.rotation.y,angle,hoverEase)
     }
    }
@@ -757,10 +766,11 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
   <div v-if="failed" class="hall-loading"><Landmark :size="36"/><strong>3D սրահը չհաջողվեց բացել</strong><span>Փորձիր թարմացնել էջը կամ միացնել բրաուզերի գրաֆիկական արագացումը։</span></div>
   <template v-if="!loading&&!failed">
    <div v-show="chamberPosition!=='inside'||viewingArchive" class="hall-badge"><i/>{{chamberPosition==='inside'?'ԳՐՔԵՐԻ ԳԱՂՏՆԻ ՍԵՆՅԱԿ':'COGNITIO · ԳՐԱԴԱՐԱՆԻ ՄԵԾ ՍՐԱՀ'}}<span v-if="chamberPosition!=='inside'">ՍՐԱՀ 01</span></div>
-   <div v-if="atSecretDoor&&!doorUnlocked&&!selectedBook&&chamberPosition==='hall'" class="hall-buttons hall-door-action">
-    <button type="button" class="enter-button" @click="openSecretLock"><DoorClosed :size="17" aria-hidden="true"/>Բացել փականը</button>
+   <div v-if="atSecretDoor&&!selectedBook&&chamberPosition==='hall'" class="hall-buttons hall-door-action">
+    <button v-if="!doorUnlocked" type="button" class="enter-button" @click="openSecretLock"><DoorClosed :size="17" aria-hidden="true"/>Բացել փականը</button>
+    <button v-else type="button" @click="toggleSecretDoor"><DoorClosed :size="17" aria-hidden="true"/>{{secretDoorOpen?'Փակել դուռը':'Բացել դուռը'}}</button>
    </div>
-   <span v-if="doorUnlocked&&atSecretDoor&&chamberPosition==='hall'" id="door-camera-details" class="sr-only">Մտնելու համար սեղմիր Enter կամ ընտրիր սպիտակ լույսը։ Տեսախցիկը կմիանա թույլտվության դեպքում։ Պատկերը կմնա Ձեր սարքում և չի պահպանվի։</span>
+   <span v-if="doorUnlocked&&atSecretDoor&&chamberPosition==='hall'" id="door-camera-details" class="sr-only">{{secretDoorOpen?'Մտնելու համար սեղմիր Enter կամ ընտրիր սպիտակ լույսը։ Տեսախցիկը կմիանա թույլտվության դեպքում։ Պատկերը կմնա Ձեր սարքում և չի պահպանվի։':'Դուռը բացելու համար սեղմիր Enter։'}}</span>
    <LazyLibraryChamberWorld v-if="chamberPosition==='inside'" v-show="!passageTravelling&&(archiveOnEntry||whiteRoomPresented)" ref="worldUI" :anchors="anchors" :fallback="!chamberReady" :mobile="mobile" :camera-stream="entryCamera" :intro-ready="whiteRoomPresented" :archive-on-entry="archiveOnEntry" @leave="leaveSecretRoom" @reveal="setPassage" @locks="setLocks" @surge="setSurge" @explore="explorePassage" @legacy="emit('legacy')" @reflection="setChamberReflection" @camera-stop="stopEntryCamera" @room-ready="onWhiteRoomReady" @archive="setArchive"/>
    <div v-if="chamberPosition==='hall'" class="hall-top-actions"><button aria-label="Սկզբնական տեսք" title="Սկզբնական տեսք" @click="reset"><RotateCcw :size="17"/></button><button aria-label="Ամբողջ էկրանով" title="Ամբողջ էկրանով" @click="fullscreen"><Expand :size="17"/></button></div>
    <aside v-if="selectedBook" class="selected-book-panel" :style="{'--book-accent':selectedBook.color}" aria-label="Դարակից ընտրված գիրքը">
@@ -771,7 +781,7 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
     <button type="button" class="book-return-action" @click="closeBook"><ArrowLeft :size="16" aria-hidden="true"/>Գիրքը դնել դարակում</button>
    </aside>
    <aside v-if="hovered&&!selectedBook" class="book-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><img :src="hovered.cover" :alt="hovered.title"/><div><small>{{libraryTopics.find(topic=>topic.id===hovered?.topic)?.short}}</small><strong>{{hovered.title}}</strong><span>{{hovered.author}}</span></div></aside>
-   <aside v-if="doorAimed&&!selectedBook" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><DoorClosed :size="19"/><strong>{{doorUnlocked?'Մտնել գաղտնի սենյակ':'Այս դուռը բացելու համար չորս բանալի է անհրաժեշտ։ Իսկ այն, ինչ ներսում է, բացահայտելու համար՝ մի ամբողջ կյանք։'}}</strong></aside>
+   <aside v-if="doorAimed&&!selectedBook" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><DoorClosed :size="19"/><strong>{{doorUnlocked?(secretDoorOpen?'Մտնել գաղտնի սենյակ':'Բացել դուռը'):'Այս դուռը բացելու համար չորս բանալի է անհրաժեշտ։ Իսկ այն, ինչ ներսում է, բացահայտելու համար՝ մի ամբողջ կյանք։'}}</strong></aside>
    <aside v-if="keyFragmentAimed&&keyFragmentAvailable&&!selectedBook&&chamberPosition==='hall'" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><KeyRound :size="19"/><strong>Բանալու կես</strong></aside>
    <div v-if="chamberPosition==='hall'&&(locked||(mobile&&!selectedBook))" class="hall-crosshair" :class="{'hall-crosshair-touch':mobile,'is-aimed':mobile&&(hovered||doorAimed||keyFragmentAimed)}" aria-hidden="true"><AimProgressRing v-if="mobile&&gazeProgress>0" :progress="gazeProgress"/></div>
    <div v-if="chamberPosition==='hall'" class="hall-bottom"><div class="hall-instructions"><Move :size="15"/><span>{{mobile?'Նշակետը պահիր գրքի վրա 1 վրկ · Քաշելով՝ նայել · Լծակով՝ քայլել':locked?'Քլիք՝ ընտրել գիրքը · WASD՝ քայլել · Esc՝ ազատել մկնիկը':'Քլիք՝ ընտրել գիրքը · WASD՝ քայլել · Քաշելով՝ նայել'}}</span></div></div>
