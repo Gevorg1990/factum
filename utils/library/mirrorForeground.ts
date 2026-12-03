@@ -11,17 +11,69 @@ const scalar={
 }
 const reflectionScale=.595
 
+function prepareMobileReflection(video:HTMLVideoElement){
+ const reflection=document.createElement('canvas')
+ const output=reflection.getContext('2d')
+ if(!output)throw new Error('Reflection canvas unavailable')
+ let frame=0,closed=false,lastVideo=-1,lastPaint=-Infinity
+
+ function stop(){
+  if(closed)return
+  closed=true
+  cancelAnimationFrame(frame)
+  reflection.width=reflection.height=0
+ }
+
+ function start(onFrame:(canvas:HTMLCanvasElement)=>void,onError:()=>void){
+  const render=(time:number)=>{
+   if(closed)return
+   try{
+    const {videoWidth,videoHeight,currentTime,readyState}=video
+    if(readyState>=2&&videoWidth&&videoHeight&&currentTime!==lastVideo&&time-lastPaint>=30){
+     const scale=Math.min(1,640/Math.max(videoWidth,videoHeight))
+     const width=Math.max(1,Math.round(videoWidth*scale)),height=Math.max(1,Math.round(videoHeight*scale))
+     if(reflection.width!==width||reflection.height!==height){
+      reflection.width=width
+      reflection.height=height
+     }
+     const drawWidth=width*reflectionScale,drawHeight=height*reflectionScale
+     const x=(width-drawWidth)/2,y=(height-drawHeight)/2
+     output.clearRect(0,0,width,height)
+     output.drawImage(video,x,y,drawWidth,drawHeight)
+     // Fade the oval's perimeter while keeping the camera image crisp in the middle.
+     output.save()
+     output.translate(width/2,height/2)
+     output.scale(drawWidth/2,drawHeight/2)
+     output.globalCompositeOperation='destination-in'
+     const edge=output.createRadialGradient(0,0,.76,0,0,1)
+     edge.addColorStop(0,'#000')
+     edge.addColorStop(1,'transparent')
+     output.fillStyle=edge
+     output.fillRect(-1,-1,2,2)
+     output.restore()
+     lastPaint=time
+     lastVideo=currentTime
+     onFrame(reflection)
+    }
+    if(!closed)frame=requestAnimationFrame(render)
+   }catch{
+    stop()
+    onError()
+   }
+  }
+  frame=requestAnimationFrame(render)
+ }
+ return {start,stop}
+}
+
 export async function prepareMirrorForeground(video:HTMLVideoElement,modelPath:string,mobile=false){
+ if(mobile)return prepareMobileReflection(video)
  const reflection=document.createElement('canvas')
  const foreground=document.createElement('canvas')
  const mask=document.createElement('canvas')
  const output=reflection.getContext('2d',{alpha:false}),subject=foreground.getContext('2d'),alpha=mask.getContext('2d')
  if(!output||!subject||!alpha)throw new Error('Reflection canvas unavailable')
- const analysisInput=mobile?document.createElement('canvas'):undefined
- const analysis=analysisInput?.getContext('2d')
-
- // Keep the displayed portrait sharper while the mobile segmentation input stays small.
- const scale=Math.min(1,(mobile?640:560)/Math.max(video.videoWidth,video.videoHeight))
+ const scale=Math.min(1,560/Math.max(video.videoWidth,video.videoHeight))
  if(!Number.isFinite(scale)||!video.videoWidth||!video.videoHeight)throw new Error('Reflection video is not ready')
  const width=reflection.width=foreground.width=Math.max(1,Math.round(video.videoWidth*scale))
  const height=reflection.height=foreground.height=Math.max(1,Math.round(video.videoHeight*scale))
@@ -38,8 +90,8 @@ export async function prepareMirrorForeground(video:HTMLVideoElement,modelPath:s
  const verticalFade=subject.createLinearGradient(0,0,0,height)
  verticalFade.addColorStop(0,'transparent')
  verticalFade.addColorStop(.035,'#000')
- verticalFade.addColorStop(mobile ? .9 : .8,'#000')
- verticalFade.addColorStop(mobile ? .96 : .91,'rgba(0,0,0,0.5)')
+ verticalFade.addColorStop(.8,'#000')
+ verticalFade.addColorStop(.91,'rgba(0,0,0,0.5)')
  verticalFade.addColorStop(1,'transparent')
  const files=await FilesetResolver.isSimdSupported()?simd:scalar
  const makeSegmenter=(delegate:'GPU'|'CPU')=>ImageSegmenter.createFromOptions(files,{
@@ -52,20 +104,11 @@ export async function prepareMirrorForeground(video:HTMLVideoElement,modelPath:s
  let frame=0,closed=false,lastRun=-Infinity,lastVideo=-1
  let sourceWidth=video.videoWidth,sourceHeight=video.videoHeight
  let minFrameInterval=80
- let matte:{image:ImageData;confidence:Float32Array;previous?:Uint8Array;write:ReturnType<typeof createMirrorMatte>}|undefined
+ let matte:{image:ImageData;confidence:Float32Array;write:ReturnType<typeof createMirrorMatte>}|undefined
  let maskReady=false
 
  function updateMask(time:number){
-  if(analysis&&analysisInput){
-   const ratio=Math.min(1,256/Math.max(video.videoWidth,video.videoHeight))
-   const inputWidth=Math.max(1,Math.round(video.videoWidth*ratio)),inputHeight=Math.max(1,Math.round(video.videoHeight*ratio))
-   if(analysisInput.width!==inputWidth||analysisInput.height!==inputHeight){
-    analysisInput.width=inputWidth
-    analysisInput.height=inputHeight
-   }
-   analysis.drawImage(video,0,0,inputWidth,inputHeight)
-  }
-  segmenter.segmentForVideo(analysis&&analysisInput?analysisInput:video,time,result=>{
+  segmenter.segmentForVideo(video,time,result=>{
    const background=result.confidenceMasks?.[0],accessories=result.confidenceMasks?.[5]
    if(!background||!accessories)throw new Error('Incomplete portrait mask')
    if(!matte||mask.width!==background.width||mask.height!==background.height){
@@ -79,17 +122,6 @@ export async function prepareMirrorForeground(video:HTMLVideoElement,modelPath:s
    // Keep personal accessories within the silhouette while discounting stray objects.
    for(let i=0;i<confidence.length;i++)confidence[i]=1-behind[i]!-.55*other[i]!
    matte.write(confidence,matte.image.data)
-   if(mobile){
-    const pixels=matte.image.data
-    const previous=matte.previous??=new Uint8Array(confidence.length)
-    for(let i=0;i<previous.length;i++){
-     const channel=i*4+3
-     const raw=pixels[channel]!
-     // Blend uncertain edges only. Definite background stays fully transparent.
-     const opacity=maskReady&&raw>0&&raw<255?Math.round(raw*.7+previous[i]!*.3):raw
-     pixels[channel]=previous[i]=opacity
-    }
-   }
    alpha!.putImageData(matte.image,0,0)
    maskReady=true
   })
@@ -134,9 +166,9 @@ export async function prepareMirrorForeground(video:HTMLVideoElement,modelPath:s
       lastRun=time
       const started=performance.now()
       updateMask(time)
-      minFrameInterval=Math.max(mobile?66:80,(performance.now()-started)*1.75)
+      minFrameInterval=Math.max(80,(performance.now()-started)*1.75)
      }
-     if(maskReady&&(mobile||refreshMask)){
+     if(maskReady&&refreshMask){
       lastVideo=video.currentTime
       draw()
       onFrame(reflection)

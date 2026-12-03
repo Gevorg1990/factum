@@ -72,6 +72,7 @@ export function createChamberScene(parent:T.Group,mobile:boolean){
  const mobileMirrors:{sprite:T.Sprite;span:number}[]=[]
  const viewDirection=new T.Vector3(),toMirror=new T.Vector3(),mirrorPosition=new T.Vector3()
  let cameraImage:T.CanvasTexture|undefined
+ let activeMobileMirror:T.Sprite|undefined
  function mirror(x:number,y:number,z:number,width:number,height:number,rx=0,ry=0){
   if(mobile){
    const sprite=new T.Sprite(new T.SpriteMaterial({transparent:true,depthWrite:false,toneMapped:false,fog:false}))
@@ -104,6 +105,7 @@ export function createChamberScene(parent:T.Group,mobile:boolean){
   if(canvas&&cameraImage?.image===canvas){cameraImage.needsUpdate=true;return}
   cameraImage?.dispose()
   cameraImage=undefined
+  activeMobileMirror=undefined
   if(canvas){
    cameraImage=new T.CanvasTexture(canvas)
    cameraImage.colorSpace=T.SRGBColorSpace
@@ -137,18 +139,30 @@ export function createChamberScene(parent:T.Group,mobile:boolean){
   const {width,height}=cameraImage.image as HTMLCanvasElement
   camera.getWorldDirection(viewDirection)
   const viewHeightScale=2*Math.tan(T.MathUtils.degToRad(camera.fov/2))/camera.zoom
+  let bestScore=0
+  let best:{sprite:T.Sprite;span:number;depth:number;alignment:number}|undefined
   for(const {sprite,span} of mobileMirrors){
+   sprite.visible=false
    toMirror.copy(sprite.getWorldPosition(mirrorPosition)).sub(camera.position)
    const depth=toMirror.dot(viewDirection)
-   // Fade toward room corners while keeping the portrait parallel to the phone screen.
-   const opacity=T.MathUtils.smoothstep(depth/toMirror.length(),.71,.85)
-   sprite.visible=opacity>0&&depth>.1
-   if(!sprite.visible)continue
-   const viewHeight=depth*viewHeightScale
-   const size=Math.min(span/Math.max(width,height),viewHeight*.92/height,viewHeight*camera.aspect*.92/width)
-   sprite.scale.set(width*size,height*size,1)
-   sprite.material.opacity=opacity
+   if(depth<=.1)continue
+   const alignment=depth/toMirror.length()
+   if(alignment<=.65)continue
+   // Use one reflection at a time and keep it steady near equal viewing angles.
+   const score=alignment+(sprite===activeMobileMirror ? .025 : 0)
+   if(score>bestScore){
+    bestScore=score
+    best={sprite,span,depth,alignment}
+   }
   }
+  activeMobileMirror=best?.sprite
+  if(!best)return
+  const {sprite,span,depth,alignment}=best
+  const viewHeight=depth*viewHeightScale
+  const size=Math.min(span/Math.max(width,height),viewHeight*.92/height,viewHeight*camera.aspect*.92/width)
+  sprite.scale.set(width*size,height*size,1)
+  sprite.material.opacity=T.MathUtils.smoothstep(alignment,.65,.85)
+  sprite.visible=true
  }
  function setMode(mode:'hidden'|'white'|'archive'){
   reflectionFrames.visible=mode==='white'

@@ -79,10 +79,11 @@ async function onWhiteRoomReady(){
  const element=host.value
  if(disposed||chamberPosition.value!=='inside'||archiveOnEntry.value||nativeEntryRequested)return
  nativeEntryRequested=true
- // Paint the white cover before the browser switches to its fullscreen layer.
+ // Let the viewport settle before revealing the room. Phones use the fixed in-page layout
+ // so the browser does not cover the reflection with its fullscreen exit instructions.
  await afterScreenResize()
  if(disposed||chamberPosition.value!=='inside')return
- if(element?.requestFullscreen&&document.fullscreenEnabled&&document.fullscreenElement!==element&&navigator.userActivation?.isActive!==false){
+ if(!mobile.value&&element?.requestFullscreen&&document.fullscreenEnabled&&document.fullscreenElement!==element&&navigator.userActivation?.isActive!==false){
   try{await element.requestFullscreen({navigationUI:'hide'})}catch{}
  }
  await afterScreenResize()

@@ -100,6 +100,17 @@ test('one mirrored camera texture covers both horizontal surfaces and all four w
   assert.equal(front.material.opacity,1)
   assert.equal(front.material.map?.generateMipmaps,false)
   assert.equal(front.material.map?.minFilter,THREE.LinearFilter)
+  for(const position of [center,new THREE.Vector3(0,3.8,-5.58)]){
+   camera.position.copy(position)
+   for(let degrees=0;degrees<360;degrees+=2){
+    const angle=THREE.MathUtils.degToRad(degrees)
+    camera.lookAt(camera.position.clone().add(new THREE.Vector3(Math.sin(angle),0,-Math.cos(angle))))
+    mobileChamber.updateReflectionView(camera)
+    const visible=sprites.filter(sprite=>sprite.visible).length
+    assert.ok(visible<=1,'mobile reflections do not overlap during turns')
+    if(position!==center)assert.equal(visible,1)
+   }
+  }
   mobileChamber.setReflection(null)
   assert.ok(sprites.every(sprite=>!sprite.visible&&sprite.material.map===null))
  }finally{
