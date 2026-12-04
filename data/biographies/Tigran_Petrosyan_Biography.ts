@@ -44,8 +44,8 @@ export const biography: Partial<Person> = {
     }
   ],
   "source": {
-    "name": "Վիքիպեդիա · Տիգրան Պետրոսյան",
-    "url": "https://en.wikipedia.org/wiki/Tigran_Petrosian"
+    "name": "ՖԻԴԵ · Շախմատի թանգարան",
+    "url": "https://museum.fide.com/champions/tigran-petrosian"
   },
   "biographyDocument": {
     "name": "Տիգրան Պետրոսյան · կենսագրություն · DOCX",

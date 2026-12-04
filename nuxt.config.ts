@@ -17,6 +17,10 @@ export default defineNuxtConfig({
     prerender: { crawlLinks: false, routes: [] },
   },
   routeRules: {
+    '/images/bible/old-testament.png': { redirect: { to: '/images/bible/old-testament.webp', statusCode: 301 } },
+    '/images/bible/new-testament.png': { redirect: { to: '/images/bible/new-testament.webp', statusCode: 301 } },
+    '/images/hero-earth-art.jpg': { redirect: { to: '/images/hero-earth-art.webp', statusCode: 301 } },
+    '/images/starry_night_sky.jpg': { redirect: { to: '/images/starry_night_sky.webp', statusCode: 301 } },
     '/**': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
     '/images/social/factum-og.png': { redirect: { to: '/images/social/cognitio-og.png', statusCode: 301 } },
     '/admin': { prerender: false, headers: { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' } },

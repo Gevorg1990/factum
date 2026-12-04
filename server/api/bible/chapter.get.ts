@@ -18,7 +18,7 @@ const loadChapter = defineCachedFunction(async (bookId: string, chapter: string)
     console.error('[bible] Source parsing failed', request.sourceUrl, error)
     throw createError({ statusCode:502, statusMessage:'Bible source format unavailable', data:{ code:'BIBLE_SOURCE_FORMAT' } })
   }
-}, { maxAge:86400, swr:false, name:'bible-eastern-armenian-nvaa-v1', getKey:(bookId: string, chapter: string) => `${bookId}-${chapter}` })
+}, { maxAge:86400, swr:false, name:'bible-eastern-armenian-nvaa-v2', getKey:(bookId: string, chapter: string) => `${bookId}-${chapter}` })
 
 export default defineEventHandler(async event => {
   const {book,chapter} = getQuery(event)

@@ -32,8 +32,8 @@ export const biography: Partial<Person> = {
     }
   ],
   "source": {
-    "name": "Վիքիպեդիա · Մհեր Մկրտչյան",
-    "url": "https://en.wikipedia.org/wiki/Frunzik_Mkrtchyan"
+    "name": "Մհեր Մկրտչյանի թանգարան",
+    "url": "https://www.frunzikmkrtchyan.com/"
   },
   "biographyDocument": {
     "name": "Մհեր Մկրտչյան · կենսագրություն · DOCX",

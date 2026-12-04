@@ -167,7 +167,7 @@ test('reader keeps latest chapter, supports retry and cancels pending work on un
 test('Eastern Armenian content preserves nested text and excludes notes, labels and headings', () => {
   const html = `<div class="chapter" data-usfm="GEN.1"><div class="heading">Վերնագիր</div>
     <span class="verse v1" data-usfm="GEN.1.1"><span class="label">1</span><span class="content">Առաջին <i>համար</i>։<span class="note"><span class="content">Ծանոթագրություն</span></span></span></span>
-    <span class="verse v1" data-usfm="GEN.1.1"><span class="content"> Շարունակություն։</span></span>
+    <span class="verse v1" data-usfm="GEN.1.1"><span class="content">Շարունակություն։</span></span>
     <span class="verse v2" data-usfm="GEN.1.2"><span class="label">2</span><span class="content">Երկրորդ &amp; համար։</span></span></div>`
   const expected = [{number:1,text:'Առաջին համար։ Շարունակություն։'}, {number:2,text:'Երկրորդ & համար։'}]
   assert.deepEqual(parseEasternArmenianChapter(html,'GEN',1),expected)
@@ -210,7 +210,7 @@ test('read chapter disclosure lists valid chapters and opens a selected chapter 
     .replaceAll("from 'vue'",`from '${vueUrl}'`)
     .replaceAll("from 'lucide-vue-next'",`from '${new URL('file://'+require.resolve('lucide-vue-next')).href}'`)
     .replaceAll("from '~/data/bible'",`from '${bibleUrl}'`)
-  code=`import {ref,computed,watch,nextTick} from '${vueUrl}';const useHead=()=>{};const useProgress=()=>globalThis.__readChapterProgress;const useRoute=()=>({query:{}});const useSavedScroll=()=>{};const onMounted=()=>{};`+code
+  code=`import {ref,reactive,computed,watch,nextTick} from '${vueUrl}';const useHead=()=>{};const useProgress=()=>globalThis.__readChapterProgress;const useRoute=()=>({query:{}});const useSavedScroll=()=>{};const onMounted=()=>{};const onBeforeUnmount=()=>{};`+code
   const page=(await import(moduleUrl(code))).default.setup({},{expose(){}})
   assert.equal(page.readCount.value,3)
   assert.deepEqual(page.readChapterGroups.value.map(group=>[group.book.id,group.chapters]),[['genesis',[1,2]],['john',[3]]])

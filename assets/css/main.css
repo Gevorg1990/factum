@@ -86,7 +86,7 @@
 
 /* FACTUM visual fidelity v6 — no rasterized text, borders or controls */
 .cosmic-hero{background:radial-gradient(ellipse at 78% 70%,#12416f 0%,transparent 60%),#030c20}
-.hero-earth{inset:0 0 0 34%;background-image:linear-gradient(90deg,#030c20 0%,rgba(3,12,32,.9) 8%,transparent 42%),url('/images/hero-earth-art.jpg');background-size:cover;background-position:center 55%;opacity:1}
+.hero-earth{inset:0 0 0 34%;background-image:linear-gradient(90deg,#030c20 0%,rgba(3,12,32,.9) 8%,transparent 42%),url('/images/hero-earth-art.webp');background-size:cover;background-position:center 55%;opacity:1}
 .hero-nebula{background:radial-gradient(ellipse at 25% 30%,rgba(0,12,37,.35),transparent 48%),linear-gradient(0deg,#030d20 0%,transparent 20%)}
 .subject-tile{height:148px;flex-basis:119px;min-width:111px;max-width:150px;border-radius:11px;box-shadow:inset 0 0 0 1px #2a5885,0 3px 15px #001529}
 .subject-tile :is(img,video,.card-video){object-fit:cover;filter:saturate(1.18) contrast(1.06);border:0}
@@ -1197,7 +1197,7 @@ html:not(.factum-light) .factum-app::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(rgba(3, 11, 25, .2), rgba(3, 11, 25, .35)), url('/images/starry_night_sky.jpg') center / cover no-repeat;
+  background: linear-gradient(rgba(3, 11, 25, .2), rgba(3, 11, 25, .35)), url('/images/starry_night_sky.webp') center / cover no-repeat;
 }
 
 /* Night palette: shared translucent surfaces and restrained accents. */

@@ -38,6 +38,10 @@ const coreWalls: [id:string,room:number,wall:Wall,width:number][]=[
   ['two-sisters',5,'south',3.6],
   ['childs-bath',5,'west',3.55],
   ['woman-bathing',5,'west',3.55],
+  ['saryan-constantinople-noon',5,'north',2.3],
+  ['saryan-egyptian-desert',5,'south',2.8],
+  ['saryan-fruits',5,'west',2.9],
+  ['saryan-egyptian-masks',4,'east',3.2],
 ]
 const coreWallsById=new Map(coreWalls.map(([id,room,wall,width],order)=>[id,{room,wall,width,order}]))
 export const firstCmsGalleryRoom=6

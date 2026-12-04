@@ -3,7 +3,7 @@ import { BookOpen, Minus, Plus, RefreshCw, ArrowUpRight, ChevronLeft, ChevronRig
 import type { BibleBook } from '~/data/bible'
 import { bibleChapterUrl } from '~/data/bible'
 import type { BibleChapterData } from '~/shared/types/bibleReader'
-const props = defineProps<{ book: BibleBook; chapter: number }>()
+const props = defineProps<{ book: BibleBook; chapter: number; targetPassage?: { first: number; last: number } }>()
 const emit = defineEmits<{ previous: []; next: []; completed: [] }>()
 const data = shallowRef<BibleChapterData | null>(null)
 const loading = ref(true)
@@ -15,6 +15,13 @@ const paper = ref(false)
 const isFullscreen = ref(false)
 const fullscreenDialog = ref<HTMLDialogElement | null>(null)
 const fullscreenButton = ref<HTMLButtonElement | null>(null)
+const verseText = ref<HTMLElement | null>(null)
+watch([() => props.targetPassage, data, loading], ([passage, loaded, isLoading]) => {
+  if (!passage || isLoading || loaded?.bookId !== props.book.id || loaded.chapter !== props.chapter) return
+  const verse = verseText.value?.querySelector<HTMLElement>(`[data-verse="${passage.first}"]`)
+  verse?.scrollIntoView({ block: 'nearest' })
+  verse?.focus({ preventScroll: true })
+}, { flush: 'post' })
 let previousBodyOverflow = ''
 async function openFullscreen() {
   if (isFullscreen.value || !fullscreenDialog.value) return
@@ -81,7 +88,11 @@ onBeforeUnmount(() => { disposed = true; closeFullscreen(); requestVersion++; co
     <p class="bible-reading-edition">Արևելահայերեն · Նոր վերանայված Արարատ</p>
     <div v-if="loading" class="bible-reading-message" role="status"><BookOpen :size="26" /><p>Բեռնում ենք {{book.name}} գրքի {{chapter}}-րդ գլուխը…</p></div>
     <div v-else-if="failed" class="bible-reading-message" role="alert"><p>{{failureMessage}}</p><button class="btn-secondary" type="button" @click="load"><RefreshCw :size="15" /> Փորձել կրկին</button><a class="btn-secondary" :href="sourceUrl" target="_blank" rel="noopener noreferrer">Բացել գլուխը Bible.com-ում <ArrowUpRight :size="15" /></a></div>
-    <div v-else-if="data" :key="`${data.bookId}-${data.chapter}`" class="bible-verse-text" :style="{fontSize:`${fontSize}px`}" lang="hy" tabindex="0" role="region" :aria-label="`${book.name}՝ գլուխ ${chapter}, ընթերցման տեքստ`"><p v-for="verse in data.verses" :key="verse.number"><span class="bible-verse-number" :aria-label="`Համար ${verse.number}`">{{verse.number}}</span>{{verse.text}}</p></div>
+    <div v-else-if="data" :key="`${data.bookId}-${data.chapter}`" ref="verseText" class="bible-verse-text" :style="{fontSize:`${fontSize}px`}" lang="hy" tabindex="0" role="region" :aria-label="`${book.name}՝ գլուխ ${chapter}, ընթերցման տեքստ`">
+      <p v-for="verse in data.verses" :key="verse.number" :data-verse="verse.number" :tabindex="targetPassage?.first === verse.number ? -1 : undefined" :class="{ 'bible-verse-target': targetPassage && verse.number >= targetPassage.first && verse.number <= targetPassage.last }">
+        <span class="bible-verse-number" :aria-label="`Համար ${verse.number}`">{{verse.number}}</span>{{ ` ${verse.text}` }}
+      </p>
+    </div>
     <div v-if="data && !loading" class="bible-reading-bottom"><button type="button" :disabled="chapter === 1" @click="emit('previous')"><ChevronLeft :size="16" /> Նախորդ գլուխը</button><button type="button" :disabled="chapter === book.chapters" @click="nextChapter">Հաջորդ գլուխը <ChevronRight :size="16" /></button></div>
     <p class="bible-reading-edition">© Հայաստանի Աստվածաշնչային ընկերություն, 2018</p>
     <footer class="bible-reading-source"><a :href="data?.sourceUrl ?? sourceUrl" target="_blank" rel="noopener noreferrer">Տեքստի աղբյուր՝ Bible.com <ArrowUpRight :size="12" /></a></footer>
@@ -93,8 +104,10 @@ onBeforeUnmount(() => { disposed = true; closeFullscreen(); requestVersion++; co
 .bible-reading-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }.bible-reading-toolbar > span { display: flex; align-items: center; gap: 8px; color: var(--bible-gold,#dfc38f); font-size: 13px; font-weight: 700; }.bible-reading-toolbar > div { display: flex; align-items: center; gap: 10px; font-size: 11px; }.bible-reading-toolbar button { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid #8997c044; border-radius: 8px; }.bible-reading-toolbar button:disabled,.bible-reading-bottom button:disabled { opacity: .3; cursor: default; }
 .bible-reading-edition { margin: 12px 0 24px; font-size: 10px; opacity: .65; line-height: 1.9; }.bible-reading-message { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 180px; gap: 18px; font-size: 12px; line-height: 1.9; text-align: center; }.bible-reading-message > svg { color: var(--bible-gold,#dfc38f); }.bible-reading-message button { display: flex; align-items: center; gap: 8px; font-size: 12px; }
 .bible-verse-text { max-height: min(60vh, 640px); overflow-y: auto; scrollbar-gutter: stable; padding-right: 12px; line-height: 2.1; overflow-wrap: anywhere; }.bible-verse-text p + p { margin-top: 14px; }.bible-verse-number { display: inline-block; margin-right: 10px; font-size: 10px; color: var(--bible-gold,#dfc38f); vertical-align: super; font-weight: 750; line-height: 1; }
+.bible-verse-target { background: color-mix(in srgb, var(--bible-gold,#dfc38f) 12%, transparent); border-radius: 4px; }
 .bible-reading-bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 15px; margin-top: 28px; padding-top: 20px; border-top: 1px solid #8997c033; }.bible-reading-bottom button { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; color: var(--bible-gold,#dfc38f); }.bible-reading-source { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; border-top: 1px solid #8997c026; margin-top: 24px; padding-top: 18px; }.bible-reading-source a { display: inline-flex; align-items: center; gap: 4px; font-size: 9px; line-height: 1.9; color: var(--bible-gold,#dfc38f); text-decoration: underline; text-underline-offset: 3px; }
 .bible-inline-reader :is(button,a,.bible-verse-text):focus-visible { outline: 2px solid var(--bible-gold,#dfc38f); outline-offset: 3px; }
+.bible-inline-reader :is(button,a):is(:hover,:focus-visible) { outline-offset: -2px; }
 .bible-fullscreen-dialog { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left)); border: 0; background: #081020; color: #edf0f7; }
 .bible-fullscreen-dialog::backdrop { background: #081020; }
 .bible-inline-reader.is-fullscreen { display: flex; flex-direction: column; width: 100%; max-width: 900px; height: 100%; min-height: 0; margin: 0 auto; padding: 0; border: 0; border-radius: 0; background: transparent; --bible-gold: #dfc38f; }

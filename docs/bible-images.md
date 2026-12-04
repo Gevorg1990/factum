@@ -7,7 +7,7 @@ unchanged and is used for the page hero and manuscript panel.
 
 ## Old Testament
 
-Saved asset: `public/images/bible/old-testament.png`
+Saved asset: `public/images/bible/old-testament.webp`
 
 Final prompt:
 
@@ -15,7 +15,7 @@ Final prompt:
 
 ## New Testament
 
-Saved asset: `public/images/bible/new-testament.png`
+Saved asset: `public/images/bible/new-testament.webp`
 
 Final prompt:
 

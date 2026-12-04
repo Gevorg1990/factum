@@ -28,8 +28,8 @@ export const biography: Partial<Person> = {
     }
   ],
   "source": {
-    "name": "Վիքիպեդիա · Հովհաննես Այվազովսկի",
-    "url": "https://en.wikipedia.org/wiki/Ivan_Aivazovsky"
+    "name": "Տրետյակովյան պատկերասրահի հանդես",
+    "url": "https://www.tretyakovgallerymagazine.com/articles/1-2017-54/father-town-ivan-aivazovsky-and-feodosia-lifelong-attachment"
   },
   "biographyDocument": {
     "name": "Հովհաննես Այվազովսկի · կենսագրություն · DOCX",

@@ -1,3 +1,5 @@
+import { armenianPortraits, portraitCredits } from '../personPortraits'
+
 interface ArtistPortrait {
   image: string
   alt: string
@@ -9,6 +11,14 @@ interface ArtistPortrait {
 
 // Small local copies keep the artist index fast and make the person pictured unambiguous.
 export const artistPortraits: Record<string, ArtistPortrait> = {
+  'Մարտիրոս Սարյան': {
+    bio: 'Հայ նկարիչ Մարտիրոս Սարյանը լույսն ու բնության ձևերը պատկերում էր հստակ գունաբծերով։ Վաղ շրջանի գործերում նա անդրադարձել է նաև Կոստանդնուպոլիս և Եգիպտոս կատարած ճանապարհորդություններին։',
+    bioSource: 'https://www.sarian.am/htmls_arm/sarian_biography_parts.html',
+    image: armenianPortraits.saryan!,
+    alt: 'Մարտիրոս Սարյանի լուսանկարը',
+    credit: portraitCredits.saryan!.label,
+    source: portraitCredits.saryan!.url,
+  },
   'Վինսենթ վան Գոգ': {
     bio: 'Նիդեռլանդացի հետիմպրեսիոնիստը գույնն ու շարժուն վրձնահարվածը դարձրել է անձնական արտահայտման միջոց։ Իր կարճ ստեղծագործական տարիներին նկարել է բնանկարներ, ծաղիկներ և բազմաթիվ ինքնադիմանկարներ։',
     bioSource: 'https://www.vangoghmuseum.nl/en/art-and-stories/art/vincent-van-gogh',

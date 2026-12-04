@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BookOpen, ArrowRight, ArrowUpRight, Search, ScrollText, Sparkles, Leaf, Mountain, Sun, Check, Bookmark, Clock3, ChevronLeft, ChevronRight, ChevronDown, Library, Undo2 } from 'lucide-vue-next'
-import { bibleBooks, bibleCommandments, bibleTimeline, bibleReadingPaths, testamentNames, bibleProgressKey, bibleIntroduction, bibleVersionUrl, etchmiadzinUrl, clampBibleChapter, type Testament } from '~/data/bible'
+import { bibleBooks, bibleCommandments, bibleLordsPrayer, syriacPrayerGlosses, bibleTimeline, bibleReadingPaths, testamentNames, bibleProgressKey, bibleIntroduction, bibleVersionUrl, etchmiadzinUrl, clampBibleChapter, type Testament } from '~/data/bible'
 
 useHead({ title: 'Աստվածաշունչ — Հին և Նոր Կտակարան · COGNITIO', meta: [{ name: 'description', content: 'Բացահայտիր Հին և Նոր Կտակարանների գրքերը, ընտրիր ընթերցման ճանապարհ և ուսումնասիրիր աստվածաշնչյան ժամանակագիծը։' }] })
 const { read, saved, markRead, removeRead, toggleSaved } = useProgress()
@@ -36,6 +36,8 @@ async function revealActiveBook() {
 onMounted(revealActiveBook)
 watch([selectedId, visibleBooks], revealActiveBook, { flush: 'post' })
 const progressKey = computed(() => bibleProgressKey(selected.value, chapter.value))
+const targetPassage = ref<{ first: number; last: number }>()
+watch(progressKey, () => { targetPassage.value = undefined }, { flush: 'sync' })
 const isRead = computed(() => read.value.includes(progressKey.value))
 const isSaved = computed(() => saved.value.includes(progressKey.value))
 const savedKeys = computed(() => new Set(saved.value))
@@ -65,6 +67,7 @@ const pathIcons = {sun:Sun,sparkles:Sparkles,leaf:Leaf,mountain:Mountain}
 async function scrollTo(id: string) {
   await nextTick()
   const element = document.getElementById(id)
+  if (id === 'bible-reader' && targetPassage.value && element?.contains(document.activeElement)) return
   element?.scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',block:'start'})
   element?.focus({preventScroll:true})
 }
@@ -79,6 +82,7 @@ function selectTestament(value: Testament, jump = false) {
 function selectBook(id: string, number = 1, jump = false) {
   const book = bibleBooks.find(item => item.id === id)
   if (!book) return
+  targetPassage.value = undefined
   selectedId.value = id
   chapter.value = clampBibleChapter(book,number)
   if (testament.value !== book.testament || jump) {
@@ -88,11 +92,141 @@ function selectBook(id: string, number = 1, jump = false) {
   }
   if (jump) void scrollTo('bible-reader')
 }
+function openCommandment(reference: string) {
+  const [first, last = first] = reference.split(':')[1]?.split('–').map(Number) ?? []
+  if (!first || !last) return
+  selectBook('exodus',20,true)
+  targetPassage.value = { first, last }
+}
 function changeReadingChapter(delta: number) {
   chapter.value = clampBibleChapter(selected.value,chapter.value + delta)
   void scrollTo('bible-current-chapter')
 }
 function toggleRead() { if (isRead.value) removeRead(progressKey.value); else markRead(progressKey.value) }
+let playingPrayer: HTMLAudioElement | undefined
+const prayerCards = bibleLordsPrayer.map(prayer => {
+  let wordIndex = 0
+  const lines = prayer.text.split('\n').map(line => (line.match(/ܡܢ ܒܝܫܐ|\S+/g) ?? []).map((text, index, tokens) => {
+    const word = wordIndex
+    const parts = text.split(' ')
+    wordIndex += parts.length
+    const gloss = prayer.lang === 'syc'
+      ? syriacPrayerGlosses[`${tokens[index - 1] ?? ''} ${text}`] ?? syriacPrayerGlosses[text]
+      : undefined
+    return { text, word, parts, gloss }
+  }))
+  return {
+    prayer, lines,
+    state: reactive({ currentWord: -1, lastReadWord: -1, playing: false, error: false }),
+    audio: undefined as HTMLAudioElement | undefined,
+    frame: 0,
+  }
+})
+type PrayerCard = (typeof prayerCards)[number]
+const prayerRows = Array.from({ length: Math.max(...prayerCards.map(card => card.lines.length)) }, (_, row) =>
+  prayerCards.map(card => ({ card, tokens: card.lines[row] ?? [] })),
+)
+const prayerTable = ref<HTMLTableElement | null>(null)
+const selectedPrayerWord = ref<number>()
+const hoveredPrayerWord = ref<number>()
+const syriacPrayer = prayerCards.find(card => card.prayer.lang === 'syc')!
+const syriacGlossWords = syriacPrayer.lines.flatMap(line => line.flatMap(token => token.parts.map(() => token.word)))
+const visiblePrayerWord = computed(() => {
+  const currentWord = syriacPrayer.state.currentWord
+  return currentWord >= 0 ? syriacGlossWords[currentWord] : hoveredPrayerWord.value ?? selectedPrayerWord.value
+})
+
+function fitPrayerGloss() {
+  const table = prayerTable.value
+  const gloss = table?.querySelector<HTMLElement>(`#bible-prayer-gloss-${visiblePrayerWord.value}`)
+  if (!table || !gloss) return
+  gloss.style.removeProperty('--prayer-gloss-offset')
+  const bounds = table.getBoundingClientRect()
+  const tip = gloss.getBoundingClientRect()
+  const offset = Math.max(bounds.left + 2 - tip.left, Math.min(0, bounds.right - 2 - tip.right))
+  gloss.style.setProperty('--prayer-gloss-offset', `${offset}px`)
+}
+watch(visiblePrayerWord, () => requestAnimationFrame(fitPrayerGloss), { flush: 'post' })
+onMounted(() => window.addEventListener('resize', fitPrayerGloss))
+
+function clearPrayerGloss() {
+  selectedPrayerWord.value = undefined
+  hoveredPrayerWord.value = undefined
+}
+function togglePrayerGloss(word: number) {
+  if (selectedPrayerWord.value === word) clearPrayerGloss()
+  else selectedPrayerWord.value = word
+}
+
+function updatePrayerHighlight(card: PrayerCard, seconds: number) {
+  const word = card.prayer.wordStarts.findLastIndex(start => seconds >= start)
+  card.state.currentWord = word
+  card.state.lastReadWord = Math.max(card.state.lastReadWord, word)
+}
+function stopFollowingPrayer(card: PrayerCard) {
+  cancelAnimationFrame(card.frame)
+  if (card.audio) updatePrayerHighlight(card, card.audio.currentTime)
+  card.state.currentWord = -1
+  card.state.playing = false
+}
+function followPrayerAudio(card: PrayerCard, audio: HTMLAudioElement) {
+  updatePrayerHighlight(card, audio.currentTime)
+  card.frame = requestAnimationFrame(() => followPrayerAudio(card, audio))
+}
+async function playPrayer(card: PrayerCard, audio: HTMLAudioElement) {
+  try {
+    await audio.play()
+  } catch (error) {
+    if (card.audio !== audio || (error instanceof DOMException && error.name === 'AbortError')) return
+    stopFollowingPrayer(card)
+    card.state.error = true
+  }
+}
+async function togglePrayer(card: PrayerCard) {
+  card.state.error = false
+  if (!card.audio) {
+    const audio = new Audio(encodeURI(card.prayer.audio))
+    card.audio = audio
+    audio.onplay = () => { card.state.playing = true }
+    audio.onplaying = () => {
+      cancelAnimationFrame(card.frame)
+      followPrayerAudio(card, audio)
+    }
+    audio.onpause = () => stopFollowingPrayer(card)
+    audio.onended = () => {
+      stopFollowingPrayer(card)
+      card.state.lastReadWord = card.prayer.wordStarts.length - 1
+    }
+    audio.onerror = () => {
+      stopFollowingPrayer(card)
+      card.state.error = true
+      card.audio = undefined
+    }
+    audio.onwaiting = () => {
+      cancelAnimationFrame(card.frame)
+      card.state.currentWord = -1
+    }
+  }
+  const audio = card.audio
+  if (!audio.paused) {
+    audio.pause()
+    return
+  }
+  if (playingPrayer !== audio) playingPrayer?.pause()
+  playingPrayer = audio
+  if (audio.ended) card.state.lastReadWord = -1
+  await playPrayer(card, audio)
+}
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', fitPrayerGloss)
+  for (const card of prayerCards) {
+    if (card.audio) card.audio.onended = null
+    card.audio?.pause()
+    stopFollowingPrayer(card)
+    card.audio = undefined
+  }
+  playingPrayer = undefined
+})
 function readInBook(book: typeof bibleBooks[number]) { return Array.from({length:book.chapters},(_,i)=>bibleProgressKey(book,i+1)).filter(key=>read.value.includes(key)).length }
 useSavedScroll(
   () => bibleBooks.some(book => book.id === route.query.book) ? 'bible-reader' : undefined,
@@ -115,20 +249,78 @@ useSavedScroll(
         <h1 id="bible-title">Աստվածաշունչ</h1>
         <p class="bible-hero-subtitle">Մի գիրք։ Դարերի ճանապարհ։</p>
         <p class="bible-hero-description">Բացահայտիր Հին և Նոր Կտակարանների պատմությունները, գտիր քո ընթերցման սկիզբը և հետևիր իրադարձությունների ընթացքին։</p>
-        <div class="bible-hero-actions"><a href="#bible-library" class="btn" @click.prevent="scrollTo('bible-library')"><BookOpen :size="17" /> Բացել գրքերը</a><a href="#bible-commandments" class="bible-hero-timeline" @click.prevent="scrollTo('bible-commandments')"><ScrollText :size="17" /> Տասը պատվիրանները</a><a href="#bible-timeline" class="bible-hero-timeline" @click.prevent="scrollTo('bible-timeline')"><Clock3 :size="17" /> Տեսնել ժամանակագիծը</a></div>
+        <nav class="bible-hero-actions" aria-label="Աստվածաշնչի բաժիններ">
+          <a href="#bible-library" class="bible-hero-timeline" @click.prevent="scrollTo('bible-library')"><BookOpen :size="17" aria-hidden="true" /> Բացել գրքերը</a>
+          <a href="#bible-lords-prayer" class="bible-hero-timeline" @click.prevent="scrollTo('bible-lords-prayer')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 13V3a1.5 1.5 0 0 0-2.9-.5L6.2 10a7 7 0 0 0-.4 2.3l.1 2.7M12 13V3a1.5 1.5 0 0 1 2.9-.5l2.9 7.5a7 7 0 0 1 .4 2.3l-.1 2.7" />
+              <path d="m8.5 13 .7-3a1.4 1.4 0 0 1 2.8.4V14a4 4 0 0 1-1.4 3.1L8 19.3m7.5-6.3-.7-3a1.4 1.4 0 0 0-2.8.4V14a4 4 0 0 0 1.4 3.1l2.6 2.2M2.5 19l3.3-3.3 4.2 4.2L7.9 22m13.6-3-3.3-3.3-4.2 4.2 2.1 2.1" />
+            </svg>
+            Հայր մեր
+          </a>
+          <a href="#bible-commandments" class="bible-hero-timeline" @click.prevent="scrollTo('bible-commandments')"><ScrollText :size="17" aria-hidden="true" /> Տասը պատվիրանները</a>
+          <a href="#bible-timeline" class="bible-hero-timeline" @click.prevent="scrollTo('bible-timeline')"><Clock3 :size="17" aria-hidden="true" /> Տեսնել ժամանակագիծը</a>
+        </nav>
       </div>
       <div class="bible-hero-foot"><span>ԵՐԿՈՒ ԿՏԱԿԱՐԱՆ · ՄԵԿ ՀՈԳԵՎՈՐ ՃԱՆԱՊԱՐՀ</span><span>COGNITIO / ՍՈՒՐԲ ԳԻՐՔ</span></div>
     </section>
 
     <section class="bible-testaments" aria-label="Ընտրիր Կտակարանը">
       <button type="button" class="bible-testament" :class="{'is-selected':testament === 'old'}" @click="selectTestament('old',true)">
-        <img src="/images/bible/old-testament.png" alt="Անապատային ճանապարհ ու լեռներ՝ Հին Կտակարանի թեմատիկ պատկեր" loading="lazy" />
+        <img src="/images/bible/old-testament.webp" alt="Անապատային ճանապարհ ու լեռներ՝ Հին Կտակարանի թեմատիկ պատկեր" loading="lazy" />
         <div class="bible-testament-shade" aria-hidden="true" /><div class="bible-testament-copy"><span>ՍԿԶԲՆԱՎՈՐՈՒՄ · ՈՒԽՏ · ԻՄԱՍՏՈՒԹՅՈՒՆ</span><h2>Հին Կտակարան</h2><p>Նահապետներից և մարգարեներից մինչև կյանքի մեծ հարցերը։</p><strong>Բացահայտել գրքերը <ArrowRight :size="17" /></strong></div>
       </button>
       <button type="button" class="bible-testament" :class="{'is-selected':testament === 'new'}" @click="selectTestament('new',true)">
-        <img src="/images/bible/new-testament.png" alt="Գալիլեայի լճի ափն ու ձկնորսական նավակ՝ Նոր Կտակարանի թեմատիկ պատկեր" loading="lazy" />
+        <img src="/images/bible/new-testament.webp" alt="Գալիլեայի լճի ափն ու ձկնորսական նավակ՝ Նոր Կտակարանի թեմատիկ պատկեր" loading="lazy" />
         <div class="bible-testament-shade" aria-hidden="true" /><div class="bible-testament-copy"><span>ԱՎԵՏԱՐԱՆ · ՍԵՐ · ՀՈՒՅՍ</span><h2>Նոր Կտակարան</h2><p>Հիսուսի կյանքը, ուսուցումը և առաջին քրիստոնեական համայնքները։</p><strong>Բացահայտել գրքերը <ArrowRight :size="17" /></strong></div>
       </button>
+    </section>
+
+    <section id="bible-lords-prayer" class="bible-prayer" tabindex="-1" aria-labelledby="bible-lords-prayer-title">
+      <h2 id="bible-lords-prayer-title" class="bible-prayer-heading">Հայր մեր</h2>
+      <p class="bible-prayer-help muted">Մկնիկը պահիր արամերեն բառի վրա կամ սեղմիր այն՝ հայերեն իմաստը տեսնելու համար։</p>
+      <table ref="prayerTable" class="panel bible-prayer-table" aria-labelledby="bible-lords-prayer-title">
+        <thead>
+          <tr>
+            <th v-for="card in prayerCards" :key="card.prayer.lang" scope="col">
+              <h3>{{ card.prayer.title }}</h3>
+              <button type="button" class="btn-secondary bible-prayer-listen" @click="togglePrayer(card)">{{ card.state.playing ? 'Կանգնեցնել' : 'Լսել' }}</button>
+              <p v-if="card.state.error" role="status" class="muted mt-2 text-sm">Չհաջողվեց միացնել ձայնագրությունը։ Փորձիր կրկին։</p>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(row, rowIndex) in prayerRows" :key="rowIndex">
+            <td v-for="{ card, tokens } in row" :key="card.prayer.lang">
+              <p class="bible-prayer-text" :lang="card.prayer.lang" :dir="card.prayer.direction"><template v-for="(token, index) in tokens" :key="token.word">{{ index ? ' ' : '' }}<button
+                v-if="token.gloss"
+                type="button"
+                class="bible-prayer-word-button"
+                :class="{ 'bible-prayer-word-read': token.word <= card.state.lastReadWord, 'bible-prayer-word-hovered': hoveredPrayerWord === token.word }"
+                :aria-pressed="selectedPrayerWord === token.word"
+                :aria-describedby="`bible-prayer-gloss-${token.word}`"
+                @pointerenter="event => { if (event.pointerType === 'mouse') hoveredPrayerWord = token.word }"
+                @pointerleave="hoveredPrayerWord = undefined"
+                @click="togglePrayerGloss(token.word)"
+                @keydown.esc.stop="clearPrayerGloss"
+              ><template v-for="(part, partIndex) in token.parts" :key="partIndex">{{ partIndex ? ' ' : '' }}<span
+                class="bible-prayer-word-text"
+                :class="{ 'bible-prayer-word-read': token.word + partIndex <= card.state.lastReadWord }"
+              >{{ part }}</span></template><span
+                v-show="token.word === visiblePrayerWord"
+                :id="`bible-prayer-gloss-${token.word}`"
+                class="panel bible-prayer-gloss"
+                aria-hidden="true"
+                lang="hy"
+                dir="ltr"
+              >{{ token.gloss }}</span></button><mark v-else-if="token.word <= card.state.lastReadWord" class="bible-prayer-word-read">{{ token.text }}</mark><template v-else>{{ token.text }}</template></template></p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="bible-commandments-links">
+        <button type="button" class="btn-secondary" @click="selectBook('matthew',6,true)"><BookOpen :size="16" /> Կարդալ Մատթեոս 6-ը</button>
+      </div>
     </section>
 
     <section id="bible-commandments" class="bible-commandments" tabindex="-1" aria-labelledby="bible-commandments-title">
@@ -140,7 +332,7 @@ useSavedScroll(
       <ol class="bible-commandments-grid">
         <li v-for="commandment in bibleCommandments" :key="commandment.number" class="panel bible-commandment">
           <span class="bible-commandment-number" aria-hidden="true">{{String(commandment.number).padStart(2,'0')}}</span>
-          <div><h3>{{commandment.title}}</h3><p>{{commandment.text}}</p><small>{{commandment.reference}}</small></div>
+          <div><h3>{{commandment.title}}</h3><p>{{commandment.text}}</p><button type="button" class="bible-commandment-reference" @click="openCommandment(commandment.reference)">{{commandment.reference}}</button></div>
         </li>
       </ol>
       <div class="bible-commandments-links">
@@ -176,12 +368,12 @@ useSavedScroll(
       <div class="bible-library-grid">
         <div class="panel bible-book-list"><div class="bible-book-list-heading"><Library :size="17" /><span>{{testamentNames[testament]}}</span><small>{{visibleBooks.length}} գիրք</small></div><div ref="bookList" class="bible-book-scroll"><button v-for="(book,i) in visibleBooks" :key="book.id" class="bible-book" :class="{'is-active':selected.id === book.id,'is-saved':savedBooks.has(book.id)}" :aria-pressed="selected.id === book.id" @click="selectBook(book.id)"><span class="bible-book-index">{{String(i+1).padStart(2,'0')}}</span><span><strong>{{book.name}}</strong><span v-if="savedBooks.has(book.id)" class="bible-book-saved"><Bookmark :size="11" fill="currentColor" aria-hidden="true" /> Պահպանված գլուխ կա</span><small>{{book.chapters}} գլուխ <span v-if="readInBook(book)">· {{readInBook(book)}} ընթերցված</span></small></span><ChevronRight :size="16" /></button><p v-if="!visibleBooks.length" class="bible-empty">Գիրք չի գտնվել։<button class="gold" @click="search='';category='Բոլորը'">Մաքրել որոնումը</button></p></div></div>
         <article id="bible-reader" class="panel bible-reader" tabindex="-1" aria-labelledby="bible-reader-title">
-          <div class="bible-reader-cover"><img :src="selected.testament === 'old' ? '/images/bible/old-testament.png' : '/images/bible/new-testament.png'" alt="" loading="lazy" /><div class="bible-reader-cover-shade" /><div><span>{{testamentNames[selected.testament]}} · {{selected.category}}</span><h3 id="bible-reader-title">{{selected.name}}</h3><p>{{selected.chapters}} գլուխ</p></div><BookOpen :size="40" aria-hidden="true" /></div>
+          <div class="bible-reader-cover"><img :src="selected.testament === 'old' ? '/images/bible/old-testament.webp' : '/images/bible/new-testament.webp'" alt="" loading="lazy" /><div class="bible-reader-cover-shade" /><div><span>{{testamentNames[selected.testament]}} · {{selected.category}}</span><h3 id="bible-reader-title">{{selected.name}}</h3><p>{{selected.chapters}} գլուխ</p></div><BookOpen :size="40" aria-hidden="true" /></div>
           <div class="bible-reader-body"><h4>Գրքի մասին</h4><p class="bible-book-introduction">{{bibleIntroduction(selected)}}</p>
             <div class="bible-chapter-heading"><h4>Ընտրիր գլուխը</h4><span>{{chapter}} / {{selected.chapters}}</span></div>
             <div class="bible-chapters" role="group" :aria-label="`${selected.name}՝ գլուխներ`"><button v-for="n in selected.chapters" :key="n" :aria-label="`Գլուխ ${n}${read.includes(bibleProgressKey(selected,n)) ? '․ ընթերցված' : ''}${savedKeys.has(bibleProgressKey(selected,n)) ? '․ պահպանված' : ''}`" :aria-pressed="chapter === n" :class="{'is-active':chapter === n,'is-read':read.includes(bibleProgressKey(selected,n)),'is-saved':savedKeys.has(bibleProgressKey(selected,n))}" @click="chapter=n">{{n}}<Bookmark v-if="savedKeys.has(bibleProgressKey(selected,n))" class="bible-chapter-bookmark" :size="10" fill="currentColor" aria-hidden="true" /><Check v-if="read.includes(bibleProgressKey(selected,n))" :size="9" /></button></div>
             <div id="bible-current-chapter" class="bible-chapter-current saved-destination" tabindex="-1"><span><ScrollText :size="17" /> {{selected.name}} · Գլուխ {{chapter}}</span><div><button :disabled="chapter === 1" aria-label="Նախորդ գլուխ" @click="chapter--"><ChevronLeft :size="17" /></button><button :disabled="chapter === selected.chapters" aria-label="Հաջորդ գլուխ" @click="chapter++"><ChevronRight :size="17" /></button></div></div>
-            <BibleChapterReader :book="selected" :chapter="chapter" @previous="changeReadingChapter(-1)" @completed="markRead(progressKey)" @next="changeReadingChapter(1)" />
+            <BibleChapterReader :book="selected" :chapter="chapter" :target-passage="targetPassage" @previous="changeReadingChapter(-1)" @completed="markRead(progressKey)" @next="changeReadingChapter(1)" />
             <div class="bible-reader-actions"><button :aria-pressed="isRead" @click="toggleRead"><Check :size="16" /> {{isRead ? 'Ընթերցված է' : 'Նշել ընթերցված'}}</button><button :aria-pressed="isSaved" @click="toggleSaved(progressKey, $event)"><Bookmark :size="16" :fill="isSaved ? 'currentColor' : 'none'" /> {{isSaved ? 'Պահպանված է' : 'Պահպանել Իմ COGNITIO-ում'}}</button></div>
           </div>
         </article>
@@ -200,6 +392,29 @@ useSavedScroll(
 </template>
 
 <style scoped>
+@font-face {
+  font-family: 'Noto Sans Syriac';
+  src: url('/fonts/noto-sans-syriac-syriac-v18.woff2') format('woff2');
+  font-display: swap;
+}
+.bible-prayer { margin-top: 46px; scroll-margin-top: 100px; }
+.bible-prayer-heading { color: var(--bible-gold); text-align: center; font-size: clamp(26px,4vw,38px); font-weight: 800; }
+.bible-prayer-help { margin: 8px 0 18px; text-align: center; font-size: 14px; }
+.bible-prayer-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; overflow: hidden; }
+.bible-prayer-table :is(th,td) { padding: 10px clamp(7px,2vw,24px); text-align: center; vertical-align: middle; }
+.bible-prayer-table th { padding-block: 18px; vertical-align: top; }
+.bible-prayer-table th h3 { color: var(--bible-gold); font-size: clamp(17px,2.6vw,24px); font-weight: 750; }
+.bible-prayer-table td { position: relative; border-top: 1px solid color-mix(in srgb, var(--bible-gold) 20%, transparent); }
+.bible-prayer-table :is(th,td) + :is(th,td) { border-inline-start: 1px solid color-mix(in srgb, var(--bible-gold) 20%, transparent); }
+.bible-prayer-text { margin: 0; overflow-wrap: anywhere; font-size: clamp(14px,2vw,19px); line-height: 1.9; }
+.bible-prayer [lang='syc'] { font-family: 'Noto Sans Syriac', serif; }
+.bible-prayer-text[lang='syc'] { font-size: clamp(20px,2.7vw,28px); }
+.bible-prayer-listen { margin-top: 10px; font-size: 12px; }
+.bible-prayer-word-button { position: relative; display: inline; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.bible-prayer .bible-prayer-word-button:hover { outline: none; }
+mark.bible-prayer-word-read { background: transparent; color: var(--bible-gold); }
+.bible-prayer-word-text.bible-prayer-word-read, .bible-prayer-word-button:is(.bible-prayer-word-hovered, :focus-visible) .bible-prayer-word-text { color: var(--bible-gold); }
+.bible-prayer-gloss { position: absolute; z-index: 2; bottom: 100%; left: calc(50% + var(--prayer-gloss-offset, 0px)); transform: translateX(-50%); width: max-content; padding: 4px 7px; border-radius: 8px; box-shadow: 0 4px 12px #0004; color: var(--bible-gold); font: 650 13px/1.4 'Noto Sans Armenian', Arial, sans-serif; white-space: nowrap; pointer-events: none; }
 .bible-commandments { margin-top: 46px; scroll-margin-top: 100px; }
 .bible-commandments-intro { max-width: 760px; margin: 14px 0 22px; font-size: 12px; line-height: 1.9; opacity: .75; }
 .bible-commandments-image { margin: 0 0 22px; overflow: hidden; border: 1px solid #dfc38f44; border-radius: 18px; }
@@ -209,7 +424,7 @@ useSavedScroll(
 .bible-commandment-number { flex-shrink: 0; color: var(--bible-gold,#dfc38f); font-size: 23px; line-height: 1.4; font-weight: 750; opacity: .8; }
 .bible-commandment h3 { font-size: 14px; line-height: 1.7; font-weight: 700; }
 .bible-commandment p { margin-top: 6px; font-size: 12px; line-height: 1.9; }
-.bible-commandment small { display: block; margin-top: 8px; color: var(--bible-gold,#dfc38f); font-size: 10px; }
+.bible-commandment-reference { display: block; margin-top: 8px; color: var(--bible-gold,#dfc38f); font-size: 10px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .bible-commandments-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
 .bible-commandments-links button { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; }
 @media(max-width:700px) { .bible-commandments-grid { grid-template-columns: 1fr; } }
@@ -218,14 +433,53 @@ useSavedScroll(
 .bible-hero-image,.bible-hero-shade { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .bible-hero-image { object-position: center 56%; }
 .bible-hero-shade { background: linear-gradient(90deg,#06101bf2, #06101bc9 38%,#06101b25 76%),linear-gradient(0deg,#06101bf0,transparent 30%); }
-.bible-hero-copy { position: relative; max-width: 660px; padding: 55px 46px 95px; }
+.bible-hero-copy { position: relative; max-width: 760px; padding: 55px 46px 95px; }
 .bible-eyebrow { display: flex; align-items: center; gap: 9px; color: var(--bible-gold); font-size: 10px; font-weight: 650; letter-spacing: 1.4px; line-height: 1.8; }
 .bible-hero h1 { margin: 27px 0 10px; font-size: clamp(32px,4.8vw,60px); font-weight: 850; letter-spacing: -1.5px; }
 .bible-hero-subtitle { font-size: clamp(16px,2vw,23px); color: #e9d4b3; }
 .bible-hero-description { font-size: 14px; line-height: 2; margin-top: 18px; max-width: 48ch; color: #c7cbd1; }
-.bible-hero-actions { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; margin-top: 28px; }
-.bible-hero-actions .btn,.bible-hero-timeline { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; }
+.bible-hero-actions { display: flex; gap: 16px; align-items: center; margin: 24px -36px 0 -4px; padding: 4px; overflow-x: auto; }
+.bible-hero-timeline { display: inline-flex; flex-shrink: 0; align-items: center; gap: 8px; font-size: 12px; white-space: nowrap; }
+.bible-hero-actions svg { flex-shrink: 0; }
+@media (max-width: 760px) {
+  .bible-hero-copy .bible-hero-actions {
+    gap: clamp(5px, 1.8vw, 12px);
+  }
+  .bible-hero-actions .bible-hero-timeline {
+    gap: 3px;
+    padding: 8px 0;
+    font-size: clamp(9px, 2.55vw, 12px);
+  }
+  .bible-hero-actions svg { width: clamp(11px, 3.1vw, 17px); height: auto; }
+}
+@media (max-width: 700px) {
+  .bible-hero-copy .bible-hero-actions { margin-inline-end: -21px; }
+}
+@media (max-width: 480px) {
+  .bible-hero-actions .bible-hero-timeline { font-size: 9px; }
+  .bible-hero-actions svg { width: 11px; }
+}
 .bible-hero-timeline { color: #ead8b7; }
+.bible-hero-actions a { position: relative; }
+@media (hover: hover) {
+  .bible-hero-actions a::after {
+    content: '';
+    position: absolute;
+    inset-inline: 8%;
+    bottom: -3px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #f3cd87, transparent);
+    opacity: 0;
+    transform: scaleX(.45);
+    transition: opacity .18s ease, transform .2s ease;
+    pointer-events: none;
+  }
+  .bible-hero-actions a:hover::after { opacity: 1; transform: scaleX(1); }
+  .bible-hero-actions .bible-hero-timeline:hover svg { filter: drop-shadow(0 0 4px #f3cd8780); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bible-hero-actions a::after { transition: none; }
+}
 .bible-hero-foot { position: absolute; bottom: 0; inset-inline: 0; display: flex; justify-content: space-between; gap: 14px; padding: 20px 46px; border-top: 1px solid #dfc38f26; font-size: 9px; letter-spacing: 1.5px; color: #c6bda9; }
 .bible-testaments { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 24px; }
 .bible-testament { position: relative; min-height: 290px; border: 1px solid #8997c044; border-radius: 20px; overflow: hidden; text-align: left; color: #f9f1e4; background: #081020; }
@@ -279,8 +533,8 @@ useSavedScroll(
 .bible-categories button { font-size: 11px; padding: 8px 12px; border: 1px solid #8997c033; border-radius: 22px; }
 .bible-categories button.is-active { color: var(--bible-gold); border-color: #dfc38f88; background: #dfc38f0d; }
 .bible-library-grid { display: grid; grid-template-columns: minmax(260px,.8fr) minmax(0,1.7fr); gap: 22px; align-items: start; }
-.bible-book-list { overflow: hidden; }
-.bible-book-list-heading { display: flex; align-items: center; gap: 9px; padding: 20px; border-bottom: 1px solid #8997c026; color: var(--bible-gold); font-size: 12px; }
+.bible-book-list { --bible-book-list-padding: 20px; overflow: hidden; padding-bottom: var(--bible-book-list-padding); }
+.bible-book-list-heading { display: flex; align-items: center; gap: 9px; padding: var(--bible-book-list-padding) 20px; border-bottom: 1px solid #8997c026; color: var(--bible-gold); font-size: 12px; }
 .bible-book-list-heading small { margin-left: auto; font-size: 10px; }
 .bible-book-scroll { max-height: 650px; overflow-y: auto; scrollbar-width: thin; padding: 7px; }
 .bible-book { display: flex; align-items: center; gap: 12px; text-align: left; padding: 14px 12px; width: 100%; border: 1px solid transparent; border-radius: 12px; }
@@ -288,7 +542,7 @@ useSavedScroll(
 .bible-book.is-saved { background: #dfc38f0c; box-shadow: inset 3px 0 0 var(--bible-gold); }
 .bible-book.is-saved.is-active { border-color: var(--bible-gold); background: #dfc38f20; }
 .bible-book-saved { display: flex; align-items: center; gap: 5px; color: var(--bible-gold); font-size: 9px; margin-top: 6px; }
-.bible-book:hover { background: #8997c012; }
+.bible-book:not(.is-active):hover { background: #8997c012; }
 .bible-book-index { font-size: 10px; color: var(--bible-gold); font-variant-numeric: tabular-nums; }
 .bible-book strong { display: block; font-size: 12px; font-weight: 700; }
 .bible-book small { display: block; font-size: 10px; margin-top: 5px; opacity: .65; }
@@ -330,6 +584,11 @@ useSavedScroll(
 .bible-event { padding: 24px; }.bible-event-period { color: var(--bible-gold); font-size: 10px; }.bible-event h3 { margin-top: 9px; font-size: 20px; font-weight: 750; }.bible-event p { margin-top: 12px; font-size: 12px; line-height: 1.9; }.bible-event button,.bible-event a { display: inline-flex; align-items: center; gap: 8px; color: var(--bible-gold); margin-top: 16px; font-size: 11px; }
 .bible-page-notes { padding: 30px 0 0; margin-top: 25px; border-top: 1px solid #8997c026; font-size: 10px; line-height: 2; opacity: .7; }.bible-page-notes p + p { margin-top: 8px; }.bible-page-notes a { color: var(--bible-gold); text-decoration: underline; text-underline-offset: 3px; }
 .bible-page :is(button,a):focus-visible { outline: 2px solid var(--bible-gold); outline-offset: 3px; }.bible-page :is(section,article)[tabindex='-1']:focus { outline: none; }
+.bible-testaments .bible-testament:hover, .bible-tabs button:hover { filter: none; border-color: var(--bible-gold); }
+.bible-testaments .bible-testament:hover:not(:focus-visible), .bible-tabs button:hover:not(:focus-visible) { outline: none; }
+.bible-testaments .bible-testament:focus-visible, .bible-tabs button:focus-visible { outline-offset: -2px; }
+.bible-book-list .bible-book:is(:hover,:focus-visible) { outline-offset: -2px; }
+.bible-reader :is(button,a):is(:hover,:focus-visible) { outline-offset: -2px; }
 @media(max-width:1000px) { .bible-path-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }.bible-timeline-layout { grid-template-columns: 1fr; }.bible-timeline-art { display: none; } }
 @media(max-width:700px) { .bible-hero { min-height: 460px; }.bible-hero-copy { padding: 35px 25px 95px; }.bible-hero-shade { background: linear-gradient(90deg,#06101bf0,#06101ba3),linear-gradient(0deg,#06101be6,transparent); }.bible-hero-foot { padding: 18px 25px; }.bible-hero-foot span:last-child { display: none; }.bible-testaments { grid-template-columns: 1fr; gap: 16px; }.bible-testament { min-height: 260px; }.bible-testament-copy { padding-top: 65px; }.bible-section-heading { flex-wrap: wrap; gap: 14px; }.bible-library-grid { grid-template-columns: 1fr; }.bible-book-scroll { max-height: 260px; }.bible-library-toolbar { align-items: stretch; flex-direction: column; gap: 14px; }.bible-book-search { max-width: none; }.bible-tabs { width: 100%; }.bible-tabs button { flex: 1; padding-inline: 8px; }.bible-reader-body { padding: 22px; }.bible-paths,.bible-library,.bible-timeline-section { margin-top: 38px; }.bible-timeline { padding-left: 23px; }.bible-timeline-dot { left: -41px; }.bible-event { padding: 20px; } }
 @media(max-width:420px) { .bible-path-grid { grid-template-columns: 1fr; }.bible-path { display: grid; grid-template-columns: 26px 1fr; column-gap: 15px; padding: 20px; }.bible-path > svg { grid-row: span 3; margin: 3px 0 0; }.bible-path h3,.bible-path p,.bible-path span { grid-column: 2; }.bible-hero-actions { gap: 18px; }.bible-hero h1 { letter-spacing: -1px; }.bible-testament h2 { font-size: 27px; } }

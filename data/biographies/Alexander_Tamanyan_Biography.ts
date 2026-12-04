@@ -40,8 +40,8 @@ export const biography: Partial<Person> = {
     }
   ],
   "source": {
-    "name": "Վիքիպեդիա · Ալեքսանդր Թամանյան",
-    "url": "https://en.wikipedia.org/wiki/Alexander_Tamanian"
+    "name": "Երևանի պետական համալսարան",
+    "url": "https://www.ysu.am/en/museum/52793"
   },
   "biographyDocument": {
     "name": "Ալեքսանդր Թամանյան · կենսագրություն · DOCX",

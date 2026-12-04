@@ -48,8 +48,8 @@ export const biography: Partial<Person> = {
     }
   ],
   "source": {
-    "name": "Վիքիպեդիա · Մարտիրոս Սարյան",
-    "url": "https://en.wikipedia.org/wiki/Martiros_Saryan"
+    "name": "Մարտիրոս Սարյանի տուն-թանգարան",
+    "url": "https://www.sarian.am/htmls_arm/sarian_biography_parts.html"
   },
   "biographyDocument": {
     "name": "Մարտիրոս Սարյան · կենսագրություն · DOCX",

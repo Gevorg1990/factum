@@ -7,6 +7,7 @@ export const artCmsSchema=z.object({
   id:z.string().trim().min(1).max(200),
   title:text,
   originalTitle:z.string().trim().max(500).default(''),
+  englishTitle:z.string().trim().max(500).optional(),
   creator:text,
   creatorInfo:text,
   creatorPortrait:z.union([image,z.literal('')]).default(''),

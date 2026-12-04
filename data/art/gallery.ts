@@ -6,6 +6,7 @@ export interface GalleryArtwork {
   room: number
   title: string
   originalTitle: string
+  englishTitle?: string
   creator: string
   date: string
   medium: string

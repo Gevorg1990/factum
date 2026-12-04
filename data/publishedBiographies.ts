@@ -13,6 +13,16 @@ import { tumanyanBiography } from './biographies/Hovhannes_Tumanyan_Biography'
 import { raffiBiography } from './biographies/Raffi_Biography'
 import { komitasBiography } from './biographies/Komitas_Biography'
 import { hambardzumyanBiography } from './biographies/Viktor_Hambardzumyan_Biography'
+import { biography as khachaturian } from './biographies/Aram_Khachaturyan_Biography'
+import { biography as saryan } from './biographies/Martiros_Saryan_Biography'
+import { biography as tamanyan } from './biographies/Alexander_Tamanyan_Biography'
+import { biography as petrosian } from './biographies/Tigran_Petrosyan_Biography'
+import { babajanyanBiography } from './biographies/Arno_Babajanyan_Biography'
+import { biography as ayvazovsky } from './biographies/Hovhannes_Ayvazovsky_Biography'
+import { biography as charents } from './biographies/Yeghishe_Charents_Biography'
+import { biography as isahakyan } from './biographies/Avetik_Isahakyan_Biography'
+import { biography as parajanov } from './biographies/Sergey_Parajanov_Biography'
+import { biography as frunzik } from './biographies/Mher_Mkrtchyan_Biography'
 
 // Only published profiles are included in browser-facing catalog bundles.
 export const publishedBiographies: Record<string, Partial<Person>> = {
@@ -30,4 +40,14 @@ export const publishedBiographies: Record<string, Partial<Person>> = {
   'raffi': raffiBiography,
   'teryan': biography11,
   'tumanyan': tumanyanBiography,
+  ayvazovsky,
+  babajanyan: babajanyanBiography,
+  charents,
+  frunzik,
+  isahakyan,
+  khachaturian,
+  parajanov,
+  petrosian,
+  saryan,
+  tamanyan,
 }

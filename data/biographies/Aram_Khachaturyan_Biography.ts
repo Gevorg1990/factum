@@ -44,8 +44,8 @@ export const biography: Partial<Person> = {
     }
   ],
   "source": {
-    "name": "Վիքիպեդիա · Արամ Խաչատրյան",
-    "url": "https://en.wikipedia.org/wiki/Aram_Khachaturian"
+    "name": "Արամ Խաչատրյանի տուն-թանգարան",
+    "url": "https://akhachaturianmuseum.am/en/khachaturian/biography/"
   },
   "biographyDocument": {
     "name": "Արամ Խաչատրյան · կենսագրություն · DOCX",

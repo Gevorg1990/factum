@@ -28,8 +28,8 @@ export const biography: Partial<Person> = {
     }
   ],
   "source": {
-    "name": "Վիքիպեդիա · Ավետիք Իսահակյան",
-    "url": "https://en.wikipedia.org/wiki/Avetik_Isahakyan"
+    "name": "Ավետիք Իսահակյանի տուն-թանգարան",
+    "url": "https://isahakyanmuseum.am/htmls_eng/isahakyan_about.html"
   },
   "biographyDocument": {
     "name": "Ավետիք Իսահակյան · կենսագրություն · DOCX",

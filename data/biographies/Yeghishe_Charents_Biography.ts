@@ -28,8 +28,8 @@ export const biography: Partial<Person> = {
     }
   ],
   "source": {
-    "name": "Վիքիպեդիա · Եղիշե Չարենց",
-    "url": "https://en.wikipedia.org/wiki/Yeghishe_Charents"
+    "name": "Եղիշե Չարենցի տուն-թանգարան",
+    "url": "https://charents.am/en/"
   },
   "biographyDocument": {
     "name": "Եղիշե Չարենց · կենսագրություն · DOCX",

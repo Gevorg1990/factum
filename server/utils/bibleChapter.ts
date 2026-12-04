@@ -115,6 +115,8 @@ export function parseEasternArmenianChapter(page: string, bookCode: string, chap
         if (reference.length !== 3 || reference[0] !== bookCode || Number(reference[1]) !== chapter || !/^\d+$/.test(reference[2]!)) throw new Error('Unexpected verse reference')
         verse = Number(reference[2])
         if (!verses.has(verse)) verses.set(verse, [])
+        // Poetry lines can repeat a verse marker without any separating whitespace.
+        if (parent?.verse !== verse && verses.get(verse)!.length) verses.get(verse)!.push(' ')
       }
       frames.push({ verse, content: Boolean(parent?.content || hasClass('content')), excluded: Boolean(parent?.excluded || ['note', 'label', 'heading'].some(hasClass)) })
     } else if (/^<\/span\s*>/i.test(value)) {

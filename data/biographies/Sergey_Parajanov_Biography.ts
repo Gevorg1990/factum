@@ -32,8 +32,8 @@ export const biography: Partial<Person> = {
     }
   ],
   "source": {
-    "name": "Վիքիպեդիա · Սերգեյ Փարաջանով",
-    "url": "https://en.wikipedia.org/wiki/Sergei_Parajanov"
+    "name": "Սերգեյ Փարաջանովի թանգարան",
+    "url": "https://parajanovmuseum.am/"
   },
   "biographyDocument": {
     "name": "Սերգեյ Փարաջանով · կենսագրություն · DOCX",

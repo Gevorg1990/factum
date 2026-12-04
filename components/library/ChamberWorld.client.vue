@@ -12,13 +12,14 @@ const modelBase=useRuntimeConfig().app.baseURL
 const panel=ref<ChamberAction>()
 const area=ref<HTMLElement>(),panelHeading=ref<HTMLElement>()
 const expandedMap=ref(false),archive=ref(Boolean(props.archiveOnEntry))
+const introName=computed(()=>user.value?.name.trim())
 const introLines=computed(()=>{
- const name=user.value?.name.trim()
+ const name=introName.value
  return [
   `${name ? `Հարգելի՛ ${name}, ` : ''}Դուք հաղթահարեցիք բոլոր առաջադրանքները և հասաք գաղտնի սենյակ։`,
   'Այս սենյակում ոչ մի գաղտնիք չկա, բացի այն գաղտնիքից, որը Դուք բերել եք Ձեզ հետ։',
-  'Որքանո՞վ ես ճանաչում ինքդ քեզ։',
-  'Ամենամեծ բացահայտումը դեռ առջևում է...',
+  'Որքանո՞վ եք ճանաչում ինքներդ Ձեզ։',
+  'Ձեր ամենամեծ բացահայտումը դեռ առջևում է...',
   'C O G N I T I O',
  ] as const
 })
@@ -337,7 +338,7 @@ defineExpose({open})
 .chamber-tools{position:absolute;right:clamp(9px,2vw,23px);top:clamp(12px,2vw,22px);display:flex;gap:6px;align-items:center}.chamber-tools button{display:flex;align-items:center;gap:6px;min-width:44px;justify-content:center;padding-inline:9px}.chamber-tools .leave{background:#16191ef0}
 .chamber-world .chamber-anchor{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:44px;height:44px;padding:0;background:transparent;border-color:transparent;color:#f8d08b}.chamber-anchor i{display:block;width:13px;height:13px;border-radius:50%;background:#ffda8d;box-shadow:0 0 0 4px #211612bb,0 0 15px 5px #ffd0767a}.chamber-anchor:hover .anchor-label,.chamber-anchor:focus-visible .anchor-label{opacity:1}.anchor-label{position:absolute;left:50%;top:35px;transform:translateX(-50%);white-space:nowrap;opacity:0;background:#170f13f5;border:1px solid #b28950;padding:5px 8px;border-radius:6px;pointer-events:none}.chamber-world .seal{color:#d2a25ba0;font-size:17px;min-height:38px}.chamber-world .seal:hover{color:#ffe4aa}
 .chamber-intro{position:absolute;inset:0;display:grid;place-items:center;padding:0 5%;text-align:center;color:#21272b;line-height:1.35;pointer-events:none;z-index:2}
-.chamber-intro p{max-width:min(100%,1000px);margin:0;font-size:clamp(17px,3.2vw,34px);animation:intro-fade 5s ease-in-out both}
+.chamber-intro p{max-width:min(100%,1000px);margin:0;font-size:clamp(17px,3.2vw,34px);overflow-wrap:anywhere;animation:intro-fade 5s ease-in-out both}
 .chamber-intro .intro-signature{animation:intro-reveal 2.4s ease-out both}
 @keyframes intro-fade{0%,100%{opacity:0}28%,72%{opacity:1}}
 @keyframes intro-reveal{from{opacity:0}to{opacity:1}}

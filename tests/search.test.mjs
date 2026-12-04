@@ -211,12 +211,12 @@ test('history page opens and scrolls to the event supplied by a search link',asy
  const route=reactive({query:{event:'451'}})
  globalThis.__historyTest={route,unmounted}
  globalThis.document={getElementById:id=>({scrollIntoView:()=>scrolled.push(id)})}
- globalThis.window={matchMedia:()=>({matches:false})}
+ globalThis.window={matchMedia:()=>({matches:false}),removeEventListener(){}}
  globalThis.requestAnimationFrame=fn=>{const id=++nextFrame;frames.set(id,fn);return id}
  globalThis.cancelAnimationFrame=id=>frames.delete(id)
  t.after(()=>{unmounted.forEach(fn=>fn());Object.assign(globalThis,original);delete globalThis.__historyTest})
  const detailsUrl=url(read('data/historyDetails.ts'))
- const {descriptor}=parse(read('pages/history.vue').replace("const timeline = await usePublishedContent('EVENT', legacyTimeline)", 'const timeline = legacyTimeline'))
+ const {descriptor}=parse(read('pages/history.vue').replace("const timeline = await usePublishedContent<HistoryEvent>('EVENT', legacyTimeline)", 'const timeline = legacyTimeline'))
  let code=compileScript(descriptor,{id:'history-navigation-test'}).content
   .replaceAll("from 'vue'",`from '${vueUrl}'`)
   .replace("from '~/data/content'",`from '${contentUrl}'`).replace("from '~/data/historyDetails'",`from '${detailsUrl}'`)
@@ -229,7 +229,13 @@ test('history page opens and scrolls to the event supplied by a search link',asy
  route.query.event='մ.թ.ա. 782'
  await nextTick();await nextTick();flushFrames()
  assert.ok(page.expanded.value.includes('մ.թ.ա. 782'))
- assert.equal(scrolled.at(-1),'event-մ-թ-ա-782')
+ assert.equal(scrolled.at(-1),`event-${encodeURIComponent('մ.թ.ա. 782')}`)
+ const lastYear=page.eraGroups.value.find(group=>group.years.length>8).years.at(-1)
+ const lastKey=page.eventKey(lastYear.entries[0].event)
+ route.query.event=lastKey
+ await nextTick();await nextTick();flushFrames()
+ assert.ok(page.expanded.value.includes(lastKey))
+ assert.equal(scrolled.at(-1),`event-${encodeURIComponent(lastKey)}`)
 })
 
 
@@ -255,9 +261,11 @@ test('enriched encyclopedia lessons cover every subject and their examples are s
 test('search indexes retained biographies and excludes people without local portraits', async () => {
  const {items}=await handler({q:'Բյուրականի աստղադիտարան'})
  assert.ok(items.some(item=>item.url==='/people/hambardzumyan'))
- for(const q of ['Վազգեն Սարգսյան','Առնո Բաբաջանյան','Մխիթարյան']) {
+ const babajanyan=await handler({q:'Առնո Բաբաջանյան'})
+ assert.ok(babajanyan.items.some(item=>item.url==='/people/babajanyan'&&item.kind==='Կենսագրություն'))
+ for(const q of ['Վազգեն Սարգսյան','Մխիթարյան']) {
   const result=await handler({q})
-  assert.ok(!result.items.some(item=>item.kind==='Գործիչ'))
-  assert.ok(!result.items.some(item=>['/people/vazgen-sargsyan','/people/babajanyan','/people/mkhitaryan'].includes(item.url)))
+  assert.ok(!result.items.some(item=>item.kind==='Կենսագրություն'))
+  assert.ok(!result.items.some(item=>['/people/vazgen-sargsyan','/people/mkhitaryan'].includes(item.url)))
  }
 })

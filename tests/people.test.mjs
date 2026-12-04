@@ -15,7 +15,7 @@ const vueUrl = new URL('file://' + require.resolve('vue')).href
 const encodeModule = source => 'data:text/javascript;base64,' + Buffer.from(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64')
 
 test('Armenian biographies have distinct identities and substantive work pages', () => {
-  assert.equal(armenianPeople.length, 13)
+  assert.equal(armenianPeople.length, 23)
   assert.equal(new Set(people.map(person => person.id)).size, people.length)
   assert.equal(new Set(armenianPeople.map(person => person.name)).size, armenianPeople.length)
   assert.ok(new Set(armenianPeople.map(person => person.category)).size >= 4)
@@ -116,10 +116,8 @@ test('unpublished Vazgen Sargsyan source retains the supplied document', () => {
   assert.equal(workDetails[person.id]['Հացի փորձություն'].type, 'Գրական ստեղծագործություն')
 })
 
-test('unpublished Babajanyan source retains the uploaded biography and original work order', () => {
-  const source = additionalArmenianPeople.find(person => person.id === 'babajanyan')
-  const person = { ...source, ...archivedBiographies[source.id] }
-  assert.ok(!people.some(item => item.id === person.id))
+test('Babajanyan profile retains the uploaded biography and original work order', () => {
+  const person = armenianPeople.find(person => person.id === 'babajanyan')
   assert.ok(person.biographyDocument.url.endsWith('Arno_Babajanyan_Biography.docx'))
   assert.ok(existsSync(new URL('../public' + person.biographyDocument.url, import.meta.url)))
   assert.ok(person.biographySections.some(section => section.title === 'Պարգևներ և ճանաչում'))

@@ -2,10 +2,16 @@
 import {Star} from 'lucide-vue-next'
 import { people } from '~/data/content'
 import { workDetails } from '~/data/peopleWorks'
+import { localPortraits, portraitCredits } from '~/data/personPortraits'
 
 const route = useRoute()
 const publishedPeople = await usePublishedContent('PERSON', people.filter(item => item.id === route.params.id), {key:String(route.params.id)})
 const person = computed(() => publishedPeople[0])
+const portraitCredit = computed(() => {
+  const profile = person.value
+  if (!profile || (profile.portrait && profile.portrait !== localPortraits[profile.id])) return
+  return portraitCredits[profile.id]
+})
 if (!person.value) throw createError({statusCode:404,statusMessage:'Անձը չի գտնվել'})
 const { toggleSaved, saved } = useProgress()
 const selectedWork = ref<string | null>(null)
@@ -31,7 +37,10 @@ useSavedScroll(() => route.hash === '#saved-person' ? 'saved-person' : undefined
     <NuxtLink to="/people" class="gold">← Հայ հայտնիներ</NuxtLink>
     <article v-if="person" id="saved-person" tabindex="-1" class="panel p-7 mt-5 saved-destination">
       <div class="person-biography-intro">
-        <div class="person-biography-photo"><PersonPortrait :person="person" size="biography" /></div>
+        <div class="person-biography-photo">
+          <PersonPortrait :person="person" size="biography" />
+          <a v-if="portraitCredit" :href="portraitCredit.url" target="_blank" rel="noopener noreferrer" class="muted mt-2 block text-xs underline underline-offset-4">{{ portraitCredit.label }} ↗</a>
+        </div>
         <div>
           <h1 class="heading">{{ person.name }}</h1>
           <p class="gold text-xl">{{ person.years }}</p>

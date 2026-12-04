@@ -25,7 +25,7 @@ export default defineEventHandler(async event=>{
     const matches=visibleGalleryArtworks.filter(item=>{
       if(artwork)return item.id===artwork
       if(artist)return item.creator===artist
-      return [item.title,item.originalTitle,item.creator].some(value=>value.toLocaleLowerCase().includes(term))
+      return [item.title,item.originalTitle,item.englishTitle,item.creator].some(value=>value?.toLocaleLowerCase().includes(term))
     })
     return {items:matches.slice(start,start+limit),hasMore:matches.length>start+limit}
   }
@@ -35,6 +35,7 @@ export default defineEventHandler(async event=>{
     :Prisma.sql`(
         "publishedData"->>'title' ILIKE ${pattern} ESCAPE chr(92)
         OR "publishedData"->>'originalTitle' ILIKE ${pattern} ESCAPE chr(92)
+        OR "publishedData"->>'englishTitle' ILIKE ${pattern} ESCAPE chr(92)
         OR "publishedData"->>'creator' ILIKE ${pattern} ESCAPE chr(92)
       )`
   const rows=await db.$queryRaw<SearchRow[]>(Prisma.sql`
