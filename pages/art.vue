@@ -50,6 +50,8 @@ let previousRootOverflow=''
 let previousBodyOverflow=''
 const room=ref(0)
 const ready=ref(false)
+let galleryUnavailable=false
+let pendingArtwork:GalleryArtwork|undefined
 const artistGroups=computed(()=>Array.from(allArtworks.value.reduce((groups,item)=>{
   const works=groups.get(item.creator)||[]
   works.push(item)
@@ -93,22 +95,43 @@ async function loadMore(){
     cmsTotal.value=page.total
     branchRooms.value=page.branches
     ready.value=false
+    galleryUnavailable=false
     cmsArtworks.value=[...cmsArtworks.value,...page.items]
   }finally{loadingMore.value=false}
 }
 function jumpToArtwork(item:GalleryArtwork){if(gallery.value?.focusArtwork(item.id))frame.value?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'});else open(item)}
 function open(item:GalleryArtwork){viewerOpen.value=false;previousFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;selected.value=item;nextTick(()=>closeButton.value?.focus())}
-function openSearchResult(item:GalleryArtwork){open(loadedArtwork(item.id)||item)}
-function visitSearchResult(item:GalleryArtwork){const loaded=loadedArtwork(item.id);if(loaded&&ready.value)jumpToArtwork(loaded);else openSearchResult(item)}
+function visitSearchResult(item:GalleryArtwork){
+  const loaded=loadedArtwork(item.id)
+  pendingArtwork=undefined
+  if(!loaded||galleryUnavailable){open(loaded??item);return}
+  if(ready.value)jumpToArtwork(loaded)
+  else pendingArtwork=loaded
+}
+function galleryReady(){
+  ready.value=true
+  if(!pendingArtwork)return
+  const item=pendingArtwork
+  pendingArtwork=undefined
+  jumpToArtwork(item)
+}
+function galleryFailed(){
+  galleryUnavailable=true
+  if(!pendingArtwork)return
+  const item=pendingArtwork
+  pendingArtwork=undefined
+  open(item)
+}
 function select(id:string){const item=allArtworks.value.find(item=>item.id===id);if(item)open(item)}
 async function openLinkedArtwork(id:string){
   const version=++artworkLinkVersion
   linkedArtworkError.value=false
+  pendingArtwork=undefined
   if(!id)return
   try{
     const item=loadedArtwork(id)??(await $fetch<{items:GalleryArtwork[]}>('/api/art/search',{query:{artwork:id}})).items[0]
     if(version!==artworkLinkVersion)return
-    if(item)open(item)
+    if(item)visitSearchResult(item)
     else linkedArtworkError.value=true
   }catch{
     if(version===artworkLinkVersion)linkedArtworkError.value=true
@@ -157,7 +180,7 @@ useHead({title:'Արվեստի վիրտուալ պատկերասրահ — COGNI
     </header>
     <p v-if="linkedArtworkError" class="art-search-status" role="status">Չհաջողվեց բացել պատկերասրահի այս գործը։</p>
     <section ref="frame" class="art-frame" aria-label="Եռաչափ արվեստի պատկերասրահ">
-      <ClientOnly><LazyArtVirtualGallery :key="`${coreArtworks.length}-${cmsArtworks.length}`" ref="gallery" :core-artworks="coreArtworks" :cms-artworks="cmsArtworks" :last-room="lastRoom" :branch-rooms="branchRooms" :detail-open="Boolean(selected)" @ready="ready=true" @room="room=$event" @select="select" @fullscreen="modalTarget=$event||'body'"/><template #fallback><div class="art-placeholder">Բացվում են արվեստի սրահները…</div></template></ClientOnly>
+      <ClientOnly><LazyArtVirtualGallery :key="`${coreArtworks.length}-${cmsArtworks.length}`" ref="gallery" :core-artworks="coreArtworks" :cms-artworks="cmsArtworks" :last-room="lastRoom" :branch-rooms="branchRooms" :detail-open="Boolean(selected)" @ready="galleryReady" @error="galleryFailed" @room="room=$event" @select="select" @fullscreen="modalTarget=$event||'body'"/><template #fallback><div class="art-placeholder">Բացվում են արվեստի սրահները…</div></template></ClientOnly>
     </section>
     <div class="art-frame-caption"><span><Move3D :size="17"/> Կրկնակի սեղմիր հատակին՝ քայլելու համար․ անցումները միշտ բաց են</span><span>Ընթացիկ սրահ՝ {{roomName(room)}}</span></div>
     <button v-if="cmsArtworks.length<cmsTotal" type="button" class="art-load-rooms" :disabled="loadingMore" @click="loadMore">{{loadingMore?'Բեռնվում են…':`Բացել հաջորդ սրահները (${cmsTotal-cmsArtworks.length} գործ)`}}</button>
