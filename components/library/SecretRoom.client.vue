@@ -81,11 +81,15 @@ watch([puzzlesSolved,allKeysFound],async ([puzzles,all])=>{
 const spell=ref('')
 const spellFeedback=ref('')
 const spellHint=ref(false)
-const listening=ref(false)
+const voiceState=ref<'idle'|'starting'|'listening'>('idle')
+const listening=computed(()=>voiceState.value==='listening')
+const voiceActive=computed(()=>voiceState.value!=='idle')
+const voiceStatus=computed(()=>listening.value?'Խոսափողը միացված է։ Ասա կախարդական բառը։':voiceActive.value?'Խոսափողը միանում է…':'')
 const speechSupported=ref(false)
 type Recognition = {
  lang:string;maxAlternatives:number
  start():void;abort():void
+ onaudiostart:(()=>void)|null
  onresult:((event:{results:ArrayLike<ArrayLike<{transcript:string}>>})=>void)|null
  onerror:(()=>void)|null
  onend:(()=>void)|null
@@ -101,8 +105,8 @@ onMounted(()=>{
 function stopListening(){
  const active=recognition
  recognition=undefined
- listening.value=false
- if(active){active.onend=null;active.onerror=null;active.onresult=null;active.abort()}
+ voiceState.value='idle'
+ if(active){active.onaudiostart=null;active.onend=null;active.onerror=null;active.onresult=null;active.abort()}
 }
 function matchesSpell(text:string){
  const words=text.normalize('NFC').toLowerCase().replace(/[^\p{L}]/gu,'')
@@ -114,11 +118,14 @@ function checkSpell(text:string){
  spellFeedback.value='Բառը չճանաչվեց։ Փորձիր կրկին կամ գրիր այն։'
 }
 function listenForSpell(){
- if(listening.value){stopListening();return}
+ if(voiceActive.value){stopListening();return}
  if(!speechConstructor||!allKeysFound.value||props.unlocked)return
  const session=new speechConstructor()
  session.lang='en-US'
  session.maxAlternatives=5
+ session.onaudiostart=()=>{
+  if(recognition===session)voiceState.value='listening'
+ }
  session.onresult=event=>{
   if(recognition!==session)return
   const candidates=Array.from(event.results).flatMap(result=>Array.from(result,option=>option.transcript))
@@ -135,14 +142,14 @@ function listenForSpell(){
  session.onend=()=>{
   if(recognition!==session)return
   recognition=undefined
-  listening.value=false
+  voiceState.value='idle'
   if(!spellFeedback.value)spellFeedback.value='Բառը չճանաչվեց։ Փորձիր կրկին կամ գրիր այն։'
  }
  recognition=session
+ spellFeedback.value=''
+ voiceState.value='starting'
  try{
   session.start()
-  spellFeedback.value=''
-  listening.value=true
  }catch{
   stopListening()
   spellFeedback.value='Խոսափողով ճանաչումը չհաջողվեց։ Կարող ես գրել բառը։'
@@ -282,8 +289,11 @@ onBeforeUnmount(stopListening)
      <p class="spell-intro">Կախարդական բառը կբացի վերջին փականը։</p>
      <div class="spell-methods">
       <div v-if="speechSupported" class="spell-voice">
-       <button class="spell-mic" type="button" :aria-pressed="listening" @click="listenForSpell"><Mic :size="19" aria-hidden="true"/>{{listening?'Դադարեցնել լսելը':'Ասել կախարդական բառը'}}</button>
-       <p v-if="listening" class="spell-listening" role="status">Լսում ենք…</p>
+       <button class="spell-mic" type="button" :aria-pressed="voiceActive" @click="listenForSpell"><Mic :size="19" aria-hidden="true"/>{{voiceActive?'Դադարեցնել լսելը':'Ասել կախարդական բառը'}}</button>
+       <p class="spell-listening" role="status">
+        <span v-if="listening" class="spell-live-dot" aria-hidden="true"/>
+        {{voiceStatus}}
+       </p>
        <p class="voice-note">Ճանաչման համար բրաուզերը կարող է ձայնն ուղարկել իր խոսքի ճանաչման ծառայությանը։</p>
       </div>
       <form class="spell-form" @submit.prevent="checkSpell(spell)">
@@ -361,6 +371,9 @@ onBeforeUnmount(stopListening)
 .spell-listening,.spell-response{color:#f8d99f;font-size:12px}.spell-response{margin:0}
 .spell-mic,.spell-field button,.spell-field input{min-height:44px;padding:8px 12px;color:#ffe9c4;background:#2b2222;border:1px solid #bc915eaa;border-radius:8px}
 .spell-mic{display:flex;align-items:center;justify-content:center;gap:8px;background:#584031}
+.is-listening .spell-mic{background:#243e34;border-color:#83cfa8;color:#dcffeb}
+.spell-listening:empty{display:none}
+.spell-live-dot{display:inline-block;width:8px;height:8px;margin-inline-end:4px;border-radius:50%;background:#99ecc0;box-shadow:0 0 8px #99ecc099}
 .spell-form{display:grid;gap:5px}.spell-form label{color:#f0d7b3;font-size:12px}
 .spell-field{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}.spell-field input{width:100%;min-width:0;font-size:16px;background:#191519}
 .spell-field input:focus-visible{outline:2px solid #f7cb83;outline-offset:2px}

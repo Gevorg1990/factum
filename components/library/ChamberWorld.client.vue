@@ -19,14 +19,23 @@ const introLines=[
  'C O G N I T I O',
 ] as const
 const introLastStep=introLines.length-1
+const reflectionIntroStep=2
+const introLineDuration=5000
 const introStep=ref(-1)
 let introTimer:ReturnType<typeof setTimeout>|undefined
 function showIntro(step:number){
  introStep.value=step
- if(step<introLastStep)introTimer=setTimeout(()=>showIntro(step+1),5000)
+ if(step===introLastStep)return
+ introTimer=setTimeout(()=>{
+  if(step===reflectionIntroStep&&props.cameraStream?.getVideoTracks().some(track=>track.readyState==='live')){
+   introStep.value=-1
+   void startReflection()
+  }else showIntro(step+1)
+ },introLineDuration)
 }
 function endIntro(){clearTimeout(introTimer);introStep.value=-1}
 function toggleArchiveList(){
+ endIntro()
  stopReflection()
  archive.value=true
  emit('archive',true)
@@ -35,14 +44,12 @@ function toggleArchiveList(){
 const preview=ref<HTMLVideoElement>()
 const showMobileReflection=ref(false)
 let processor:Awaited<ReturnType<typeof import('~/utils/library/mirrorForeground').prepareMirrorForeground>>|undefined
-let reflectionTimer:ReturnType<typeof setTimeout>|undefined
 let reflectionRun=0
 function stopReflection(){
  clearReflection()
  if(props.cameraStream)emit('cameraStop')
 }
 function clearReflection(){
- clearTimeout(reflectionTimer)
  reflectionRun++
  showMobileReflection.value=false
  if(preview.value)preview.value.srcObject=null
@@ -54,7 +61,11 @@ async function startReflection(){
  const video=preview.value
  const stream=props.cameraStream
  if(!stream)return
- if(!video||props.fallback||document.hidden){stopReflection();return}
+ if(!video||props.fallback||document.hidden){
+  stopReflection()
+  showIntro(reflectionIntroStep+1)
+  return
+ }
  const run=++reflectionRun
  try{
   stream.getVideoTracks().forEach(track=>{track.enabled=true})
@@ -75,16 +86,14 @@ async function startReflection(){
   if(run===reflectionRun){
    if(import.meta.dev)console.warn('Could not prepare the local reflection',error)
    stopReflection()
+   showIntro(reflectionIntroStep+1)
   }
  }
 }
 watch(()=>props.introReady,ready=>{
  if(!ready||archive.value)return
- if(props.cameraStream&&!props.fallback)reflectionTimer=setTimeout(()=>void startReflection(),3000)
- else{
-  if(props.cameraStream)stopReflection()
-  introTimer=setTimeout(()=>showIntro(0),3000)
- }
+ if(props.fallback&&props.cameraStream)stopReflection()
+ introTimer=setTimeout(()=>showIntro(0),3000)
 },{flush:'post'})
 watch(()=>props.cameraStream,stream=>{if(!stream)clearReflection()},{flush:'sync'})
 function leave(){endIntro();stopReflection();emit('leave')}
