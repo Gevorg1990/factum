@@ -7,18 +7,22 @@ import {useChamberProgress} from '~/utils/library/chamberProgress'
 const props=defineProps<{anchors:readonly ChamberAnchor[];fallback?:boolean;mobile?:boolean;cameraStream?:MediaStream;introReady?:boolean;archiveOnEntry?:boolean}>()
 const emit=defineEmits<{leave:[];reveal:[opened:boolean];locks:[count:number];surge:[active:boolean];explore:[];legacy:[];reflection:[canvas:HTMLCanvasElement|null];cameraStop:[];archive:[active:boolean];roomReady:[]}>()
 const {has,grant}=useChamberProgress()
+const {user}=useAuth()
 const modelBase=useRuntimeConfig().app.baseURL
 const panel=ref<ChamberAction>()
 const area=ref<HTMLElement>(),panelHeading=ref<HTMLElement>()
 const expandedMap=ref(false),archive=ref(Boolean(props.archiveOnEntry))
-const introLines=[
- 'Դուք հաղթահարեցիք բոլոր առաջադրանքները և հասաք գաղտնի սենյակ։',
- 'Այս սենյակում ոչ մի գաղտնիք չկա, բացի այն գաղտնիքից, որը Դուք բերել եք Ձեզ հետ։',
- 'Որքանո՞վ ես ճանաչում ինքդ քեզ։',
- 'Ամենամեծ բացահայտումը դեռ առջևում է...',
- 'C O G N I T I O',
-] as const
-const introLastStep=introLines.length-1
+const introLines=computed(()=>{
+ const name=user.value?.name.trim()
+ return [
+  `${name ? `Հարգելի՛ ${name}, ` : ''}Դուք հաղթահարեցիք բոլոր առաջադրանքները և հասաք գաղտնի սենյակ։`,
+  'Այս սենյակում ոչ մի գաղտնիք չկա, բացի այն գաղտնիքից, որը Դուք բերել եք Ձեզ հետ։',
+  'Որքանո՞վ ես ճանաչում ինքդ քեզ։',
+  'Ամենամեծ բացահայտումը դեռ առջևում է...',
+  'C O G N I T I O',
+ ] as const
+})
+const introLastStep=introLines.value.length-1
 const reflectionIntroStep=2
 const introLineDuration=5000
 const introStep=ref(-1)
