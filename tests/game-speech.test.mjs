@@ -87,3 +87,20 @@ test('provider failures remain retriable and do not expose private details', asy
   fail = false
   assert.deepEqual(await post(body({ reference: 'GEO' })), wav)
 })
+
+test('configured AVoice takes precedence, keeps its token on the server and caches by voice', async () => {
+  config = { ...config, avoiceUrl: 'https://speech.example.test/armenian/', avoiceToken: 'private-avoice-token' }
+  assert.deepEqual(await get({}), { available: true })
+  const before = calls.length
+  await post(body())
+  await post(body())
+  await post(body({ voice: 'female' }))
+  assert.equal(calls.length, before + 2)
+  assert.equal(calls.at(-1).url, 'https://speech.example.test/armenian/v1/audio/speech')
+  assert.deepEqual(calls.at(-1).options.headers, {
+    'Content-Type': 'application/json', Accept: 'audio/wav', Authorization: 'Bearer private-avoice-token',
+  })
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body), {
+    text: 'Հայաստան։ Ո՞րն է այս երկրի մայրաքաղաքը։', language: 'hy', instruct: 'female',
+  })
+})

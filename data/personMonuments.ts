@@ -36,7 +36,64 @@ function commonsImage(filename: string, alt: string, author: string, license = '
   }
 }
 
-const monumentRecords: PersonMonument[] = [
+export const monumentRecords: PersonMonument[] = [
+  {
+    id: 'khachaturian-concert-hall', personId: 'khachaturian',
+    name: 'Արամ Խաչատրյանի հուշարձան', city: 'Երևան',
+    location: 'Արամ Խաչատրյան համերգասրահի գլխավոր մուտքի դիմաց, Սայաթ-Նովայի պողոտա',
+    openedYear: 1999, openedDate: '1999 թ. հուլիսի 31', sculptor: 'Յուրի Պետրոսյան', architect: 'Ռոմեն Մարտիրոսյան',
+    image: commonsImage('Aram Khachaturian statue near Opera House, Yerevan.jpg', 'Արամ Խաչատրյանի արձանը համերգասրահի դիմաց', 'IM3847'),
+    source: { name: 'Visit Yerevan', url: 'https://visityerevan.am/places/details/103/en/' },
+  },
+  {
+    id: 'khachaturian-moscow-bryusov', personId: 'khachaturian',
+    name: 'Արամ Խաչատրյանի հուշարձան', city: 'Մոսկվա',
+    location: 'Բրյուսովի նրբանցք, Կոմպոզիտորների տան մոտ, Ռուսաստան',
+    installedYear: 2006, sculptor: 'Գեորգի Ֆրանգուլյան', architect: 'Իգոր Վոսկրեսենսկի',
+    image: commonsImage('A statue of Aram Khachaturian in Moscow(2).jpg', 'Արամ Խաչատրյանի հուշարձանը Մոսկվայի Բրյուսովի նրբանցքում', 'Mealisland'),
+    source: { name: 'Արամ Խաչատրյանի տուն-թանգարան', url: 'https://akhachaturianmuseum.am/en/khachaturian/famous/sculptures/' },
+  },
+  {
+    id: 'saryan-yerevan-park', personId: 'saryan',
+    name: 'Մարտիրոս Սարյանի հուշարձան', city: 'Երևան',
+    location: 'Մարտիրոս Սարյանի անվան պուրակ, Մաշտոցի և Բաղրամյան պողոտաների հարևանությամբ',
+    installedYear: 1986, sculptor: 'Լևոն Թոքմաջյան', architect: 'Արթուր Թարխանյան',
+    image: commonsImage('Monument of Martiros Saryan.jpg', 'Մարտիրոս Սարյանի մարմարե արձանը Երևանի համանուն պուրակում', '23artashes', 'CC BY-SA 3.0'),
+    source: { name: 'Visit Yerevan', url: 'https://www.visityerevan.am/places/details/95/en/' },
+  },
+  {
+    id: 'tamanyan-yerevan-cascade', personId: 'tamanyan',
+    name: 'Ալեքսանդր Թամանյանի հուշարձան', city: 'Երևան',
+    location: 'Կասկադի համալիրի դիմաց, Թամանյան և Մոսկովյան փողոցների խաչմերուկ',
+    openedYear: 1974, openedDate: '1974 թ. հունիսի 26', sculptor: 'Արտաշես Հովսեփյան', architect: 'Սեդա Պետրոսյան',
+    image: commonsImage('Alexander Tamanian statue near Yerevan Cascade (1).jpg', 'Ալեքսանդր Թամանյանի հուշարձանը Կասկադի մոտ', 'IM3847'),
+    source: { name: 'Visit Yerevan', url: 'https://visityerevan.am/places/details/87/en/' },
+  },
+  {
+    id: 'petrosian-yerevan-chess-house', personId: 'petrosian',
+    name: 'Տիգրան Պետրոսյանի հուշարձան', city: 'Երևան',
+    location: 'Տիգրան Պետրոսյանի անվան շախմատի տան մոտ, Օղակաձև զբոսայգի',
+    installedYear: 1989, sculptor: 'Արա Շիրազ',
+    image: commonsImage('Statue Tigran Petrosian 01.JPG', 'Տիգրան Պետրոսյանի հուշարձանը Երևանի շախմատի տան մոտ', 'Beko', 'CC BY-SA 3.0'),
+    source: { name: 'Երևանի պատմության և մշակույթի անշարժ հուշարձանների պետական ցուցակ', url: 'https://www.arlis.am/hy/acts/198065' },
+  },
+  {
+    id: 'petrosian-aparan', personId: 'petrosian',
+    name: 'Տիգրան Պետրոսյանի հուշարձան', city: 'Ապարան',
+    location: 'Տիգրան Պետրոսյանի անվան կենտրոնական հրապարակ',
+    image: {
+      ...commonsImage('Tigran Petrossian Statue, Aparan.jpg', 'Տիգրան Պետրոսյանի հուշարձանն Ապարանի կենտրոնում', 'Armineaghayan'),
+      src: 'https://upload.wikimedia.org/wikipedia/commons/8/89/Tigran_Petrossian_Statue%2C_Aparan.jpg',
+    },
+    source: { name: 'Արմենպրես · Տիգրան Պետրոսյանի հոբելյանական միջոցառումներ', url: 'https://armenpress.am/hy/article/395815' },
+  },
+  {
+    id: 'babajanyan-mashtots-plaque', personId: 'babajanyan',
+    name: 'Առնո Բաբաջանյանի հուշատախտակ', city: 'Երևան',
+    location: 'Մեսրոպ Մաշտոցի պողոտա', sculptor: 'Աշոտ Արամյան',
+    image: commonsImage('Arno Babajanyan Yerevan.jpg', 'Առնո Բաբաջանյանի հուշատախտակը Մաշտոցի պողոտայում', 'Ապատ63'),
+    source: { name: 'Վիքիպահեստ · Հուշատախտակի լուսանկար և նկարագրություն', url: 'https://commons.wikimedia.org/wiki/File:Arno_Babajanyan_Yerevan.jpg' },
+  },
   {
     id:'van-gogh-nuenen-memorial',personId:'vincent-van-gogh',name:'Վինսենթ վան Գոգի հուշաքար',city:'Նյունեն',location:'Berg 44, Նյունեն, Նիդեռլանդներ',
     openedYear:1932,openedDate:'1932 թ. հուլիսի 30',sculptor:'Հիլդո Կրոպ',

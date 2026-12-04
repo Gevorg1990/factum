@@ -1,4 +1,5 @@
 import { progressState, initializeProgress } from '~/composables/useProgress'
+import {chamberProgressPrefix} from '~/shared/chamberProgress'
 
 type BookmarkChanges=Record<string,boolean>
 type ProgressChanges=Record<string,string|null>
@@ -9,7 +10,8 @@ export default defineNuxtPlugin(()=>{
   let applying=false,initialized=true,connecting=false,owner:string|null=null,generation=0
   let chain=Promise.resolve()
   let remote=new Set<string>()
-  const localKeys=()=>Object.keys(localStorage).filter(key=>/^factum-(?!saved$|library$)/.test(key))
+  const isLocalProgress=(key:string)=>/^factum-(?!saved$|library$)/.test(key)&&!key.startsWith(chamberProgressPrefix)
+  const localKeys=()=>Object.keys(localStorage).filter(isLocalProgress)
   const bookmarkKey=(account:string)=>`account-bookmark-changes:${account}`
   const progressKey=(account:string)=>`account-progress-outbox:${account}`
   function readObject<T>(key:string):Record<string,T>{try{const value=JSON.parse(localStorage.getItem(key)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}catch{return {}}}
@@ -93,14 +95,14 @@ export default defineNuxtPlugin(()=>{
       if(!Object.prototype.hasOwnProperty.call(serverProgress,key))imports[key]=value
       else if(key==='factum-read'){try{const a=JSON.parse(serverProgress[key]||'[]'),b=JSON.parse(value||'[]');if(Array.isArray(a)&&Array.isArray(b))imports[key]=JSON.stringify([...new Set([...a,...b])])}catch{}}
     }
-    const pendingProgress={...imports,...readObject<string|null>(progressKey(account))}
+    const pendingProgress=Object.fromEntries(Object.entries({...imports,...readObject<string|null>(progressKey(account))}).filter(([key])=>!key.startsWith(chamberProgressPrefix)))
     localStorage.setItem(progressKey(account),JSON.stringify(pendingProgress))
     applying=true
     try{
       progressState.saved.value=[...visible]
       const values:Record<string,any>={...Object.fromEntries(progress.items.map(item=>[item.key,item.value])),...pendingProgress}
       for(const [key,value] of Object.entries(values)){
-        if(!key.startsWith('factum-'))continue
+        if(!key.startsWith('factum-')||key.startsWith(chamberProgressPrefix))continue
         if(value===null)localStorage.removeItem(key)
         else localStorage.setItem(key,typeof value==='string'?value:JSON.stringify(value))
       }
@@ -124,11 +126,14 @@ export default defineNuxtPlugin(()=>{
     enqueue(()=>flushBookmarks(account))
   },{flush:'sync'})
   const originalSet=Storage.prototype.setItem,originalRemove=Storage.prototype.removeItem
-  Storage.prototype.setItem=function(key,value){originalSet.call(this,key,value);if(this===localStorage&&/^factum-(?!saved$|library$)/.test(key))queueProgress(key,value)}
-  Storage.prototype.removeItem=function(key){originalRemove.call(this,key);if(this===localStorage&&/^factum-(?!saved$|library$)/.test(key))queueProgress(key,null)}
+  Storage.prototype.setItem=function(key,value){originalSet.call(this,key,value);if(this===localStorage&&isLocalProgress(key))queueProgress(key,value)}
+  Storage.prototype.removeItem=function(key){originalRemove.call(this,key);if(this===localStorage&&isLocalProgress(key))queueProgress(key,null)}
   function reconnect(){owner=null;void connect().catch(fail)}
   window.addEventListener('factum-auth-changed',()=>{localStorage.setItem('account-auth-version',String(Date.now()));reconnect()})
   window.addEventListener('storage',event=>{if(event.key==='account-auth-version')reconnect()})
   window.addEventListener('online',reconnect)
-  onNuxtReady(()=>{initializeProgress();initialized=true;void connect().catch(fail)})
+  onNuxtReady(()=>{
+    for(const key of Object.keys(localStorage))if(key.startsWith(chamberProgressPrefix))originalRemove.call(localStorage,key)
+    initializeProgress();initialized=true;void connect().catch(fail)
+  })
 })

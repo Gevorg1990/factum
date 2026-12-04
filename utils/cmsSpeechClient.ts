@@ -1,0 +1,40 @@
+import type { BiographyVoice } from './biographySpeech'
+import { sonaboConnectorHost, sonaboConnectorPort } from './cmsSpeech'
+
+export type CmsSpeechProvider = 'avoice' | 'sonabo' | 'sonabo-mac' | 'azure'
+
+export async function fetchCmsSpeechPart(text: string, voice: BiographyVoice, provider: CmsSpeechProvider, pairingCode: string, signal: AbortSignal) {
+  const local = provider === 'sonabo-mac'
+  const options: RequestInit & { targetAddressSpace?: 'loopback' } = local ? {
+    targetAddressSpace: 'loopback', credentials: 'omit', redirect: 'error',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${pairingCode.trim()}` },
+    body: JSON.stringify({ text, voice }),
+  } : {
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, voice, provider }),
+  }
+  const response = await fetch(local ? `http://${sonaboConnectorHost}:${sonaboConnectorPort}/speech` : '/api/admin/speech-export', {
+    ...options, method: 'POST', signal,
+  }).catch(cause => {
+    if (signal.aborted || !local) throw cause
+    throw new Error('MacBook-ի կապը չբացվեց։ Ստուգիր Terminal-ը և Chrome-ում թույլատրիր տեղային կապը։')
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.message || body?.statusMessage || 'Չհաջողվեց պատրաստել հատվածը։')
+  }
+  const audio = await response.blob()
+  if (audio.type !== 'audio/mpeg' || !audio.size) throw new Error('Sonabo-ն չվերադարձրեց MP3 հատվածը։')
+  return audio
+}
+
+export async function uploadBookRecording(audio: Blob, onProgress: (percentage: number) => void, signal?: AbortSignal) {
+  const { upload } = await import('@vercel/blob/client')
+  const blob = await upload(`factum/book-audio/${crypto.randomUUID()}.mp3`, audio, {
+    access: 'public', contentType: 'audio/mpeg', handleUploadUrl: '/api/admin/book-audio-token',
+    multipart: audio.size >= 100 * 1024 * 1024,
+    onUploadProgress: value => onProgress(Math.round(value.percentage)),
+    abortSignal: signal,
+  })
+  return blob.url
+}

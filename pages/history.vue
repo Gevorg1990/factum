@@ -65,6 +65,8 @@ const yearGroups = computed(() => {
   }
   return Array.from(groups, ([year, entries]) => ({ year, entries }))
 })
+const chamberHistoryEvent=timeline.find(event=>/գրերի (ստեղծ|գյուտ)/.test(event.title))??timeline[0]
+const chamberHistoryClue=chamberHistoryEvent?eventKey(chamberHistoryEvent):undefined
 const expanded = ref<string[]>([])
 
 function eventId(key: string) {
@@ -128,6 +130,7 @@ onBeforeUnmount(() => {
             <span class="gold text-sm mt-2">{{ expanded.includes(eventKey(event)) ? 'Փակել մանրամասները ↑' : 'Կարդալ ավելին ↓' }}</span>
           </button>
           <div v-if="expanded.includes(eventKey(event))" class="history-detail-content">
+            <LazyLibraryChamberClue v-if="eventKey(event)===chamberHistoryClue" place="history"/>
             <template v-if="eventDetails.get(eventKey(event))?.details">
               <p class="history-detail-intro">{{ eventDetails.get(eventKey(event))?.details?.intro }}</p>
               <section v-for="section in eventDetails.get(eventKey(event))?.details?.sections" :key="section.heading" class="history-detail-section">

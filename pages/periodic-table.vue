@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
       <p class="encyclopedia-eyebrow">COGNITIO · ՔԻՄԻԱ</p>
       <h1><Atom :size="32" aria-hidden="true" /> Մենդելեևի աղյուսակ</h1>
       <p class="muted">118 տարր, մի ամբողջ աշխարհ։ Պահիր ցուցիչը տարրի վրա կամ սեղմիր՝ դրա հատկությունները բացահայտելու համար։</p>
-      <a v-if="labTab === 'table'" href="#element-quiz-title" class="btn-secondary periodic-game-link"><Mic :size="17" /> Փորձիր ձայնային խաղը</a>
+      <a v-if="labTab === 'table'" href="#element-quiz-title" class="btn-secondary periodic-game-link"><Mic :size="17" /> Փորձիր տարրերի խաղը</a>
     </header>
 
     <nav class="chemistry-lab-tabs" role="tablist" aria-label="Քիմիական լաբորատորիա" @keydown="labTabKeyboard">
@@ -176,7 +176,7 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <ClientOnly v-if="labTab === 'table'"><CapitalVoiceQuiz topic="chemistry" @show-in-table="showInTable" /></ClientOnly>
+    <ClientOnly v-if="labTab === 'table'"><CapitalVoiceQuiz topic="chemistry" silent-questions @show-in-table="showInTable" /></ClientOnly>
 
     <footer class="periodic-notes muted">
       <p>Տվյալների աղբյուր՝ <a :href="periodicSource" target="_blank" rel="noopener noreferrer" class="gold">PubChem ↗</a> · տվյալների պատճեն՝ 28.10.2026։ Դասակարգումը հետևում է այս աղբյուրին։</p>

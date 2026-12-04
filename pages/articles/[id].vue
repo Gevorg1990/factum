@@ -62,6 +62,7 @@ useSavedScroll(() => route.hash === '#saved-article' ? 'saved-article' : undefin
         <ArticleVideo v-if="question.video" :src="question.video" :title="question.title" :poster="question.image" />
       </section>
 
+      <LazyLibraryChamberClue v-if="isAtomArticle" place="article"/>
       <template v-if="isAtomArticle">
         <p class="atom-image-caption">
           Պատկերը գեղարվեստական պատկերացում է․ էլեկտրոնները իրականում չեն շարժվում

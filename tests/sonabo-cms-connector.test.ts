@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { once } from 'node:events'
+import { request } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import test from 'node:test'
+import ffmpeg from 'ffmpeg-static'
+import { createSonaboConnector } from '../scripts/connect-sonabo-cms'
+import { sonaboCmsOrigin } from '../utils/cmsSpeech'
+
+test('the Mac connector authenticates the site and code before generating MP3', async () => {
+  assert.ok(ffmpeg)
+  const mp3 = execFileSync(ffmpeg, ['-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=duration=0.2', '-f', 'mp3', 'pipe:1'])
+  let calls = 0
+  const connector = createSonaboConnector(sonaboCmsOrigin, 'test-local-code', async (url, options) => {
+    calls++
+    assert.equal(url, 'http://127.0.0.1:8766/v1/audio/speech')
+    assert.deepEqual(JSON.parse(String(options?.body)), {
+      input: 'Բարի լույս։', voice: 'female', stream: true, response_format: 'mp3',
+    })
+    assert.equal(new Headers(options?.headers).has('Authorization'), false)
+    return new Response(Uint8Array.from(mp3), { headers: { 'Content-Type': 'audio/mpeg' } })
+  })
+  connector.listen(0, '127.0.0.1')
+  await once(connector, 'listening')
+  const { port } = connector.address() as AddressInfo
+
+  function send(method: string, headers: Record<string, string> = {}, body = '') {
+    return new Promise<{ status: number; origin?: string; body: Buffer }>((resolve, reject) => {
+      const outgoing = request({
+        hostname: '127.0.0.1', port, path: '/speech', method,
+        headers: { Host: '127.0.0.1:8767', Origin: sonaboCmsOrigin, 'Content-Type': 'application/json', ...headers },
+      }, response => {
+        const chunks: Buffer[] = []
+        response.on('data', chunk => chunks.push(chunk))
+        response.on('end', () => resolve({ status: response.statusCode!, origin: response.headers['access-control-allow-origin'], body: Buffer.concat(chunks) }))
+      })
+      outgoing.on('error', reject)
+      outgoing.end(body)
+    })
+  }
+
+  try {
+    const preflight = await send('OPTIONS', { 'Access-Control-Request-Method': 'POST' })
+    assert.equal(preflight.status, 204)
+    assert.equal(preflight.origin, sonaboCmsOrigin)
+    const untrusted = await send('POST', { Origin: 'https://other.example', Authorization: 'Bearer test-local-code' })
+    assert.equal(untrusted.status, 403)
+    assert.equal(untrusted.origin, undefined)
+    assert.equal((await send('POST', { Host: 'somewhere.example:8767' })).status, 403)
+    assert.equal((await send('POST', { Authorization: 'Bearer wrong-local-code' })).status, 401)
+    assert.equal((await send('POST', { Authorization: 'Bearer test-local-code' }, '{')).status, 400)
+    assert.equal(calls, 0)
+
+    const audio = await send('POST', { Authorization: 'Bearer test-local-code' }, JSON.stringify({ text: 'Բարի լույս։', voice: 'female' }))
+    assert.equal(audio.status, 200)
+    assert.equal(audio.origin, sonaboCmsOrigin)
+    assert.equal(audio.body[0], 0xff)
+    assert.equal(calls, 1)
+  } finally {
+    connector.close()
+    await once(connector, 'close')
+  }
+})

@@ -39,6 +39,7 @@ const subjectIntroductions: Record<string, string> = {
 
 const filter = ref('all')
 const opened = ref<string[]>([])
+const openedInUnread = reactive(new Set<string>())
 const searchQuery = ref('')
 const pageSize = 20
 const limit = ref(pageSize)
@@ -56,7 +57,9 @@ const visible = computed(() =>
     const term = searchQuery.value.trim().toLocaleLowerCase('hy')
     if (term && ![question.title, question.answer, question.detail, question.example || '', question.takeaway || '', ...(question.sections || []).flatMap(section => [section.title, section.text])].some(text => text.toLocaleLowerCase('hy').includes(term))) return false
     if (filter.value === 'read') return read.value.includes(question.id)
-    if (filter.value === 'unread') return !read.value.includes(question.id)
+    if (filter.value === 'unread') {
+      return !read.value.includes(question.id) || openedInUnread.has(question.id)
+    }
     if (filter.value === 'saved') return saved.value.includes(question.id)
     return true
   })
@@ -64,6 +67,7 @@ const visible = computed(() =>
 
 const displayed = computed(() => visible.value.slice(0, limit.value))
 watch([searchQuery, filter], () => { limit.value = pageSize }, { flush: 'sync' })
+watch(filter, () => openedInUnread.clear(), { flush: 'sync' })
 
 const filters = [
   { id: 'all', title: 'Բոլորը' },
@@ -73,9 +77,13 @@ const filters = [
 ]
 
 function toggleQuestion(id: string) {
-  opened.value = opened.value.includes(id)
-    ? opened.value.filter((item) => item !== id)
-    : [...opened.value, id]
+  if (opened.value.includes(id)) {
+    openedInUnread.delete(id)
+    opened.value = opened.value.filter(item => item !== id)
+    return
+  }
+  if (filter.value === 'unread') openedInUnread.add(id)
+  opened.value = [...opened.value, id]
   markRead(id)
 }
 </script>

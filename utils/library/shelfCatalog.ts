@@ -6,6 +6,8 @@ export const STACK_ROWS=3
 export const BOOKS_PER_ROW=36
 export const SLOTS_PER_TOPIC=STACK_LEVELS*STACK_ROWS*BOOKS_PER_ROW
 export type ShelfPlacements=Record<string,number>
+// Start at eye height and use the nearest rows before filling the top shelves.
+const defaultRowOrder=[3,2,4,1,5,0,6,7,8]
 /** Keep the row and level of books placed before new subjects shared their bay. */
 export function migrateLibraryShelfPlacement(topicId:string,index:number){
  const topic=libraryTopics.find(item=>item.id===topicId)
@@ -13,35 +15,49 @@ export function migrateLibraryShelfPlacement(topicId:string,index:number){
  const oldPerRow=['novels','detective'].includes(topicId)?18:36
  const oldCapacity=STACK_LEVELS*STACK_ROWS*oldPerRow
  if(index>=oldCapacity)return null
- const shared=libraryTopics.filter(item=>shelfAngle(item.shelf)===shelfAngle(topic.shelf)).length
- const newPerRow=Math.floor(BOOKS_PER_ROW/shared)
+ const newPerRow=shelfSection(topic.shelf).columns
  const level=Math.floor(index/(STACK_ROWS*oldPerRow)),row=Math.floor(index/oldPerRow)%STACK_ROWS,column=index%oldPerRow
  const newColumn=Math.round(column*(newPerRow-1)/(oldPerRow-1))
  const migrated=level*STACK_ROWS*newPerRow+row*newPerRow+newColumn
  return shelfSlot(topicId,migrated)?migrated:null
 }
-export function shelfSlot(topicId:string,index:number){
+export function shelfSection(shelf:number,showBiography=false){
+ const angle=shelfAngle(shelf),rot=-angle-Math.PI/2
+ const shared=libraryTopics.filter(item=>shelfAngle(item.shelf)===angle&&(showBiography||shelf===7||item.id!=='biography'))
+ const width=10.8/shared.length
+ const center=(shared.findIndex(topic=>topic.shelf===shelf)-(shared.length-1)/2)*width
+ return {angle,rot,width,center,columns:Math.floor(BOOKS_PER_ROW/shared.length)}
+}
+export function shelfSectionPoint(shelf:number,radius:number,lateralScale=1,showBiography=false){
+ const {angle,rot,center}=shelfSection(shelf,showBiography)
+ return {x:Math.cos(angle)*radius+Math.cos(rot)*center*lateralScale,z:Math.sin(angle)*radius-Math.sin(rot)*center*lateralScale}
+}
+export function shelfSlot(topicId:string,index:number,showBiography=false){
  const topic=libraryTopics.find(item=>item.id===topicId)
  if(!topic||!Number.isInteger(index)||index<0||index>=SLOTS_PER_TOPIC)return null
- const bay=Math.round((shelfAngle(topic.shelf)+Math.PI/2)/(Math.PI/4))
- const shared=libraryTopics.filter(item=>shelfAngle(item.shelf)===shelfAngle(topic.shelf)),section=shared.findIndex(item=>item.id===topicId)
- const perRow=Math.floor(BOOKS_PER_ROW/shared.length),capacity=STACK_LEVELS*STACK_ROWS*perRow
- if(index>=capacity)return null
- const sectionWidth=10.8/shared.length
- return {bay,level:Math.floor(index/(STACK_ROWS*perRow)),row:Math.floor(index/perRow)%STACK_ROWS,lateral:(section-(shared.length-1)/2)*sectionWidth+(index%perRow-(perRow-1)/2)*.28}
+ const {angle,center,columns:perRow}=shelfSection(topic.shelf,showBiography)
+ const bay=Math.round((angle+Math.PI/2)/(Math.PI/4))
+ if(index>=STACK_LEVELS*STACK_ROWS*perRow)return null
+ return {bay,level:Math.floor(index/(STACK_ROWS*perRow)),row:Math.floor(index/perRow)%STACK_ROWS,lateral:center+(index%perRow-(perRow-1)/2)*.28}
 }
 /** One physical copy per catalogue record. Empty slots await real additions. */
 export function libraryShelfEntries(books:readonly typeof libraryBooks[number][]=libraryBooks,placements:ShelfPlacements={}){
+ const showBiography=books.some(book=>book.topic==='biography')
  return libraryTopics.flatMap(topic=>{
   const topicBooks=books.filter(book=>book.topic===topic.id)
   const used=new Set<number>()
   const reserved=new Map<string,number>()
-  for(const book of topicBooks){const index=placements[book.id];if(shelfSlot(topic.id,index)&&!used.has(index)){used.add(index);reserved.set(book.id,index)}}
-  return topicBooks.map(book=>{
+  for(const book of topicBooks){const index=placements[book.id];if(shelfSlot(topic.id,index,showBiography)&&!used.has(index)){used.add(index);reserved.set(book.id,index)}}
+  const {columns}=shelfSection(topic.shelf,showBiography)
+  const center=Math.floor((columns-1)/2)
+  const columnsFromCenter=Array.from({length:columns},(_,index)=>center+(index%2?Math.ceil(index/2):-index/2))
+  const available=defaultRowOrder.flatMap(row=>columnsFromCenter.map(column=>row*columns+column)).filter(index=>!used.has(index))
+  let next=0
+  return topicBooks.flatMap(book=>{
    let index=reserved.get(book.id)
-   if(index===undefined){index=0;while(used.has(index))index++}
-   used.add(index)
-   return {...shelfSlot(topic.id,index)!,book,slot:index}
+   if(index===undefined)index=available[next++]
+   if(index===undefined)return []
+   return [{...shelfSlot(topic.id,index,showBiography)!,book,slot:index}]
   })
  })
 }

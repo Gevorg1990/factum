@@ -11,6 +11,20 @@ import { teryanWorks } from './teryanWorks'
 import { vazgenSargsyan } from './biographies/Vazgen_Sargsyan_Biography'
 import { babajanyanBiography, babajanyanAdditionalWorks } from './biographies/Arno_Babajanyan_Biography'
 
+import { expandedWorks as khachaturianWorks } from './biographies/Aram_Khachaturyan_Biography'
+import { expandedWorks as saryanWorks } from './biographies/Martiros_Saryan_Biography'
+import { expandedWorks as tamanyanWorks } from './biographies/Alexander_Tamanyan_Biography'
+import { expandedWorks as petrosianWorks } from './biographies/Tigran_Petrosyan_Biography'
+import { expandedWorks as babajanyanConcertWorks } from './biographies/Arno_Babajanyan_Biography'
+
+const recentProfileWorks = {
+  khachaturian: khachaturianWorks,
+  saryan: saryanWorks,
+  tamanyan: tamanyanWorks,
+  petrosian: petrosianWorks,
+  babajanyan: babajanyanConcertWorks,
+} satisfies Record<string, NonNullable<Person['workInformation']>>
+
 // Permanent IDs preserve biography and saved-item links. Dates for ancient
 // authors are approximate where the historical record is uncertain.
 // Fields: id | name | years | field | role | biography | work | explanation | significance | reference title.
@@ -229,6 +243,13 @@ export const additionalArmenianPeople: Person[] = [
     ...person,
     works: [...person.works, ...Object.keys(alikhanovAdditionalWorks)],
     workInformation: { ...person.workInformation, ...alikhanovAdditionalWorks },
-  } : person),
+  } : person).map(person => {
+    const addedWorks = recentProfileWorks[person.id as keyof typeof recentProfileWorks]
+    return addedWorks ? {
+      ...person,
+      works: [...person.works, ...Object.keys(addedWorks)],
+      workInformation: { ...person.workInformation, ...addedWorks },
+    } : person
+  }),
   vazgenSargsyan,
 ]

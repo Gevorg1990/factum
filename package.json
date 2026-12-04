@@ -7,6 +7,7 @@
   },
   "scripts": {
     "voice:prepare": "node scripts/prepare-biography-audio.mjs",
+    "sonabo:connect": "node --import tsx scripts/connect-sonabo-cms.ts",
     "test:atoms": "node --test tests/atom-model.test.mjs tests/atom-explorer.test.mjs tests/atom-scene.test.mjs tests/atom-orbitals.test.mjs tests/atom-sampler.test.mjs tests/periodic-table-lab.test.mjs tests/atom-lessons.test.mjs tests/atom-select.test.mjs tests/element-appearance.test.mjs",
     "test:speech": "node --test tests/biography-database.test.mjs tests/biography-speech.test.mjs tests/game-speech.test.mjs tests/game-speech-player.test.mjs tests/voice-answers.test.mjs tests/game-feedback-audio.test.mjs tests/biography-player.test.mjs",
     "dev": "nuxt dev",
@@ -38,6 +39,7 @@
     "test:geography:integration": "node --env-file-if-exists=.env --import tsx scripts/test-geography-cms.ts"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.32",
     "@nuxtjs/tailwindcss": "^6.14.0",
     "@pinia/nuxt": "^0.11.0",
     "@prisma/client": "^6.19.3",

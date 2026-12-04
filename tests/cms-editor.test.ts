@@ -86,4 +86,14 @@ test('Armenian library books save without publication metadata and still validat
  const result=parseContent(prepareContent(form));assert.equal(result.data.id,form.key);assert.equal(result.data.title,form.title);for(const key of ['source','textLicense','coverCredit','coverSource','coverLicense','edition','rightsConfirmed'])assert.equal(Object.hasOwn(form.data,key),false);assert.equal(result.data.text,form.data.text.trim())
  for(const topic of ['psychology','science-fiction','fantasy','philosophy'])assert.equal(parseContent(prepareContent({...form,data:{...form.data,topic}})).data.topic,topic)
  for(const patch of [{topic:'missing'},{text:'English only '.repeat(20)},{cover:'javascript:alert(1)'}])assert.throws(()=>parseContent(prepareContent({...form,data:{...form.data,...patch}})))
+ const recording='https://media.public.blob.vercel-storage.com/factum/book-audio/01234567-89ab-cdef-0123-456789abcdef.mp3'
+ assert.deepEqual(parseContent(prepareContent({...form,data:{...form.data,audioRecordings:{female:recording}}})).data.audioRecordings,{female:recording})
+ for(const audioRecordings of [{male:recording+'?x=1'},{female:recording.replace('/book-audio/','/previews/')},{male:recording.replace('https:','http:')},{child:recording}]){
+  assert.throws(()=>parseContent(prepareContent({...form,data:{...form.data,audioRecordings}})))
+ }
+ const chapter={id:'c02ddc3e-c606-4fb1-90f1-c82d50bc27ba',title:'Գլուխ առաջին',recordings:{male:recording}}
+ const withChapters=(audioChapters:unknown)=>parseContent(prepareContent({...form,data:{...form.data,audioChapters}}))
+ assert.deepEqual(withChapters([chapter]).data.audioChapters,[chapter])
+ assert.throws(()=>withChapters([chapter,chapter]))
+ assert.throws(()=>withChapters([{...chapter,recordings:{male:recording+'?x=1'}}]))
 })

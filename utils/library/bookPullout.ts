@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 
 /** Animate only the picked copy; instanced shelf neighbours retain their matrices. */
-export function createBookPullout(mesh:THREE.Mesh,instanceId?:number){
+export function createBookPullout(mesh:THREE.Mesh,instanceId?:number,shelfClearance=0){
  const instanced=mesh instanceof THREE.InstancedMesh
  if(instanced&&(instanceId===undefined||instanceId<0||instanceId>=mesh.count))throw new Error('Missing book instance')
  const restMatrix=new THREE.Matrix4()
@@ -10,23 +10,33 @@ export function createBookPullout(mesh:THREE.Mesh,instanceId?:number){
  const position=new THREE.Vector3(),rotation=new THREE.Quaternion(),scale=new THREE.Vector3()
  restMatrix.decompose(position,rotation,scale)
  const outward=new THREE.Vector3(0,0,1).applyQuaternion(rotation)
+ const sideways=new THREE.Vector3(1,0,0).applyQuaternion(rotation)
  const nextPosition=new THREE.Vector3(),nextRotation=new THREE.Quaternion(),matrix=new THREE.Matrix4()
  const turn=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-Math.PI/2)
  let progress=0,open=true
  const ease=(t:number)=>t*t*(3-2*t)
+ function writeInstance(pose:THREE.Matrix4){
+  if(!instanced)return
+  mesh.setMatrixAt(instanceId!,pose)
+  mesh.instanceMatrix.needsUpdate=true
+  mesh.boundingSphere=null
+ }
  function apply(){
   nextPosition.copy(position).addScaledVector(outward,.95*ease(Math.min(1,progress/.7)))
+  nextPosition.addScaledVector(sideways,shelfClearance*ease(Math.max(0,(progress-.45)/.55)))
   nextRotation.copy(rotation)
   if(instanced)nextRotation.multiply(new THREE.Quaternion().slerp(turn,ease(Math.max(0,(progress-.45)/.55))))
   matrix.compose(nextPosition,nextRotation,scale)
-  if(instanced){mesh.setMatrixAt(instanceId!,matrix);mesh.instanceMatrix.needsUpdate=true}
+  if(instanced)writeInstance(matrix)
   else{mesh.position.copy(nextPosition);mesh.quaternion.copy(nextRotation)}
  }
- function restore(){if(instanced){mesh.setMatrixAt(instanceId!,restMatrix);mesh.instanceMatrix.needsUpdate=true}else{mesh.position.copy(position);mesh.quaternion.copy(rotation);mesh.scale.copy(scale)}}
+ function restore(){if(instanced)writeInstance(restMatrix);else{mesh.position.copy(position);mesh.quaternion.copy(rotation);mesh.scale.copy(scale)}}
  return {
   key:mesh.uuid+':'+(instanceId??'single'),mesh,instanceId,
+  restMatrix,
+  get fullyOpen(){return open&&progress===1},
   setOpen(value:boolean){open=value},
-  update(dt:number){const step=Math.min(Math.max(dt,0),.1)/.7;progress=THREE.MathUtils.clamp(progress+(open?step:-step),0,1);apply();if(!open&&progress===0){restore();return false}return true},
+  update(dt:number){const step=Math.min(Math.max(dt,0),.1)/.7;const next=THREE.MathUtils.clamp(progress+(open?step:-step),0,1);if(!open&&next===0){restore();return false}if(next!==progress){progress=next;apply()}return true},
   restore,
  }
 }

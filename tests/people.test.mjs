@@ -127,8 +127,8 @@ test('unpublished Babajanyan source retains the uploaded biography and original 
   assert.ok(memory.includes('քաղաքային պանթեոնում'))
   assert.ok(!memory.includes('Կոմիտասի'))
   assert.equal(person.works[0], 'Հերոսական բալլադ')
-  assert.equal(person.works.length, 7)
-  assert.ok(person.works.includes('Դաշնամուրային տրիո'))
+  assert.equal(person.works[1], 'Դաշնամուրային տրիո')
+  assert.deepEqual(person.works.slice(7), ['Վեց պատկեր', 'Պոլիֆոնիկ սոնատ'])
 })
 
 test('Tumanyan includes the uploaded biography and keeps existing work destinations', () => {

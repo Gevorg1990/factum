@@ -17,7 +17,7 @@ export default defineNuxtPlugin(() => {
     addMeta('property', 'og:description', description)
     addMeta('name', 'twitter:title', metaValue('og:title') || title)
     addMeta('name', 'twitter:description', metaValue('og:description') || description)
-    if (String(metaValue('og:image')).endsWith('/images/social/factum-og.png')) {
+    if (String(metaValue('og:image')).endsWith('/images/social/cognitio-og.png')) {
       addMeta('property', 'og:image:width', '1200')
       addMeta('property', 'og:image:height', '630')
       addMeta('property', 'og:image:type', 'image/png')
