@@ -60,7 +60,7 @@
     "prisma": "^6.19.3",
     "tsx": "^4.23.15",
     "typescript": "^5.8.0",
-    "vue-tsc": "^2.2.0"
+    "vue-tsc": "^3.3.14"
   },
   "overrides": {
     "zod": "$zod",
