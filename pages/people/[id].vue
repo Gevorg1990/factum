@@ -68,18 +68,20 @@ useSavedScroll(() => route.hash === '#saved-person' ? 'saved-person' : undefined
       <div class="grid gap-6">
         <section v-for="group in workGroups" :key="group.title">
           <h3 v-if="group.title" class="text-lg font-bold gold mb-3">{{ group.title }}</h3>
-          <div class="grid gap-3">
-        <div v-for="{ work, index } in group.items" :key="work" class="rounded-xl border border-amber-300/20 overflow-hidden">
-          <button type="button" class="w-full text-left p-4 flex justify-between items-center gap-3 hover:bg-white/5 transition-colors" :aria-expanded="selectedWork === work" @click="selectedWork = selectedWork === work ? null : work">
-            <span class="font-semibold"><span class="gold mr-2">{{ index + 1 }}.</span>{{ work }}</span>
-            <span class="gold text-xl" aria-hidden="true">{{ selectedWork === work ? '−' : '+' }}</span>
-          </button>
-          <p v-if="details[work]?.date" class="gold text-sm px-4 pb-3">Տարեթիվ՝ {{ details[work].date }}</p>
-          <NuxtLink :to="`/works/${person.id}/${index}`" class="gold inline-flex px-4 pb-3 hover:underline">Դիտել գործի էջը →</NuxtLink>
-          <div v-if="selectedWork === work" class="p-4 pt-0 border-t border-amber-300/20 leading-8">
-            <p class="mt-3">{{ details[work]?.description || 'Այս գործը կարևոր տեղ ունի տվյալ գործչի ստեղծագործական և գիտական ժառանգության մեջ։' }}</p>
-          </div>
-        </div>
+          <div class="grid gap-4">
+            <div v-for="{ work, index } in group.items" :key="work" class="rounded-xl border border-amber-300/20 overflow-hidden">
+              <button type="button" class="w-full text-left p-4 flex justify-between items-center gap-3 hover:bg-white/5 transition-colors" :aria-expanded="selectedWork === work" @click="selectedWork = selectedWork === work ? null : work">
+                <span class="font-semibold"><span class="gold mr-2">{{ index + 1 }}.</span>{{ work }}</span>
+                <span class="gold text-xl" aria-hidden="true">{{ selectedWork === work ? '−' : '+' }}</span>
+              </button>
+              <div class="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2">
+                <NuxtLink :to="`/works/${person.id}/${index}`" class="gold leading-6 hover:underline underline-offset-2">Դիտել գործի էջը →</NuxtLink>
+                <p v-if="details[work]?.date" class="gold text-sm">Տարեթիվ՝ {{ details[work].date }}</p>
+              </div>
+              <div v-if="selectedWork === work" class="p-4 border-t border-amber-300/20 leading-8">
+                <p>{{ details[work]?.description || 'Այս գործը կարևոր տեղ ունի տվյալ գործչի ստեղծագործական և գիտական ժառանգության մեջ։' }}</p>
+              </div>
+            </div>
           </div>
         </section>
       </div>
