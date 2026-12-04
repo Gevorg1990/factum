@@ -12,8 +12,8 @@ const panel=ref<ChamberAction>()
 const area=ref<HTMLElement>(),panelHeading=ref<HTMLElement>()
 const expandedMap=ref(false),archive=ref(Boolean(props.archiveOnEntry))
 const introLines=[
- 'Դու հաղթահարեցիր բոլոր փորձությունները և հասար այստեղ։',
- 'Այս սենյակում ոչինչ չկա, բացի այն գաղտնիքից, որը դու բերել ես քեզ հետ։',
+ 'Դուք հաղթահարեցիք բոլոր առաջադրանքները և հասաք գաղտնի սենյակ։',
+ 'Այս սենյակում ոչ մի գաղտնիք չկա, բացի այն գաղտնիքից, որը Դուք բերել եք Ձեզ հետ։',
  'Որքանո՞վ ես ճանաչում ինքդ քեզ։',
  'Ամենամեծ բացահայտումը դեռ առջևում է...',
  'C O G N I T I O',
