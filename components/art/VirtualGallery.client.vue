@@ -23,6 +23,9 @@ const fullscreenFallback = ref(false)
 const joystick = ref({x:0,y:0})
 const aimPoint=new THREE.Vector2()
 const aimArtwork=ref<string>()
+const aimProgress=ref(0)
+const aimDuration=1400
+let aimStarted=0
 let lastAimCheck=-Infinity
 const focusedArtwork=ref<string>()
 const hoveredArtworkId=ref<string>()
@@ -677,6 +680,7 @@ function galleryHitsAt(clientX:number,clientY:number){
 }
 function resetAim(){
   aimArtwork.value=undefined
+  aimProgress.value=0
   lastAimCheck=-Infinity
 }
 function updateAim(time:number){
@@ -689,7 +693,12 @@ function updateAim(time:number){
   raycaster.setFromCamera(aimPoint,camera)
   const artwork=raycaster.intersectObjects(selectable,false)[0]
   const id=artwork&&raycaster.intersectObjects(scene.children,true)[0]?.object.userData.artworkId
-  aimArtwork.value=typeof id==='string'?id:undefined
+  const target=typeof id==='string'?id:undefined
+  if(target!==aimArtwork.value){
+    aimArtwork.value=target
+    aimStarted=time
+  }
+  aimProgress.value=target?Math.min(1,(time-aimStarted)/aimDuration):0
 }
 function clearPendingTap(){
   clearTimeout(artworkTapTimer)
@@ -924,7 +933,7 @@ onUnmounted(()=>{
     <div v-if="mobile && !failed" class="gallery-touch-controls">
       <div class="gallery-joystick" aria-label="Քայլելու կառավարում" @pointerdown="touchStart" @pointermove="touchMove" @pointerup="touchEnd" @pointercancel="touchEnd"><span :style="{transform:`translate(${joystick.x*28}px,${joystick.y*28}px)`}"/></div>
     </div>
-    <span v-if="mobile&&!loading&&!failed&&!focusedArtwork&&!detailOpen" class="gallery-reticle" aria-hidden="true"/>
+    <span v-if="mobile&&!loading&&!failed&&!focusedArtwork&&!detailOpen" class="gallery-reticle" aria-hidden="true"><AimProgressRing v-if="aimArtwork" :progress="aimProgress"/></span>
   </div>
  </Teleport>
 </template>
