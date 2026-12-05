@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {CHAMBER_MIRROR_LAYER} from './navigation'
+
+export type ChamberReflectionSource=HTMLCanvasElement|HTMLVideoElement
 export const chamberObjects=['journal','hourglass','orb','chest','moon','star','sun'] as const
 export type ChamberObject=(typeof chamberObjects)[number]
 export type ChamberAnchor={id:ChamberObject;x:number;y:number}
@@ -70,7 +72,7 @@ export function createChamberScene(parent:T.Group,mobile:boolean){
 
  const reflectionFrames=new T.Group();reflectionFrames.visible=false;parent.add(reflectionFrames)
  const mirrorSurfaces:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>[]=[]
- let cameraImage:T.CanvasTexture|undefined
+ let cameraImage:T.CanvasTexture|T.VideoTexture|undefined
  function roomSurface(color:string,x:number,y:number,z:number,width:number,height:number,rx=0,ry=0){
   const panel=new T.Group();panel.position.set(x,y,z);panel.rotation.set(rx,ry,0);reflectionFrames.add(panel)
   const glass=new T.MeshBasicMaterial({color,side:T.FrontSide,toneMapped:false,fog:false})
@@ -91,19 +93,22 @@ export function createChamberScene(parent:T.Group,mobile:boolean){
  }
  roomSurface('#fcfbf8',0,ceilingHeight,centerZ,width+seam,depth+seam,Math.PI/2)
  roomSurface('#dcdedc',0,floorHeight,centerZ,width+seam,depth+seam,-Math.PI/2)
- function setReflection(canvas:HTMLCanvasElement|null){
-  if(canvas&&cameraImage?.image===canvas){cameraImage.needsUpdate=true;return}
+ function setReflection(source:ChamberReflectionSource|null){
+  if(source&&cameraImage?.image===source){cameraImage.needsUpdate=true;return}
   cameraImage?.dispose()
   cameraImage=undefined
-  if(canvas){
-   cameraImage=new T.CanvasTexture(canvas)
+  const video=source&&'videoWidth' in source?source:undefined
+  if(source){
+   cameraImage=video?new T.VideoTexture(video):new T.CanvasTexture(source)
    cameraImage.colorSpace=T.SRGBColorSpace
    cameraImage.repeat.x=-1
    cameraImage.offset.x=1
   }
   for(const surface of mirrorSurfaces){
    const {width,height}=surface.geometry.parameters
-   const videoAspect=canvas?.width&&canvas.height?canvas.width/canvas.height:width/height
+   const sourceWidth=video?.videoWidth??source?.width
+   const sourceHeight=video?.videoHeight??source?.height
+   const videoAspect=sourceWidth&&sourceHeight?sourceWidth/sourceHeight:width/height
    // Cover the surface with a centered crop while preserving the reflection's proportions.
    const fitX=Math.min(1,width/(height*videoAspect))
    const fitY=Math.min(1,videoAspect*height/width)

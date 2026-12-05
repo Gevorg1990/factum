@@ -35,15 +35,15 @@ for(const mobile of [false,true])test(`one mirrored camera texture covers all si
   const room=new THREE.Group()
   const chamber=createChamberScene(room,mobile)
   const center=new THREE.Vector3(0,3.8,-3.2)
-  const frame={width:1280,height:720} as HTMLCanvasElement
+  const frame=mobile?{videoWidth:720,videoHeight:1280} as HTMLVideoElement:{width:1280,height:720} as HTMLCanvasElement
   chamber.setReflection(frame)
   const surfaces:import('three').MeshBasicMaterial[]=[]
   const frames:import('three').Object3D[]=[]
   room.traverse(object=>{
    const mesh=object as import('three').Mesh
    const material=mesh.material as import('three').MeshBasicMaterial|undefined
-   const texture=material?.map as import('three').CanvasTexture|undefined
-   if(!material||!texture?.isCanvasTexture)return
+   const texture=material?.map
+   if(!material||!(texture instanceof (mobile?THREE.VideoTexture:THREE.CanvasTexture)))return
    surfaces.push(material)
    const uv=mesh.geometry.attributes.uv!
    const width=uv.getX(1)-uv.getX(0),height=uv.getY(0)-uv.getY(2)

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import {ArrowLeft,Award,BookOpen,Compass,Flame,Hourglass,Lock,Map,Orbit,Sparkles,Trophy,X} from 'lucide-vue-next'
-import type {ChamberAnchor,ChamberInscription,ChamberObject,ChamberAction} from '~/utils/library/chamberScene'
+import type {ChamberAnchor,ChamberInscription,ChamberObject,ChamberAction,ChamberReflectionSource} from '~/utils/library/chamberScene'
 import {chamberDay,chestRiddles,journal,orbRiddles} from '~/data/library/chamber'
 import {useChamberProgress} from '~/utils/library/chamberProgress'
 
-const props=defineProps<{anchors:readonly ChamberAnchor[];inscription?:ChamberInscription;fallback?:boolean;cameraStream?:MediaStream;introReady?:boolean;archiveOnEntry?:boolean}>()
-const emit=defineEmits<{leave:[];reveal:[opened:boolean];locks:[count:number];surge:[active:boolean];explore:[];legacy:[];reflection:[canvas:HTMLCanvasElement|null];cameraStop:[];archive:[active:boolean];roomReady:[]}>()
+const props=defineProps<{anchors:readonly ChamberAnchor[];inscription?:ChamberInscription;fallback?:boolean;mobile?:boolean;cameraStream?:MediaStream;introReady?:boolean;archiveOnEntry?:boolean}>()
+const emit=defineEmits<{leave:[];reveal:[opened:boolean];locks:[count:number];surge:[active:boolean];explore:[];legacy:[];reflection:[source:ChamberReflectionSource|null];cameraStop:[];archive:[active:boolean];roomReady:[]}>()
 const {has,grant}=useChamberProgress()
 const {user}=useAuth()
 const modelBase=useRuntimeConfig().app.baseURL
@@ -17,7 +17,7 @@ const introLines=computed(()=>{
  const name=introName.value
  return [
   `${name ? `Հարգելի՛ ${name}, ` : ''}Դուք հաղթահարեցիք բոլոր առաջադրանքները և հասաք գաղտնի սենյակ։`,
-  'Ուզո՞ւմ եք տեսնել հրաշք։',
+  'Բոլոր ժամանակների ամենամեծ հրաշքը հիմա սենյակում է։ Ուշադիր փնտրիր։',
  ] as const
 })
 const introLineDuration=5000
@@ -70,6 +70,10 @@ async function startReflection(){
   video.srcObject=stream
   await video.play()
   if(run!==reflectionRun)return
+  if(props.mobile){
+   emit('reflection',video)
+   return
+  }
   const {prepareMirrorForeground}=await import('~/utils/library/mirrorForeground')
   if(run!==reflectionRun)return
   const foreground=await prepareMirrorForeground(video,`${modelBase}vendor/mirror/selfie-multiclass-v1.tflite`)

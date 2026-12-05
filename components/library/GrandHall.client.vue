@@ -7,7 +7,7 @@ import type {BookObject} from '~/utils/library/createRoom'
 import {createBookPullout} from '~/utils/library/bookPullout'
 import {createLibraryRoom,shelfBookMatrix} from '~/utils/library/createRoom'
 import {libraryShelfEntries,shelfSectionPoint,shelfSlot,migrateLibraryShelfPlacement,type ShelfPlacements,SLOTS_PER_TOPIC} from '~/utils/library/shelfCatalog'
-import type {ChamberAnchor,ChamberInscription,createChamberScene} from '~/utils/library/chamberScene'
+import type {ChamberAnchor,ChamberInscription,ChamberReflectionSource,createChamberScene} from '~/utils/library/chamberScene'
 import {constrainPosition,EYE_HEIGHT,secretDoorPlacement,isWalkablePoint,findWalkPath,smoothJourneyProgress,walkJourneyDuration,CHAMBER_MIRROR_LAYER} from '~/utils/library/navigation'
 import {entrancePuzzles,hiddenBookKey,hiddenHallKey,useChamberProgress} from '~/utils/library/chamberProgress'
 const {library,toggleBook}=useProgress()
@@ -117,8 +117,8 @@ let openedPassage:boolean=false,openedLocks=0,orbSurge:boolean=false,inPassage=f
 const viewingArchive=ref(false)
 let projectAt=0
 let mirrorTurn:{yaw:number;pitch:number}|undefined
-function setChamberReflection(canvas:HTMLCanvasElement|null){
- world?.setReflection(canvas)
+function setChamberReflection(source:ChamberReflectionSource|null){
+ world?.setReflection(source)
 }
 function faceArchive(){
  if(!world||chamberPosition.value!=='inside'||inPassage)return
@@ -787,7 +787,7 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
     <button v-else type="button" @click="toggleSecretDoor"><DoorClosed :size="17" aria-hidden="true"/>{{secretDoorOpen?'Փակել դուռը':'Բացել դուռը'}}</button>
    </div>
    <span v-if="doorUnlocked&&atSecretDoor&&chamberPosition==='hall'" id="door-camera-details" class="sr-only">{{secretDoorOpen?'Մտնելու համար սեղմիր Enter կամ ընտրիր սպիտակ լույսը։ Տեսախցիկը կմիանա թույլտվության դեպքում։ Պատկերը կմնա Ձեր սարքում և չի պահպանվի։':'Դուռը բացելու համար սեղմիր Enter։'}}</span>
-   <LazyLibraryChamberWorld v-if="chamberPosition==='inside'" v-show="!passageTravelling&&(archiveOnEntry||whiteRoomPresented)" ref="worldUI" :anchors="anchors" :inscription="inscription" :fallback="!chamberReady" :camera-stream="entryCamera" :intro-ready="whiteRoomPresented" :archive-on-entry="archiveOnEntry" @leave="leaveSecretRoom" @reveal="setPassage" @locks="setLocks" @surge="setSurge" @explore="explorePassage" @legacy="emit('legacy')" @reflection="setChamberReflection" @camera-stop="stopEntryCamera" @room-ready="onWhiteRoomReady" @archive="setArchive"/>
+   <LazyLibraryChamberWorld v-if="chamberPosition==='inside'" v-show="!passageTravelling&&(archiveOnEntry||whiteRoomPresented)" ref="worldUI" :anchors="anchors" :inscription="inscription" :fallback="!chamberReady" :mobile="mobile" :camera-stream="entryCamera" :intro-ready="whiteRoomPresented" :archive-on-entry="archiveOnEntry" @leave="leaveSecretRoom" @reveal="setPassage" @locks="setLocks" @surge="setSurge" @explore="explorePassage" @legacy="emit('legacy')" @reflection="setChamberReflection" @camera-stop="stopEntryCamera" @room-ready="onWhiteRoomReady" @archive="setArchive"/>
    <div v-if="chamberPosition==='hall'" class="hall-top-actions">
     <template v-if="revealingShelfKey">
      <button v-if="keyFragmentVisible" type="button" class="shelf-key-button" aria-label="Վերցնել բանալու կեսը" title="Վերցնել բանալու կեսը" @click="collectKeyFragment"><KeyRound :size="17" aria-hidden="true"/></button>
@@ -811,7 +811,7 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
     <button type="button" class="book-return-action" @click="closeBook"><ArrowLeft :size="16" aria-hidden="true"/>Գիրքը դնել դարակում</button>
    </aside>
    <aside v-if="hovered&&!selectedBook" class="book-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><img :src="hovered.cover" :alt="hovered.title"/><div><small>{{libraryTopics.find(topic=>topic.id===hovered?.topic)?.short}}</small><strong>{{hovered.title}}</strong><span>{{hovered.author}}</span></div></aside>
-   <aside v-if="doorAimed&&!selectedBook" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><DoorClosed :size="19"/><strong>{{doorUnlocked?(secretDoorOpen?'Մտնել գաղտնի սենյակ':'Բացել դուռը'):'Ուզո՞ւմ եք տեսնել հրաշք։'}}</strong></aside>
+   <aside v-if="doorAimed&&!selectedBook" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><DoorClosed :size="19"/><strong>Ուզո՞ւմ եք տեսնել հրաշք։ Փորձեք բացել դուռը։</strong></aside>
    <aside v-if="keyFragmentAimed&&keyFragmentVisible" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><KeyRound :size="19"/><strong>Բանալու կես</strong></aside>
    <div v-if="chamberPosition==='hall'&&(locked||(mobile&&(!selectedBook||keyFragmentVisible)))" class="hall-crosshair" :class="{'hall-crosshair-touch':mobile,'is-aimed':mobile&&(hovered||doorAimed||keyFragmentAimed)}" aria-hidden="true"><AimProgressRing v-if="mobile&&gazeProgress>0" :progress="gazeProgress"/></div>
    <div v-if="chamberPosition==='hall'" class="hall-bottom"><div class="hall-instructions"><Move :size="15"/><span>{{mobile?'Նշակետը պահիր գրքի վրա 1 վրկ · Քաշելով՝ նայել · Լծակով՝ քայլել':locked?'Քլիք՝ ընտրել գիրքը · WASD՝ քայլել · Esc՝ ազատել մկնիկը':'Քլիք՝ ընտրել գիրքը · WASD՝ քայլել · Քաշելով՝ նայել'}}</span></div></div>

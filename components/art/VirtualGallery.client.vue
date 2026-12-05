@@ -25,7 +25,9 @@ const aimPoint=new THREE.Vector2()
 const aimArtwork=ref<string>()
 const aimProgress=ref(0)
 const aimDuration=1400
+const aimCompleteDelay=160
 let aimStarted=0
+let aimActivated=false
 let lastAimCheck=-Infinity
 const focusedArtwork=ref<string>()
 const hoveredArtworkId=ref<string>()
@@ -683,7 +685,7 @@ function resetAim(){
   aimProgress.value=0
   lastAimCheck=-Infinity
 }
-function updateAim(time:number){
+function updateAim(time:number,canActivate:boolean){
   if(!mobile.value||focusedArtwork.value||props.detailOpen){
     resetAim()
     return
@@ -697,8 +699,15 @@ function updateAim(time:number){
   if(target!==aimArtwork.value){
     aimArtwork.value=target
     aimStarted=time
+    aimActivated=false
   }
-  aimProgress.value=target?Math.min(1,(time-aimStarted)/aimDuration):0
+  if(!canActivate)aimStarted=time
+  const elapsed=time-aimStarted
+  aimProgress.value=target?Math.min(1,elapsed/aimDuration):0
+  if(target&&canActivate&&!aimActivated&&elapsed>=aimDuration+aimCompleteDelay){
+    aimActivated=true
+    focusArtwork(target,true,true)
+  }
 }
 function clearPendingTap(){
   clearTimeout(artworkTapTimer)
@@ -896,7 +905,7 @@ onMounted(()=>{
         if(arrivedArtwork.showInfo)emit('select',arrivedArtwork.id)
         void nextTick(positionArtworkControls)
       }else{positionArtworkControls();if(loupeEnabled.value)positionLoupe()}
-      updateAim(time)
+      updateAim(time,!moving&&!turning&&!drag&&touchId===undefined&&walkVelocity.lengthSq()<=.01)
     })
     loading.value=false;emit('ready')
   } catch(error) {console.error('Art gallery WebGL initialization failed',error);failed.value=true;loading.value=false;emit('error')}
