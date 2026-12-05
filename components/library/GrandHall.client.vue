@@ -7,7 +7,7 @@ import type {BookObject} from '~/utils/library/createRoom'
 import {createBookPullout} from '~/utils/library/bookPullout'
 import {createLibraryRoom,shelfBookMatrix} from '~/utils/library/createRoom'
 import {libraryShelfEntries,shelfSectionPoint,shelfSlot,migrateLibraryShelfPlacement,type ShelfPlacements,SLOTS_PER_TOPIC} from '~/utils/library/shelfCatalog'
-import type {ChamberAnchor,createChamberScene} from '~/utils/library/chamberScene'
+import type {ChamberAnchor,ChamberInscription,createChamberScene} from '~/utils/library/chamberScene'
 import {constrainPosition,EYE_HEIGHT,secretDoorPlacement,isWalkablePoint,findWalkPath,smoothJourneyProgress,walkJourneyDuration,CHAMBER_MIRROR_LAYER} from '~/utils/library/navigation'
 import {entrancePuzzles,hiddenBookKey,hiddenHallKey,useChamberProgress} from '~/utils/library/chamberProgress'
 const {library,toggleBook}=useProgress()
@@ -50,24 +50,22 @@ function stopEntryCamera(){
  entryCamera.value?.getTracks().forEach(track=>track.stop())
  entryCamera.value=undefined
 }
-async function requestCameraAndEnter(){
- if(cameraPermissionPending.value)return
- if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){proceedIntoChamber();return}
+async function requestWhiteRoomCamera(){
+ if(cameraPermissionPending.value||chamberPosition.value!=='inside'||archiveOnEntry.value||viewingArchive.value)return
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)return
  const request=++entryCameraRequest
  cameraPermissionPending.value=true
  let stream:MediaStream|undefined
  try{
   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:640},height:{ideal:640}},audio:false})
- }catch{/* Continue into the white room if the camera is unavailable or permission is denied. */}
- if(request!==entryCameraRequest||disposed||document.hidden||!atSecretDoor.value||props.paused||props.secretOpen||!props.doorUnlocked||chamberPosition.value!=='hall'){
+ }catch{/* The room stays as it is if the camera is unavailable or permission is denied. */}
+ if(request!==entryCameraRequest||disposed||document.hidden||props.paused||props.secretOpen||!props.doorUnlocked||chamberPosition.value!=='inside'||viewingArchive.value){
   stream?.getTracks().forEach(track=>track.stop())
   if(request===entryCameraRequest)stopEntryCamera()
   return
  }
  cameraPermissionPending.value=false
- stream?.getVideoTracks().forEach(track=>{track.enabled=false})
  entryCamera.value=stream
- proceedIntoChamber()
 }
 function proceedIntoChamber(){
  archiveOnEntry.value=false
@@ -90,7 +88,6 @@ async function onWhiteRoomReady(){
   try{await element.requestFullscreen({navigationUI:'hide'})}catch{}
  }
  await afterScreenResize()
- if(entryCamera.value)await loadChamber()
  if(chamberPosition.value==='inside'&&!disposed){
   nativeScreenVeil.value=false
   whiteRoomPresented.value=true
@@ -109,6 +106,7 @@ function restoreDeviceScreen(){
 }
 const worldUI=ref<{open:(object:'passage')=>void}>()
 const anchors=shallowRef<ChamberAnchor[]>([])
+const inscription=shallowRef<ChamberInscription>()
 const chamberReady=ref(false)
 let world:ReturnType<typeof createChamberScene>|undefined
 let worldLoading:Promise<void>|undefined
@@ -225,7 +223,7 @@ function openSecretLock(){
  atSecretDoor.value=true
  if(!props.doorUnlocked){emit('door');return}
  if(doorClosed.value){doorClosed.value=false;return}
- void requestCameraAndEnter()
+ proceedIntoChamber()
 }
 function toggleSecretDoor(){
  if(!props.doorUnlocked||chamberPosition.value!=='hall')return
@@ -734,6 +732,10 @@ onMounted(async()=>{
     if(archiveMode)world.animate(time,dt,Boolean(motionPreference?.matches),openedPassage,openedLocks,orbSurge)
     if(chamberPosition.value==='inside'&&time-projectAt>55){
      projectAt=time
+     if(insideWhiteRoom&&!entryCamera.value){
+      const nextInscription=world.projectInscription(camera)
+      if(nextInscription?.x!==inscription.value?.x||nextInscription?.y!==inscription.value?.y||nextInscription?.width!==inscription.value?.width)inscription.value=nextInscription
+     }
      const next=inPassage||!viewingArchive.value?[]:world.project(camera,openedPassage)
      if(next.length!==anchors.value.length||next.some((item,i)=>item.id!==anchors.value[i]?.id||item.x!==anchors.value[i]?.x||item.y!==anchors.value[i]?.y))anchors.value=next
     }
@@ -782,7 +784,7 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
     <button v-else type="button" @click="toggleSecretDoor"><DoorClosed :size="17" aria-hidden="true"/>{{secretDoorOpen?'Փակել դուռը':'Բացել դուռը'}}</button>
    </div>
    <span v-if="doorUnlocked&&atSecretDoor&&chamberPosition==='hall'" id="door-camera-details" class="sr-only">{{secretDoorOpen?'Մտնելու համար սեղմիր Enter կամ ընտրիր սպիտակ լույսը։ Տեսախցիկը կմիանա թույլտվության դեպքում։ Պատկերը կմնա Ձեր սարքում և չի պահպանվի։':'Դուռը բացելու համար սեղմիր Enter։'}}</span>
-   <LazyLibraryChamberWorld v-if="chamberPosition==='inside'" v-show="!passageTravelling&&(archiveOnEntry||whiteRoomPresented)" ref="worldUI" :anchors="anchors" :fallback="!chamberReady" :mobile="mobile" :camera-stream="entryCamera" :intro-ready="whiteRoomPresented" :archive-on-entry="archiveOnEntry" @leave="leaveSecretRoom" @reveal="setPassage" @locks="setLocks" @surge="setSurge" @explore="explorePassage" @legacy="emit('legacy')" @reflection="setChamberReflection" @camera-stop="stopEntryCamera" @room-ready="onWhiteRoomReady" @archive="setArchive"/>
+   <LazyLibraryChamberWorld v-if="chamberPosition==='inside'" v-show="!passageTravelling&&(archiveOnEntry||whiteRoomPresented)" ref="worldUI" :anchors="anchors" :inscription="inscription" :fallback="!chamberReady" :mobile="mobile" :camera-stream="entryCamera" :intro-ready="whiteRoomPresented" :archive-on-entry="archiveOnEntry" @leave="leaveSecretRoom" @reveal="setPassage" @locks="setLocks" @surge="setSurge" @explore="explorePassage" @legacy="emit('legacy')" @reflection="setChamberReflection" @camera-start="requestWhiteRoomCamera" @camera-stop="stopEntryCamera" @room-ready="onWhiteRoomReady" @archive="setArchive"/>
    <div v-if="chamberPosition==='hall'" class="hall-top-actions"><button aria-label="Սկզբնական տեսք" title="Սկզբնական տեսք" @click="reset"><RotateCcw :size="17"/></button><button aria-label="Ամբողջ էկրանով" title="Ամբողջ էկրանով" @click="fullscreen"><Expand :size="17"/></button></div>
    <aside v-if="selectedBook" class="selected-book-panel" :style="{'--book-accent':selectedBook.color}" aria-label="Դարակից ընտրված գիրքը">
     <header class="book-panel-heading">
@@ -798,7 +800,7 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
     <button type="button" class="book-return-action" @click="closeBook"><ArrowLeft :size="16" aria-hidden="true"/>Գիրքը դնել դարակում</button>
    </aside>
    <aside v-if="hovered&&!selectedBook" class="book-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><img :src="hovered.cover" :alt="hovered.title"/><div><small>{{libraryTopics.find(topic=>topic.id===hovered?.topic)?.short}}</small><strong>{{hovered.title}}</strong><span>{{hovered.author}}</span></div></aside>
-   <aside v-if="doorAimed&&!selectedBook" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><DoorClosed :size="19"/><strong>{{doorUnlocked?(secretDoorOpen?'Մտնել գաղտնի սենյակ':'Բացել դուռը'):'Այս դուռը բացելու համար չորս բանալի է անհրաժեշտ։ Իսկ այն, ինչ ներսում է, բացահայտելու համար՝ մի ամբողջ կյանք։'}}</strong></aside>
+   <aside v-if="doorAimed&&!selectedBook" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><DoorClosed :size="19"/><strong>{{doorUnlocked?(secretDoorOpen?'Մտնել գաղտնի սենյակ':'Բացել դուռը'):'Դռան հետևում թաքնված է բոլոր ժամանակների ամենամեծ հրաշքը։ Այն տեսնելու համար գտիր չորս բանալիները։'}}</strong></aside>
    <aside v-if="keyFragmentAimed&&keyFragmentVisible" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><KeyRound :size="19"/><strong>Բանալու կես</strong></aside>
    <div v-if="chamberPosition==='hall'&&(locked||(mobile&&(!selectedBook||keyFragmentVisible)))" class="hall-crosshair" :class="{'hall-crosshair-touch':mobile,'is-aimed':mobile&&(hovered||doorAimed||keyFragmentAimed)}" aria-hidden="true"><AimProgressRing v-if="mobile&&gazeProgress>0" :progress="gazeProgress"/></div>
    <div v-if="chamberPosition==='hall'" class="hall-bottom"><div class="hall-instructions"><Move :size="15"/><span>{{mobile?'Նշակետը պահիր գրքի վրա 1 վրկ · Քաշելով՝ նայել · Լծակով՝ քայլել':locked?'Քլիք՝ ընտրել գիրքը · WASD՝ քայլել · Esc՝ ազատել մկնիկը':'Քլիք՝ ընտրել գիրքը · WASD՝ քայլել · Քաշելով՝ նայել'}}</span></div></div>

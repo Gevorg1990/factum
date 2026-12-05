@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import {ArrowLeft,Award,BookOpen,Compass,Flame,Hourglass,Lock,Map,Orbit,Sparkles,Trophy,X} from 'lucide-vue-next'
-import type {ChamberAnchor,ChamberObject,ChamberAction} from '~/utils/library/chamberScene'
+import type {ChamberAnchor,ChamberInscription,ChamberObject,ChamberAction} from '~/utils/library/chamberScene'
 import {chamberDay,chestRiddles,journal,orbRiddles} from '~/data/library/chamber'
 import {useChamberProgress} from '~/utils/library/chamberProgress'
 
-const props=defineProps<{anchors:readonly ChamberAnchor[];fallback?:boolean;mobile?:boolean;cameraStream?:MediaStream;introReady?:boolean;archiveOnEntry?:boolean}>()
-const emit=defineEmits<{leave:[];reveal:[opened:boolean];locks:[count:number];surge:[active:boolean];explore:[];legacy:[];reflection:[canvas:HTMLCanvasElement|null];cameraStop:[];archive:[active:boolean];roomReady:[]}>()
+const props=defineProps<{anchors:readonly ChamberAnchor[];inscription?:ChamberInscription;fallback?:boolean;mobile?:boolean;cameraStream?:MediaStream;introReady?:boolean;archiveOnEntry?:boolean}>()
+const emit=defineEmits<{leave:[];reveal:[opened:boolean];locks:[count:number];surge:[active:boolean];explore:[];legacy:[];reflection:[canvas:HTMLCanvasElement|null];cameraStart:[];cameraStop:[];archive:[active:boolean];roomReady:[]}>()
 const {has,grant}=useChamberProgress()
 const {user}=useAuth()
 const modelBase=useRuntimeConfig().app.baseURL
@@ -17,25 +17,21 @@ const introLines=computed(()=>{
  const name=introName.value
  return [
   `${name ? `Հարգելի՛ ${name}, ` : ''}Դուք հաղթահարեցիք բոլոր առաջադրանքները և հասաք գաղտնի սենյակ։`,
-  'Այս սենյակում ոչ մի գաղտնիք չկա, բացի այն գաղտնիքից, որը Դուք բերել եք Ձեզ հետ։',
-  'Որքանո՞վ եք ճանաչում ինքներդ Ձեզ։',
-  'Ձեր ամենամեծ բացահայտումը դեռ առջևում է...',
-  'C O G N I T I O',
+  'Բոլոր ժամանակների ամենամեծ հրաշքը հիմա սենյակում է։ Ուշադիր փնտրիր։',
  ] as const
 })
-const introLastStep=introLines.value.length-1
-const reflectionIntroStep=2
 const introLineDuration=5000
+const cameraStartDelay=4000
 const introStep=ref(-1)
 let introTimer:ReturnType<typeof setTimeout>|undefined
 function showIntro(step:number){
  introStep.value=step
- if(step===introLastStep)return
  introTimer=setTimeout(()=>{
-  if(step===reflectionIntroStep&&props.cameraStream?.getVideoTracks().some(track=>track.readyState==='live')){
-   introStep.value=-1
-   void startReflection()
-  }else showIntro(step+1)
+  if(step+1<introLines.value.length){showIntro(step+1);return}
+  introStep.value=-1
+  introTimer=setTimeout(()=>{
+   if(!archive.value&&!props.fallback&&!document.hidden)emit('cameraStart')
+  },cameraStartDelay)
  },introLineDuration)
 }
 function endIntro(){clearTimeout(introTimer);introStep.value=-1}
@@ -68,7 +64,6 @@ async function startReflection(){
  if(!stream)return
  if(!video||props.fallback||document.hidden){
   stopReflection()
-  showIntro(reflectionIntroStep+1)
   return
  }
  const run=++reflectionRun
@@ -91,7 +86,6 @@ async function startReflection(){
   if(run===reflectionRun){
    if(import.meta.dev)console.warn('Could not prepare the local reflection',error)
    stopReflection()
-   showIntro(reflectionIntroStep+1)
   }
  }
 }
@@ -100,7 +94,10 @@ watch(()=>props.introReady,ready=>{
  if(props.fallback&&props.cameraStream)stopReflection()
  introTimer=setTimeout(()=>showIntro(0),3000)
 },{flush:'post'})
-watch(()=>props.cameraStream,stream=>{if(!stream)clearReflection()},{flush:'sync'})
+watch(()=>props.cameraStream,stream=>{
+ if(stream)void startReflection()
+ else clearReflection()
+},{flush:'post'})
 function leave(){endIntro();stopReflection();emit('leave')}
 function escape(){
  if(panel.value)close()
@@ -251,7 +248,8 @@ defineExpose({open})
    <button type="button" class="leave" @click="leave"><ArrowLeft :size="17"/>Դուրս գալ սենյակից</button>
   </div>
   <div v-if="!archive" class="chamber-intro" role="status" aria-atomic="true">
-   <p v-if="introStep>=0" :key="introStep" :class="{ 'intro-signature':introStep===introLastStep }">{{introLines[introStep]}}</p>
+   <p v-if="introStep>=0" :key="introStep" :class="{'sr-only':!inscription&&!fallback}"
+    :style="inscription?{left:inscription.x+'%',top:inscription.y+'%',width:inscription.width+'%'}:undefined">{{introLines[introStep]}}</p>
   </div>
   <template v-if="!panel">
    <button v-for="anchor in anchors" :key="anchor.id" type="button" class="chamber-anchor" :class="{seal:anchor.id in symbols}" :style="{left:anchor.x+'%',top:anchor.y+'%'}" :aria-label="stations.find(item=>item.id===anchor.id)?.name||symbols[anchor.id as keyof typeof symbols]" @click="activate(anchor.id)">
@@ -337,11 +335,9 @@ defineExpose({open})
 .chamber-world button,.chamber-list,.chamber-desk{pointer-events:auto}.chamber-world button{min-height:44px;padding:7px 13px;cursor:pointer;line-height:1.28;border:1px solid #cda35b80;border-radius:8px;color:#f8e5b8;background:#231a1df5}.chamber-world button:hover,.chamber-world button:focus-visible{background:#483027;outline:1px solid #ecc576;outline-offset:2px}.chamber-world button:disabled{opacity:.6;cursor:default}
 .chamber-tools{position:absolute;right:clamp(9px,2vw,23px);top:clamp(12px,2vw,22px);display:flex;gap:6px;align-items:center}.chamber-tools button{display:flex;align-items:center;gap:6px;min-width:44px;justify-content:center;padding-inline:9px}.chamber-tools .leave{background:#16191ef0}
 .chamber-world .chamber-anchor{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:44px;height:44px;padding:0;background:transparent;border-color:transparent;color:#f8d08b}.chamber-anchor i{display:block;width:13px;height:13px;border-radius:50%;background:#ffda8d;box-shadow:0 0 0 4px #211612bb,0 0 15px 5px #ffd0767a}.chamber-anchor:hover .anchor-label,.chamber-anchor:focus-visible .anchor-label{opacity:1}.anchor-label{position:absolute;left:50%;top:35px;transform:translateX(-50%);white-space:nowrap;opacity:0;background:#170f13f5;border:1px solid #b28950;padding:5px 8px;border-radius:6px;pointer-events:none}.chamber-world .seal{color:#d2a25ba0;font-size:17px;min-height:38px}.chamber-world .seal:hover{color:#ffe4aa}
-.chamber-intro{position:absolute;inset:0;display:grid;place-items:center;padding:0 5%;text-align:center;color:#21272b;line-height:1.35;pointer-events:none;z-index:2}
-.chamber-intro p{max-width:min(100%,1000px);margin:0;font-size:clamp(17px,3.2vw,34px);overflow-wrap:anywhere;animation:intro-fade 5s ease-in-out both}
-.chamber-intro .intro-signature{animation:intro-reveal 2.4s ease-out both}
+.chamber-intro{position:absolute;inset:0;text-align:center;color:#41413d;line-height:1.42;pointer-events:none;z-index:2}
+.chamber-intro p:not(.sr-only){position:absolute;left:50%;top:50%;width:84%;max-width:min(88%,820px);margin:0;transform:translate(-50%,-50%);font-size:clamp(16px,2.45vw,32px);font-weight:650;overflow-wrap:anywhere;text-shadow:0 1px 0 #fff9;animation:intro-fade 5s ease-in-out both}
 @keyframes intro-fade{0%,100%{opacity:0}28%,72%{opacity:1}}
-@keyframes intro-reveal{from{opacity:0}to{opacity:1}}
 
 .chamber-list{position:absolute;right:12px;top:68px;max-width:min(90vw,290px);padding:8px;background:#181218f2;border:1px solid #c7985d80;border-radius:9px;display:flex;flex-direction:column;gap:5px;z-index:2}.chamber-list button{display:flex;align-items:center;gap:9px;text-align:left}
 .chamber-world .open-alcove{position:absolute;bottom:12px;left:12px;display:flex;align-items:center;gap:6px}

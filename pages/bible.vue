@@ -453,11 +453,32 @@ mark.bible-prayer-word-read { background: transparent; color: var(--bible-gold);
   .bible-hero-actions svg { width: clamp(11px, 3.1vw, 17px); height: auto; }
 }
 @media (max-width: 700px) {
-  .bible-hero-copy .bible-hero-actions { margin-inline-end: -21px; }
-}
-@media (max-width: 480px) {
-  .bible-hero-actions .bible-hero-timeline { font-size: 9px; }
-  .bible-hero-actions svg { width: 11px; }
+  .bible-hero-copy .bible-hero-actions {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    margin-inline: 0;
+    overflow: visible;
+  }
+  .bible-hero-actions .bible-hero-timeline {
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 4px;
+    font-size: 12px;
+  }
+  .bible-hero-actions svg { width: 17px; }
+  .bible-prayer-table th h3 {
+    display: grid;
+    align-items: center;
+    min-height: 4.2em;
+    line-height: 1.4;
+  }
+  .bible-prayer-table .bible-prayer-listen {
+    display: inline-flex;
+    justify-content: center;
+    width: min(100%, 8rem);
+    min-height: 44px;
+  }
 }
 .bible-hero-timeline { color: #ead8b7; }
 .bible-hero-actions a { position: relative; }

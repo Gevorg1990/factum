@@ -29,10 +29,13 @@ const aimCompleteDelay=160
 let aimArtwork:string|undefined
 let aimStarted=0
 const focusedArtwork=ref<string>()
+const hoveredArtworkId=ref<string>()
+const artworksById=computed(()=>new Map([...(props.coreArtworks??[]),...(props.cmsArtworks??[])].map(work=>[work.id,work] as const)))
+const hoveredArtwork=computed(()=>hoveredArtworkId.value ? artworksById.value.get(hoveredArtworkId.value) : undefined)
 const artworkControls=ref<HTMLElement>()
 const artworkLens=ref<HTMLElement>()
 const loupeEnabled=ref(false)
-const loupeImage=computed(()=>loupeEnabled.value?[...(props.coreArtworks??[]),...(props.cmsArtworks??[])].find(item=>item.id===focusedArtwork.value)?.image:undefined)
+const loupeImage=computed(()=>loupeEnabled.value&&focusedArtwork.value?artworksById.value.get(focusedArtwork.value)?.image:undefined)
 const loupeBackground=computed(()=>loupeImage.value?`url(${JSON.stringify(loupeImage.value)})`:undefined)
 let loupePoint={u:.5,v:.5}
 let loupePointer:number|undefined
@@ -61,23 +64,21 @@ const travelTurnEaseDuration = 300
 const artworkListSpeed = 8.5
 const galleryWalkSpeed = 4.6
 const galleryLongWalkSpeed = 8.5
+type ArtworkAim={id:string;turnFromStart:boolean;showInfo:boolean;target:CameraView;from?:CameraView}
 let journey: {
   points:THREE.Vector3[]
   lengths:number[]
   total:number
   elapsed:number
   duration:number
-  aim?:{id:string;turnFromStart:boolean;target:CameraView;from?:CameraView}
+  aim?:ArtworkAim
 } | undefined
 const walkVelocity = new THREE.Vector2()
 const movementTarget = new THREE.Vector2()
 let touchId: number | undefined
-let lastTap:{time:number;x:number;y:number}|undefined
-let allowMouseDoubleClick=false
 const keys = new Set<string>()
 const selectable: THREE.Object3D[] = []
 const artworkMeshes=new Map<string,THREE.Mesh>()
-const walkWalls = new Set<THREE.Object3D>()
 const pendingArtworks: {room:number;load:()=>void}[] = []
 const artworkViews = new Map<string,{room:number;x:number;z:number;rotation:number;width:number;height:number;centerY:number}>()
 const loadedRooms = new Set<number>()
@@ -103,9 +104,6 @@ function box(w:number,h:number,d:number,x:number,y:number,z:number,mat:THREE.Mat
   mesh.position.set(x,y,z)
   scene.add(mesh)
   return mesh
-}
-function wallBox(...args:Parameters<typeof box>){
-  walkWalls.add(box(...args))
 }
 function listen(target:EventTarget,name:string,handler:EventListener) {
   target.addEventListener(name,handler)
@@ -245,8 +243,15 @@ function visit(index:number) {
   if(destination)routeTo(destination,index)
 }
 function reset(){visit(0)}
-function focusArtwork(id:string,turnFromStart=false) {
-  if(focusedArtwork.value===id||journey?.aim?.id===id)return true
+function focusArtwork(id:string,turnFromStart=false,showInfo=false) {
+  if(focusedArtwork.value===id){
+    if(showInfo)emit('select',id)
+    return true
+  }
+  if(journey?.aim?.id===id){
+    if(showInfo)journey.aim.showInfo=true
+    return true
+  }
   const view=artworkViews.get(id)
   if(!view||!camera){journey=undefined;return false}
   const fov=mobile.value?88:70
@@ -269,7 +274,7 @@ function focusArtwork(id:string,turnFromStart=false) {
   // Aim midway between the top and bottom of the full framed artwork.
   if(!turnFromStart)journey.duration=Math.max(1000,journey.duration)
   journey.aim={
-    id,turnFromStart,
+    id,turnFromStart,showInfo,
     target:{
       yaw:Math.atan2(endpoint.x-view.x,endpoint.z-view.z),
       pitch:(Math.atan2(top,actualDistance)+Math.atan2(bottom,actualDistance))/2,
@@ -567,7 +572,7 @@ function buildScene() {
   function addPassageWalls(x:number,z:number,alongX:boolean){
     for(const side of [-1,1]){
       const edge=side*3.95
-      wallBox(alongX ? 3.9 : .3,9,alongX ? .3 : 3.9,x+(alongX ? 0 : edge),4.5,z+(alongX ? edge : 0),stone)
+      box(alongX ? 3.9 : .3,9,alongX ? .3 : 3.9,x+(alongX ? 0 : edge),4.5,z+(alongX ? edge : 0),stone)
       // Keep the deepest molding behind the existing clear walking width.
       const face=side*3.8
       passagePanels.push(alongX
@@ -604,12 +609,12 @@ function buildScene() {
       const wx=cx+(wallX?sign*7:0),wz=cz+(wallX?0:sign*7)
       // Connected halls share their full-width side; no door frames or corridor partitions.
       if(!open){
-        if(wallX)wallBox(.3,9,14,wx,4.5,cz,stone)
-        else wallBox(14,9,.3,cx,4.5,wz,stone)
+        if(wallX)box(.3,9,14,wx,4.5,cz,stone)
+        else box(14,9,.3,cx,4.5,wz,stone)
       }else if(wallX){
-        for(const offset of [-5.35,5.35])wallBox(.3,9,3.3,wx,4.5,cz+offset,stone)
+        for(const offset of [-5.35,5.35])box(.3,9,3.3,wx,4.5,cz+offset,stone)
       }else{
-        for(const offset of [-5.35,5.35])wallBox(3.3,9,.3,cx+offset,4.5,wz,stone)
+        for(const offset of [-5.35,5.35])box(3.3,9,.3,cx+offset,4.5,wz,stone)
       }
       if(wallX) {
         if(!open){box(.1,.15,14,wx-sign*.19,.38,cz,gold);box(.1,.16,14,wx-sign*.19,8.05,cz,gold)}
@@ -690,33 +695,6 @@ function updateAim(time:number,blocked:boolean){
     resetAim()
   }
 }
-function wallDestination({point,face,object}:THREE.Intersection):GalleryPoint|undefined {
-  if(!face)return
-  const normal=face.normal.clone().transformDirection(object.matrixWorld)
-  if(Math.abs(normal.y)>.1)return
-  const standoff=4
-  let nearest:GalleryPoint|undefined
-  let nearestOffset=Infinity
-  // Fit the stopping point into the open floor even when the click is near a corner.
-  for(let depth=2;depth<=6;depth+=.25){
-    for(let side=-4;side<=4;side+=.25){
-      const offset=(depth-standoff)**2+side**2
-      if(offset>=nearestOffset)continue
-      const x=point.x+normal.x*depth+normal.z*side
-      const z=point.z+normal.z*depth-normal.x*side
-      if(!galleryBranchedWalkable(x,z,extraRooms.value,branches.value))continue
-      nearest={x,z};nearestOffset=offset
-    }
-  }
-  return nearest
-}
-function walkToHit(hit:THREE.Intersection,hits:THREE.Intersection[]) {
-  const wall=hits.find(item=>item.distance<=hit.distance+.35&&walkWalls.has(item.object))
-  // Project other surfaces onto the floor and let the route find an accessible endpoint.
-  const destination=(wall&&wallDestination(wall))??hit.point
-  const room=galleryBranchedRoomAt(destination.x,destination.z,extraRooms.value,branches.value)
-  routeTo(destination,room)
-}
 function keyDown(event:KeyboardEvent) {
   if(event.key==='Escape'&&fullscreenFallback.value){fullscreenFallback.value=false;syncFullscreen()}
   if(!host.value?.contains(document.activeElement)||document.activeElement instanceof Element&&document.activeElement.closest('[role="dialog"]'))return
@@ -727,6 +705,7 @@ function keyDown(event:KeyboardEvent) {
 function keyUp(event:KeyboardEvent){keys.delete(event.code)}
 function down(event:PointerEvent){
   if(event.button!==0||drag||loupePointer!==undefined)return
+  hoveredArtworkId.value=undefined
   host.value?.focus({preventScroll:true})
   resetAim()
   if(moveLoupe(event))loupePointer=event.pointerId
@@ -736,13 +715,11 @@ function down(event:PointerEvent){
 function move(event:PointerEvent){
   if(loupePointer===event.pointerId){moveLoupe(event);return}
   if(!drag){
-    if(moveLoupe(event)){if(renderer)renderer.domElement.style.cursor='crosshair';return}
-    if(renderer&&camera){
-      const rect=renderer.domElement.getBoundingClientRect()
-      pointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1)
-      raycaster.setFromCamera(pointer,camera)
-      renderer.domElement.style.cursor=raycaster.intersectObjects(selectable,true).some(hit=>typeof hit.object.userData.artworkId==='string')?'pointer':'grab'
-    }
+    if(!renderer||event.pointerType==='touch')return
+    if(moveLoupe(event)){hoveredArtworkId.value=undefined;renderer.domElement.style.cursor='crosshair';return}
+    const id=galleryHitsAt(event.clientX,event.clientY)?.[0]?.object.userData.artworkId
+    hoveredArtworkId.value=typeof id==='string'?id:undefined
+    renderer.domElement.style.cursor=hoveredArtworkId.value?'pointer':'grab'
     return
   }
   if(event.pointerId!==drag.id)return
@@ -760,33 +737,9 @@ function up(event:PointerEvent){
   if(drag?.id!==event.pointerId)return
   const click=!drag.moved
   drag=undefined
-  const touch=event.pointerType==='touch'
-  allowMouseDoubleClick=click&&!touch
-  const previousTap=lastTap
-  lastTap=undefined
   if(!click)return
-  const {clientX:x,clientY:y}=event
-  const hits=galleryHitsAt(x,y)
-  if(!hits?.length)return
-  const hit=hits[0]!
-  const id=hit.object.userData.artworkId
-  if(typeof id==='string'){
-    focusArtwork(id,true)
-    return
-  }
-  if(touch){
-    const time=performance.now()
-    if(previousTap&&time-previousTap.time<360&&Math.hypot(x-previousTap.x,y-previousTap.y)<28)walkToHit(hit,hits)
-    else lastTap={time,x,y}
-  }
-}
-function doubleClick(event:MouseEvent){
-  if(!allowMouseDoubleClick)return
-  event.preventDefault()
-  const hits=galleryHitsAt(event.clientX,event.clientY)
-  if(!hits?.length)return
-  const hit=hits[0]!
-  if(typeof hit.object.userData.artworkId!=='string')walkToHit(hit,hits)
+  const id=galleryHitsAt(event.clientX,event.clientY)?.[0]?.object.userData.artworkId
+  if(typeof id==='string')focusArtwork(id,true,true)
 }
 function touchStart(event:PointerEvent){event.preventDefault();touchId=event.pointerId;host.value?.focus({preventScroll:true});(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);touchMove(event)}
 function touchMove(event:PointerEvent){if(event.pointerId!==touchId)return;const rect=(event.currentTarget as HTMLElement).getBoundingClientRect();joystick.value={x:THREE.MathUtils.clamp((event.clientX-rect.left-rect.width/2)/38,-1,1),y:THREE.MathUtils.clamp((event.clientY-rect.top-rect.height/2)/38,-1,1)};journey=undefined;if(Math.abs(joystick.value.x)+Math.abs(joystick.value.y)>.05)leaveArtwork()}
@@ -819,24 +772,25 @@ onMounted(()=>{
     listen(document,'fullscreenchange',syncFullscreen as EventListener)
     listen(document,'visibilitychange',()=>{if(document.hidden)resetAim()})
     listen(renderer.domElement,'pointerdown',down as EventListener);listen(renderer.domElement,'pointermove',move as EventListener);listen(renderer.domElement,'pointerup',up as EventListener)
+    listen(renderer.domElement,'pointerleave',()=>{hoveredArtworkId.value=undefined})
     const cancelDrag=(event:Event)=>{
       const id=(event as PointerEvent).pointerId
       if(id===drag?.id)drag=undefined
       if(id===loupePointer)loupePointer=undefined
     }
     listen(renderer.domElement,'pointercancel',cancelDrag);listen(renderer.domElement,'lostpointercapture',cancelDrag)
-    listen(renderer.domElement,'dblclick',doubleClick as EventListener)
     listen(renderer.domElement,'webglcontextlost',((event:Event)=>{event.preventDefault();failed.value=true;emit('error')}) as EventListener)
     renderer.setAnimationLoop(time=>{
       if(disposed||!visible||document.hidden||!renderer)return
       const moving=keys.size>0||Math.abs(joystick.value.x)+Math.abs(joystick.value.y)>.05||Boolean(journey)
       const turning=Boolean(drag?.moved||lookTarget)
+      if((moving||turning)&&hoveredArtworkId.value)hoveredArtworkId.value=undefined
       if(moving||drag)loadPassageArt?.()
       if(time-lastTime<(turning?8:moving?16:80))return
       const frameDuration=Math.min(50,time-lastTime)
       const dt=frameDuration/1000
       lastTime=time
-      let arrivedArtwork: string|undefined
+      let arrivedArtwork: ArtworkAim|undefined
       if(journey){
         // A delayed or skipped frame should not jump ahead in the animation.
         journey.elapsed+=frameDuration
@@ -872,7 +826,7 @@ onMounted(()=>{
         }
         const end=aim?turnEnd+artworkPreviewDuration:duration
         if(elapsed>=end){
-          arrivedArtwork=aim?.id
+          arrivedArtwork=aim
           journey=undefined
         }
       }else {
@@ -897,7 +851,8 @@ onMounted(()=>{
       if(nextRoom!==activeRoom.value){setRoom(nextRoom);loadRoom(nextRoom)}
       renderer.render(scene,camera)
       if(arrivedArtwork){
-        focusedArtwork.value=arrivedArtwork
+        focusedArtwork.value=arrivedArtwork.id
+        if(arrivedArtwork.showInfo)emit('select',arrivedArtwork.id)
         void nextTick(positionArtworkControls)
       }else{positionArtworkControls();if(loupeEnabled.value)positionLoupe()}
       updateAim(time,moving||turning||Boolean(drag)||touchId!==undefined||walkVelocity.lengthSq()>.01)
@@ -925,7 +880,7 @@ onUnmounted(()=>{
     <div v-if="loading || failed" class="gallery-loading" role="status">{{failed?'3D ցուցադրությունը հասանելի չէ․ գործերը կարող ես դիտել ներքևում։':'Բացվում են արվեստի սրահները…'}}</div>
     <div v-if="!failed" class="gallery-hud">
       <span class="gallery-room-label">{{galleryRooms[activeRoom]?.name||galleryBranchName(activeRoom)||`Պատկերասրահի նոր սրահ ${activeRoom-5}`}}</span>
-      <span class="gallery-controls-hint">{{mobile?'Պահիր նշակետը նկարի վրա՝ մոտենալու համար · կրկնակի հպվիր հատակին՝ քայլելու համար':'Կրկնակի սեղմիր՝ քայլելու համար · մեկ սեղմումով մոտեցիր նկարին · W A S D'}}</span>
+      <span v-if="hoveredArtwork" class="gallery-controls-hint gallery-hover-artwork"><strong>{{hoveredArtwork.title}}</strong><small>{{[hoveredArtwork.creator,hoveredArtwork.date].filter(Boolean).join(' · ')}}</small></span>
     </div>
     <div v-if="loupeImage&&!failed" ref="artworkLens" class="gallery-artwork-lens" :style="{backgroundImage:loupeBackground}" aria-hidden="true"/>
     <div v-if="focusedArtwork&&!failed" ref="artworkControls" class="gallery-artwork-controls" role="group" aria-label="Նկարը դիտել պատին">
@@ -942,7 +897,10 @@ onUnmounted(()=>{
 </template>
 
 <style scoped>
-.virtual-gallery{position:relative;height:100%;width:100%;min-height:520px;overflow:hidden;background:#111923;outline:none;touch-action:none}.virtual-gallery:focus-visible{box-shadow:inset 0 0 0 3px #d9bd83}.gallery-canvas{position:absolute;inset:0}.gallery-canvas :deep(canvas){display:block;width:100%;height:100%}.gallery-loading{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;background:radial-gradient(circle,#33404b,#111923);color:#f4dfb4;font-size:17px}.gallery-hud{position:absolute;left:20px;right:20px;top:18px;display:flex;justify-content:space-between;gap:15px;pointer-events:none}.gallery-hud span{padding:9px 13px;border:1px solid #e3c88b66;border-radius:8px;background:#0a1724ce;backdrop-filter:blur(8px);color:#f6e4c4;font-size:13px}.gallery-controls-hint{max-width:55%;text-align:right}.gallery-touch-controls{position:absolute;left:18px;right:18px;bottom:18px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}.gallery-joystick{position:relative;width:108px;height:108px;border:1px solid #dfc18d9c;border-radius:50%;background:#102133ad;pointer-events:auto;touch-action:none}.gallery-joystick span{position:absolute;left:33px;top:33px;width:42px;height:42px;border-radius:50%;background:#e2c38d;box-shadow:0 3px 12px #0008;pointer-events:none}.gallery-turn{display:flex;gap:8px;pointer-events:auto}.gallery-turn button{width:48px;height:48px;border:1px solid #dfc18d9c;border-radius:9px;background:#102133e0;color:#f5dfb6;font-size:28px}.gallery-turn button:focus-visible{outline:2px solid #fff}
+.virtual-gallery{position:relative;height:100%;width:100%;min-height:520px;overflow:hidden;background:#111923;outline:none;touch-action:none}.virtual-gallery:focus-visible{box-shadow:inset 0 0 0 3px #d9bd83}.gallery-canvas{position:absolute;inset:0}.gallery-canvas :deep(canvas){display:block;width:100%;height:100%}.gallery-loading{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;background:radial-gradient(circle,#33404b,#111923);color:#f4dfb4;font-size:17px}.gallery-hud{position:absolute;left:20px;right:20px;top:18px;display:flex;justify-content:space-between;align-items:flex-start;gap:15px;pointer-events:none}.gallery-hud span{padding:9px 13px;border:1px solid #e3c88b66;border-radius:8px;background:#0a1724ce;backdrop-filter:blur(8px);color:#f6e4c4;font-size:13px}.gallery-controls-hint{max-width:55%;text-align:right}.gallery-touch-controls{position:absolute;left:18px;right:18px;bottom:18px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}.gallery-joystick{position:relative;width:108px;height:108px;border:1px solid #dfc18d9c;border-radius:50%;background:#102133ad;pointer-events:auto;touch-action:none}.gallery-joystick span{position:absolute;left:33px;top:33px;width:42px;height:42px;border-radius:50%;background:#e2c38d;box-shadow:0 3px 12px #0008;pointer-events:none}.gallery-turn{display:flex;gap:8px;pointer-events:auto}.gallery-turn button{width:48px;height:48px;border:1px solid #dfc18d9c;border-radius:9px;background:#102133e0;color:#f5dfb6;font-size:28px}.gallery-turn button:focus-visible{outline:2px solid #fff}
+.gallery-hover-artwork { display: grid; gap: 3px; }
+.gallery-hover-artwork strong { color: #f2d393; }
+.gallery-hover-artwork small { font-size: .9em; }
 @media(max-width:700px){.gallery-hud{left:12px;right:12px;top:12px;flex-direction:column;align-items:flex-start}.gallery-hud span{font-size:11px;padding:7px 9px}.gallery-controls-hint{max-width:85%;text-align:left}.gallery-touch-controls{bottom:14px;left:12px;right:12px}}
 .virtual-gallery:fullscreen{width:100%;height:100%;min-height:0;border-radius:0}
 .virtual-gallery.expanded{position:fixed;inset:0;z-index:2147483000;width:100%;height:100vh;height:100dvh;min-height:0;border-radius:0;overscroll-behavior:none}

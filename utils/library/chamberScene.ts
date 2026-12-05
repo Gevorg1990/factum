@@ -4,6 +4,7 @@ import {CHAMBER_MIRROR_LAYER} from './navigation'
 export const chamberObjects=['journal','hourglass','orb','chest','moon','star','sun'] as const
 export type ChamberObject=(typeof chamberObjects)[number]
 export type ChamberAnchor={id:ChamberObject;x:number;y:number}
+export type ChamberInscription={x:number;y:number;width:number}
 export type ChamberAction='journal'|'hourglass'|'orb'|'chest'|'passage'|'awards'|'relic'
 export function createChamberScene(parent:T.Group,mobile:boolean){
  const world=new T.Group()
@@ -70,26 +71,26 @@ export function createChamberScene(parent:T.Group,mobile:boolean){
  const reflectionFrames=new T.Group();reflectionFrames.visible=false;parent.add(reflectionFrames)
  const mirrorSurfaces:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>[]=[]
  let cameraImage:T.CanvasTexture|undefined
- function mirror(x:number,y:number,z:number,width:number,height:number,rx=0,ry=0){
-  if(mobile)return
+ function roomSurface(color:string,x:number,y:number,z:number,width:number,height:number,rx=0,ry=0){
   const panel=new T.Group();panel.position.set(x,y,z);panel.rotation.set(rx,ry,0);reflectionFrames.add(panel)
-  const glass=new T.MeshBasicMaterial({color:'#ffffff',side:T.FrontSide,toneMapped:false,fog:false})
+  const glass=new T.MeshBasicMaterial({color,side:T.FrontSide,toneMapped:false,fog:false})
   const geometry=new T.PlaneGeometry(width,height)
   const surface=new T.Mesh(geometry,glass)
   surface.layers.set(CHAMBER_MIRROR_LAYER)
-  panel.add(surface);mirrorSurfaces.push(surface)
+  panel.add(surface)
+  if(!mobile)mirrorSurfaces.push(surface)
  }
  const floorHeight=.107,ceilingHeight=7.19,midHeight=(floorHeight+ceilingHeight)/2
  const width=7.1,depth=10.38,wallHeight=ceilingHeight-floorHeight
  const centerZ=-.39-depth/2
  const seam=.012
- mirror(0,midHeight,-.39-depth,width+seam,wallHeight+seam)
- mirror(0,midHeight,-.39,width+seam,wallHeight+seam,0,Math.PI)
+ roomSurface('#f5f3ef',0,midHeight,-.39-depth,width+seam,wallHeight+seam)
+ roomSurface('#f2f0ed',0,midHeight,-.39,width+seam,wallHeight+seam,0,Math.PI)
  for(const side of [-1,1]){
-  mirror(side*width/2,midHeight,centerZ,depth+seam,wallHeight+seam,0,-side*Math.PI/2)
+  roomSurface(side<0?'#e6e4e0':'#eeece8',side*width/2,midHeight,centerZ,depth+seam,wallHeight+seam,0,-side*Math.PI/2)
  }
- mirror(0,ceilingHeight,centerZ,width+seam,depth+seam,Math.PI/2)
- mirror(0,floorHeight,centerZ,width+seam,depth+seam,-Math.PI/2)
+ roomSurface('#fcfbf8',0,ceilingHeight,centerZ,width+seam,depth+seam,Math.PI/2)
+ roomSurface('#dcdedc',0,floorHeight,centerZ,width+seam,depth+seam,-Math.PI/2)
  function setReflection(canvas:HTMLCanvasElement|null){
   if(canvas&&cameraImage?.image===canvas){cameraImage.needsUpdate=true;return}
   cameraImage?.dispose()
@@ -103,9 +104,9 @@ export function createChamberScene(parent:T.Group,mobile:boolean){
   for(const surface of mirrorSurfaces){
    const {width,height}=surface.geometry.parameters
    const videoAspect=canvas?.width&&canvas.height?canvas.width/canvas.height:width/height
-   // Fit the entire reflection. The texture has white edges that extend into the margin.
-   const fitX=Math.max(1,width/(height*videoAspect))
-   const fitY=Math.max(1,videoAspect*height/width)
+   // Cover the surface with a centered crop while preserving the reflection's proportions.
+   const fitX=Math.min(1,width/(height*videoAspect))
+   const fitY=Math.min(1,videoAspect*height/width)
    const uv=surface.geometry.attributes.uv!
    for(let i=0;i<uv.count;i++)uv.setXY(i,.5+(i%2-.5)*fitX,.5+((i<2?1:0)-.5)*fitY)
    uv.needsUpdate=true
@@ -118,6 +119,14 @@ export function createChamberScene(parent:T.Group,mobile:boolean){
   world.visible=mode==='archive'
  }
  function front(){return parent.localToWorld(new T.Vector3(0,3.8,-.39-depth))}
+ function projectInscription(camera:T.PerspectiveCamera):ChamberInscription|undefined {
+  const wallZ=-.39-depth
+  const center=parent.localToWorld(new T.Vector3(0,midHeight,wallZ)).project(camera)
+  if(center.z<0||center.z>1||Math.abs(center.x)>.94||Math.abs(center.y)>.94)return
+  const left=parent.localToWorld(new T.Vector3(-2.75,midHeight,wallZ)).project(camera)
+  const right=parent.localToWorld(new T.Vector3(2.75,midHeight,wallZ)).project(camera)
+  return {x:Math.round((center.x+1)*500)/10,y:Math.round((1-center.y)*500)/10,width:Math.round(Math.abs(right.x-left.x)*500)/10}
+ }
 
  const sealPanel=new T.Group();sealPanel.position.set(0,0,-10.34);world.add(sealPanel)
  box(sealPanel,obsidian,0,2.86,0,2.66,5.72,.31)
@@ -230,5 +239,5 @@ export function createChamberScene(parent:T.Group,mobile:boolean){
   }
   return result
  }
- return {animate,project,setReflection,setMode,front}
+ return {animate,project,projectInscription,setReflection,setMode,front}
 }

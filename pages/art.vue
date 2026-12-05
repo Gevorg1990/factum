@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {ArrowLeft, ExternalLink, Images, Move3D, Search, X, ZoomIn} from 'lucide-vue-next'
+import {ArrowLeft, ExternalLink, Images, Search, X, ZoomIn} from 'lucide-vue-next'
 import {visibleGalleryArtworks,galleryRooms,type GalleryArtwork} from '~/data/art/gallery'
 import {artistPortraits} from '~/data/art/artistPortraits'
 import {galleryFirstFrontRoom,galleryRoomForSlot} from '~/utils/art/galleryLayout'
@@ -182,7 +182,7 @@ useHead({title:'Արվեստի վիրտուալ պատկերասրահ — COGNI
     <section ref="frame" class="art-frame" aria-label="Եռաչափ արվեստի պատկերասրահ">
       <ClientOnly><LazyArtVirtualGallery :key="`${coreArtworks.length}-${cmsArtworks.length}`" ref="gallery" :core-artworks="coreArtworks" :cms-artworks="cmsArtworks" :last-room="lastRoom" :branch-rooms="branchRooms" :detail-open="Boolean(selected)" @ready="galleryReady" @error="galleryFailed" @room="room=$event" @select="select" @fullscreen="modalTarget=$event||'body'"/><template #fallback><div class="art-placeholder">Բացվում են արվեստի սրահները…</div></template></ClientOnly>
     </section>
-    <div class="art-frame-caption"><span><Move3D :size="17"/> Կրկնակի սեղմիր հատակին՝ քայլելու համար․ անցումները միշտ բաց են</span><span>Ընթացիկ սրահ՝ {{roomName(room)}}</span></div>
+    <div class="art-frame-caption"><span>Ընթացիկ սրահ՝ {{roomName(room)}}</span></div>
     <button v-if="cmsArtworks.length<cmsTotal" type="button" class="art-load-rooms" :disabled="loadingMore" @click="loadMore">{{loadingMore?'Բեռնվում են…':`Բացել հաջորդ սրահները (${cmsTotal-cmsArtworks.length} գործ)`}}</button>
     <section id="gallery-works" class="artist-section" aria-label="Նկարիչների գործերը">
       <div class="collection-heading"><div><p class="eyebrow">ԳՈՐԾԵՐԻ ՈՐՈՆՈՒՄ</p><h2>Գտիր նկարը կամ հեղինակին</h2></div></div>

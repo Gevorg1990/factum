@@ -71,7 +71,6 @@ useHead({ title: computed(() => `${work.value || 'Գործ'} — COGNITIO`), met
         </ul>
         <p class="muted mt-5 leading-7">Ստորև նշված հղումները բացում են որոնման արդյունքներ, ոչ թե հաստատված ամբողջական նյութեր։ Ընտրիր վստահելի և օրինական հրապարակումներ։</p>
         <div class="flex flex-wrap gap-3 mt-4">
-          <a v-if="person.source" :href="person.source.url" target="_blank" rel="noopener noreferrer" class="btn-secondary">Կարդալ աղբյուրը ↗</a>
           <a :href="libraryUrl" target="_blank" rel="noopener noreferrer" class="btn-secondary">Փնտրել լրացուցիչ տեղեկություններ ↗</a>
           <a :href="mediaUrl" target="_blank" rel="noopener noreferrer" class="btn-secondary">Փնտրել տեսանյութեր և ձայնագրություններ ↗</a>
         </div>

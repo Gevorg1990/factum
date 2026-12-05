@@ -9,8 +9,6 @@ const scalar={
  wasmLoaderPath:new URL('../../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_nosimd_internal.js',import.meta.url).href,
  wasmBinaryPath:new URL('../../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_nosimd_internal.wasm',import.meta.url).href,
 }
-const reflectionScale=.595
-
 export async function prepareMirrorForeground(video:HTMLVideoElement,modelPath:string){
  const reflection=document.createElement('canvas')
  const foreground=document.createElement('canvas')
@@ -21,10 +19,6 @@ export async function prepareMirrorForeground(video:HTMLVideoElement,modelPath:s
  if(!Number.isFinite(scale)||!video.videoWidth||!video.videoHeight)throw new Error('Reflection video is not ready')
  const width=reflection.width=foreground.width=Math.max(1,Math.round(video.videoWidth*scale))
  const height=reflection.height=foreground.height=Math.max(1,Math.round(video.videoHeight*scale))
- const reflectionWidth=width*reflectionScale
- const reflectionHeight=height*reflectionScale
- const reflectionX=(width-reflectionWidth)/2
- const reflectionY=(height-reflectionHeight)/2
  // Soften only the edges where the source video can truncate the silhouette.
  const sideFade=subject.createLinearGradient(0,0,width,0)
  sideFade.addColorStop(0,'transparent')
@@ -85,7 +79,7 @@ export async function prepareMirrorForeground(video:HTMLVideoElement,modelPath:s
   subject!.fillRect(0,0,width,height)
   output!.fillStyle='#ffffff'
   output!.fillRect(0,0,width,height)
-  output!.drawImage(foreground,reflectionX,reflectionY,reflectionWidth,reflectionHeight)
+  output!.drawImage(foreground,0,0)
  }
 
  function stop(){

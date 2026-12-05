@@ -45,6 +45,10 @@ test('one mirrored camera texture covers both horizontal surfaces and all four w
    const texture=material?.map as import('three').CanvasTexture|undefined
    if(!material||!texture?.isCanvasTexture)return
    surfaces.push(material)
+   const uv=mesh.geometry.attributes.uv!
+   const width=uv.getX(1)-uv.getX(0),height=uv.getY(0)-uv.getY(2)
+   assert.ok(width>0&&height>0&&width<=1&&height<=1,'the reflection crops to fill the plane')
+   assert.equal(Math.max(width,height),1)
    frames.push(mesh.parent!.parent!)
    const normal=new THREE.Vector3(0,0,1).applyQuaternion(mesh.getWorldQuaternion(new THREE.Quaternion()))
    const point=mesh.getWorldPosition(new THREE.Vector3())
@@ -72,14 +76,17 @@ test('one mirrored camera texture covers both horizontal surfaces and all four w
   chamber.setReflection(null)
   assert.ok(disposed)
   assert.ok(surfaces.every(surface=>surface.map===null))
-  assert.ok(surfaces.every(surface=>surface.color.getHex()===0xffffff))
+  assert.ok(new Set(surfaces.map(surface=>surface.color.getHex())).size>1,'room planes have different shades')
 
   const mobileRoom=new THREE.Group()
   const mobileChamber=createChamberScene(mobileRoom,true)
   mobileChamber.setMode('white')
-  const reflectionLayer:import('three').Object3D[]=[]
-  mobileRoom.traverse(object=>{if(object.layers.isEnabled(1))reflectionLayer.push(object)})
-  assert.deepEqual(reflectionLayer,[],'mobile video is displayed outside the WebGL scene')
+  const reflectionLayer:import('three').MeshBasicMaterial[]=[]
+  mobileRoom.traverse(object=>{if(object.layers.isEnabled(1))reflectionLayer.push((object as import('three').Mesh<import('three').PlaneGeometry,import('three').MeshBasicMaterial>).material)})
+  mobileChamber.setReflection(frame)
+  assert.equal(reflectionLayer.length,6,'mobile also renders the six room planes')
+  assert.ok(reflectionLayer.every(surface=>surface.map===null),'mobile video is displayed outside the WebGL scene')
+  assert.deepEqual(reflectionLayer.map(surface=>surface.color.getHex()),surfaces.map(surface=>surface.color.getHex()))
  }finally{
   if(originalDocument)Object.defineProperty(globalThis,'document',originalDocument)
   else Reflect.deleteProperty(globalThis,'document')
