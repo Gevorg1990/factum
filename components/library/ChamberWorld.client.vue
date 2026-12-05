@@ -4,8 +4,8 @@ import type {ChamberAnchor,ChamberInscription,ChamberObject,ChamberAction} from 
 import {chamberDay,chestRiddles,journal,orbRiddles} from '~/data/library/chamber'
 import {useChamberProgress} from '~/utils/library/chamberProgress'
 
-const props=defineProps<{anchors:readonly ChamberAnchor[];inscription?:ChamberInscription;fallback?:boolean;mobile?:boolean;cameraStream?:MediaStream;introReady?:boolean;archiveOnEntry?:boolean}>()
-const emit=defineEmits<{leave:[];reveal:[opened:boolean];locks:[count:number];surge:[active:boolean];explore:[];legacy:[];reflection:[canvas:HTMLCanvasElement|null];cameraStart:[];cameraStop:[];archive:[active:boolean];roomReady:[]}>()
+const props=defineProps<{anchors:readonly ChamberAnchor[];inscription?:ChamberInscription;fallback?:boolean;cameraStream?:MediaStream;introReady?:boolean;archiveOnEntry?:boolean}>()
+const emit=defineEmits<{leave:[];reveal:[opened:boolean];locks:[count:number];surge:[active:boolean];explore:[];legacy:[];reflection:[canvas:HTMLCanvasElement|null];cameraStop:[];archive:[active:boolean];roomReady:[]}>()
 const {has,grant}=useChamberProgress()
 const {user}=useAuth()
 const modelBase=useRuntimeConfig().app.baseURL
@@ -17,7 +17,7 @@ const introLines=computed(()=>{
  const name=introName.value
  return [
   `${name ? `Հարգելի՛ ${name}, ` : ''}Դուք հաղթահարեցիք բոլոր առաջադրանքները և հասաք գաղտնի սենյակ։`,
-  'Բոլոր ժամանակների ամենամեծ հրաշքը հիմա սենյակում է։ Ուշադիր փնտրիր։',
+  'Ուզո՞ւմ եք տեսնել հրաշք։',
  ] as const
 })
 const introLineDuration=5000
@@ -30,7 +30,7 @@ function showIntro(step:number){
   if(step+1<introLines.value.length){showIntro(step+1);return}
   introStep.value=-1
   introTimer=setTimeout(()=>{
-   if(!archive.value&&!props.fallback&&!document.hidden)emit('cameraStart')
+   if(!archive.value)void startReflection()
   },cameraStartDelay)
  },introLineDuration)
 }
@@ -43,7 +43,6 @@ function toggleArchiveList(){
  expandedMap.value=!expandedMap.value
 }
 const preview=ref<HTMLVideoElement>()
-const showMobileReflection=ref(false)
 let processor:Awaited<ReturnType<typeof import('~/utils/library/mirrorForeground').prepareMirrorForeground>>|undefined
 let reflectionRun=0
 function stopReflection(){
@@ -52,7 +51,6 @@ function stopReflection(){
 }
 function clearReflection(){
  reflectionRun++
- showMobileReflection.value=false
  if(preview.value)preview.value.srcObject=null
  processor?.stop()
  processor=undefined
@@ -72,10 +70,6 @@ async function startReflection(){
   video.srcObject=stream
   await video.play()
   if(run!==reflectionRun)return
-  if(props.mobile){
-   showMobileReflection.value=true
-   return
-  }
   const {prepareMirrorForeground}=await import('~/utils/library/mirrorForeground')
   if(run!==reflectionRun)return
   const foreground=await prepareMirrorForeground(video,`${modelBase}vendor/mirror/selfie-multiclass-v1.tflite`)
@@ -94,10 +88,7 @@ watch(()=>props.introReady,ready=>{
  if(props.fallback&&props.cameraStream)stopReflection()
  introTimer=setTimeout(()=>showIntro(0),3000)
 },{flush:'post'})
-watch(()=>props.cameraStream,stream=>{
- if(stream)void startReflection()
- else clearReflection()
-},{flush:'post'})
+watch(()=>props.cameraStream,stream=>{if(!stream)clearReflection()},{flush:'sync'})
 function leave(){endIntro();stopReflection();emit('leave')}
 function escape(){
  if(panel.value)close()
@@ -241,7 +232,7 @@ defineExpose({open})
 
 <template>
  <section ref="area" class="chamber-world" :class="{'chamber-fallback':fallback,'white-mirrors':!archive&&!fallback}" tabindex="-1" aria-label="Գրքերի գաղտնի սենյակ" @keydown.esc.stop="escape">
-  <video v-if="cameraStream" ref="preview" class="reflection-video" :class="{'reflection-video-full':showMobileReflection}" muted playsinline aria-hidden="true"/>
+  <video v-if="cameraStream" ref="preview" class="reflection-video" muted playsinline aria-hidden="true"/>
   <div v-if="!panel" class="chamber-tools">
    <button v-if="archive" type="button" aria-label="Կնիքների մատյան" @click="open('awards')"><Award :size="19"/></button>
    <button v-if="archive&&!fallback" type="button" aria-label="Սենյակի առարկաները" :aria-expanded="expandedMap" @click="toggleArchiveList"><Map :size="19"/></button>
@@ -330,7 +321,6 @@ defineExpose({open})
 
 <style scoped>
 .reflection-video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.reflection-video-full{inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:1}
 .chamber-world{position:absolute;inset:0;z-index:5;pointer-events:none;color:#f3e2c6;font-size:clamp(.83rem,1.6vw,1rem);outline:none}
 .chamber-world button,.chamber-list,.chamber-desk{pointer-events:auto}.chamber-world button{min-height:44px;padding:7px 13px;cursor:pointer;line-height:1.28;border:1px solid #cda35b80;border-radius:8px;color:#f8e5b8;background:#231a1df5}.chamber-world button:hover,.chamber-world button:focus-visible{background:#483027;outline:1px solid #ecc576;outline-offset:2px}.chamber-world button:disabled{opacity:.6;cursor:default}
 .chamber-tools{position:absolute;right:clamp(9px,2vw,23px);top:clamp(12px,2vw,22px);display:flex;gap:6px;align-items:center}.chamber-tools button{display:flex;align-items:center;gap:6px;min-width:44px;justify-content:center;padding-inline:9px}.chamber-tools .leave{background:#16191ef0}

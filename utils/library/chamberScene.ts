@@ -78,7 +78,7 @@ export function createChamberScene(parent:T.Group,mobile:boolean){
   const surface=new T.Mesh(geometry,glass)
   surface.layers.set(CHAMBER_MIRROR_LAYER)
   panel.add(surface)
-  if(!mobile)mirrorSurfaces.push(surface)
+  mirrorSurfaces.push(surface)
  }
  const floorHeight=.107,ceilingHeight=7.19,midHeight=(floorHeight+ceilingHeight)/2
  const width=7.1,depth=10.38,wallHeight=ceilingHeight-floorHeight

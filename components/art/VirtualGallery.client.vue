@@ -26,12 +26,15 @@ const aiming=ref(false)
 const aimPoint=new THREE.Vector2()
 const aimDuration=1400
 const aimCompleteDelay=160
-let aimArtwork:string|undefined
+const aimArtwork=ref<string>()
 let aimStarted=0
 const focusedArtwork=ref<string>()
 const hoveredArtworkId=ref<string>()
 const artworksById=computed(()=>new Map([...(props.coreArtworks??[]),...(props.cmsArtworks??[])].map(work=>[work.id,work] as const)))
-const hoveredArtwork=computed(()=>hoveredArtworkId.value ? artworksById.value.get(hoveredArtworkId.value) : undefined)
+const indicatedArtwork=computed(()=>{
+  const id=hoveredArtworkId.value??aimArtwork.value
+  return id?artworksById.value.get(id):undefined
+})
 const artworkControls=ref<HTMLElement>()
 const artworkLens=ref<HTMLElement>()
 const loupeEnabled=ref(false)
@@ -670,7 +673,7 @@ function galleryHitsAt(clientX:number,clientY:number){
   return raycaster.intersectObjects(scene.children,true)
 }
 function resetAim(){
-  aimArtwork=undefined
+  aimArtwork.value=undefined
   aiming.value=false
   aimProgress.value=0
 }
@@ -683,8 +686,8 @@ function updateAim(time:number,blocked:boolean){
   const artwork=raycaster.intersectObjects(selectable,false)[0]
   const id=artwork&&raycaster.intersectObjects(scene.children,true)[0]?.object.userData.artworkId
   if(typeof id!=='string'){resetAim();return}
-  if(id!==aimArtwork){
-    aimArtwork=id
+  if(id!==aimArtwork.value){
+    aimArtwork.value=id
     aimStarted=time
     aiming.value=true
   }
@@ -880,7 +883,7 @@ onUnmounted(()=>{
     <div v-if="loading || failed" class="gallery-loading" role="status">{{failed?'3D ցուցադրությունը հասանելի չէ․ գործերը կարող ես դիտել ներքևում։':'Բացվում են արվեստի սրահները…'}}</div>
     <div v-if="!failed" class="gallery-hud">
       <span class="gallery-room-label">{{galleryRooms[activeRoom]?.name||galleryBranchName(activeRoom)||`Պատկերասրահի նոր սրահ ${activeRoom-5}`}}</span>
-      <span v-if="hoveredArtwork" class="gallery-controls-hint gallery-hover-artwork"><strong>{{hoveredArtwork.title}}</strong><small>{{[hoveredArtwork.creator,hoveredArtwork.date].filter(Boolean).join(' · ')}}</small></span>
+      <span v-if="indicatedArtwork" class="gallery-controls-hint gallery-hover-artwork"><strong>{{indicatedArtwork.title}}</strong><small>{{[indicatedArtwork.creator,indicatedArtwork.date].filter(Boolean).join(' · ')}}</small></span>
     </div>
     <div v-if="loupeImage&&!failed" ref="artworkLens" class="gallery-artwork-lens" :style="{backgroundImage:loupeBackground}" aria-hidden="true"/>
     <div v-if="focusedArtwork&&!failed" ref="artworkControls" class="gallery-artwork-controls" role="group" aria-label="Նկարը դիտել պատին">

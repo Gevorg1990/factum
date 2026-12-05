@@ -26,14 +26,14 @@ test('chest and orb choices have valid answer indices and journal tasks referenc
  for(const entry of journal.slice(1))assert.ok(entry.requires&&milestones.has(entry.requires))
 })
 
-test('one mirrored camera texture covers both horizontal surfaces and all four walls',async()=>{
+for(const mobile of [false,true])test(`one mirrored camera texture covers all six surfaces on ${mobile?'mobile':'desktop'}`,async()=>{
  const THREE=await import('three')
  const {createChamberScene}=await import('../utils/library/chamberScene')
  const originalDocument=Object.getOwnPropertyDescriptor(globalThis,'document')
  Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:()=>({getContext:()=>null})}})
  try{
   const room=new THREE.Group()
-  const chamber=createChamberScene(room,false)
+  const chamber=createChamberScene(room,mobile)
   const center=new THREE.Vector3(0,3.8,-3.2)
   const frame={width:1280,height:720} as HTMLCanvasElement
   chamber.setReflection(frame)
@@ -78,15 +78,6 @@ test('one mirrored camera texture covers both horizontal surfaces and all four w
   assert.ok(surfaces.every(surface=>surface.map===null))
   assert.ok(new Set(surfaces.map(surface=>surface.color.getHex())).size>1,'room planes have different shades')
 
-  const mobileRoom=new THREE.Group()
-  const mobileChamber=createChamberScene(mobileRoom,true)
-  mobileChamber.setMode('white')
-  const reflectionLayer:import('three').MeshBasicMaterial[]=[]
-  mobileRoom.traverse(object=>{if(object.layers.isEnabled(1))reflectionLayer.push((object as import('three').Mesh<import('three').PlaneGeometry,import('three').MeshBasicMaterial>).material)})
-  mobileChamber.setReflection(frame)
-  assert.equal(reflectionLayer.length,6,'mobile also renders the six room planes')
-  assert.ok(reflectionLayer.every(surface=>surface.map===null),'mobile video is displayed outside the WebGL scene')
-  assert.deepEqual(reflectionLayer.map(surface=>surface.color.getHex()),surfaces.map(surface=>surface.color.getHex()))
  }finally{
   if(originalDocument)Object.defineProperty(globalThis,'document',originalDocument)
   else Reflect.deleteProperty(globalThis,'document')
