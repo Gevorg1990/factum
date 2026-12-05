@@ -21,18 +21,14 @@ const mobile = ref(false)
 const fullscreen = ref(false)
 const fullscreenFallback = ref(false)
 const joystick = ref({x:0,y:0})
-const aimProgress=ref(0)
-const aiming=ref(false)
 const aimPoint=new THREE.Vector2()
-const aimDuration=1400
-const aimCompleteDelay=160
 const aimArtwork=ref<string>()
-let aimStarted=0
+let lastAimCheck=-Infinity
 const focusedArtwork=ref<string>()
 const hoveredArtworkId=ref<string>()
 const artworksById=computed(()=>new Map([...(props.coreArtworks??[]),...(props.cmsArtworks??[])].map(work=>[work.id,work] as const)))
 const indicatedArtwork=computed(()=>{
-  const id=hoveredArtworkId.value??aimArtwork.value
+  const id=mobile.value?aimArtwork.value:hoveredArtworkId.value
   return id?artworksById.value.get(id):undefined
 })
 const artworkControls=ref<HTMLElement>()
@@ -54,6 +50,9 @@ let lastTime = 0
 let yaw = 0
 let pitch = 0
 let drag: {id:number;x:number;y:number;moved:boolean} | undefined
+let lastTap: {x:number;y:number;time:number} | undefined
+let artworkTapTimer: ReturnType<typeof setTimeout> | undefined
+const doubleTapDelay=300
 let lookTarget: {yaw:number;pitch:number} | undefined
 type CameraView = {yaw:number;pitch:number;fov:number}
 const galleryFloorY=-.025
@@ -196,6 +195,11 @@ function routeTo(destination:GalleryPoint,room:number,{artwork=false,speed}: {ar
   journey=undefined
   const route=galleryBranchedRoute({x:camera.position.x,z:camera.position.z},destination,extraRooms.value,branches.value,artwork)
   if(!route)return
+  startJourney(route,room,speed)
+  return route.at(-1)
+}
+function startJourney(route:GalleryPoint[],room:number,speed?:number){
+  clearPendingTap()
   leaveArtwork()
   lookTarget=undefined
   const points=[camera.position.clone(),...route.map(item=>new THREE.Vector3(item.x,galleryEyeY,item.z))]
@@ -212,7 +216,6 @@ function routeTo(destination:GalleryPoint,room:number,{artwork=false,speed}: {ar
   keys.clear()
   loadRoom(room)
   host.value?.focus({preventScroll:true})
-  return route.at(-1)
 }
 function loadRoom(index:number) {
   if(loadedRooms.has(index))return
@@ -674,35 +677,45 @@ function galleryHitsAt(clientX:number,clientY:number){
 }
 function resetAim(){
   aimArtwork.value=undefined
-  aiming.value=false
-  aimProgress.value=0
+  lastAimCheck=-Infinity
 }
-function updateAim(time:number,blocked:boolean){
-  if(!mobile.value||blocked||focusedArtwork.value||props.detailOpen){
+function updateAim(time:number){
+  if(!mobile.value||focusedArtwork.value||props.detailOpen){
     resetAim()
     return
   }
+  if(time-lastAimCheck<50)return
+  lastAimCheck=time
   raycaster.setFromCamera(aimPoint,camera)
   const artwork=raycaster.intersectObjects(selectable,false)[0]
   const id=artwork&&raycaster.intersectObjects(scene.children,true)[0]?.object.userData.artworkId
-  if(typeof id!=='string'){resetAim();return}
-  if(id!==aimArtwork.value){
-    aimArtwork.value=id
-    aimStarted=time
-    aiming.value=true
+  aimArtwork.value=typeof id==='string'?id:undefined
+}
+function clearPendingTap(){
+  clearTimeout(artworkTapTimer)
+  lastTap=undefined
+}
+function walkToward(point:THREE.Vector3){
+  const start=camera.position
+  const dx=point.x-start.x,dz=point.z-start.z
+  const distance=Math.hypot(dx,dz)
+  if(distance<.1)return
+  const walkDistance=Math.min(distance,12)
+  const steps=Math.ceil(walkDistance/.08)
+  const stride=walkDistance/steps/distance
+  let target:GalleryPoint|undefined
+  for(let step=1;step<=steps;step++){
+    const x=start.x+dx*stride*step,z=start.z+dz*stride*step
+    if(!galleryBranchedWalkable(x,z,extraRooms.value,branches.value))break
+    target={x,z}
   }
-  const elapsed=time-aimStarted
-  aimProgress.value=Math.min(1,elapsed/aimDuration)
-  if(elapsed>=aimDuration+aimCompleteDelay){
-    focusArtwork(id,true)
-    resetAim()
-  }
+  if(target)startJourney([target],galleryBranchedRoomAt(target.x,target.z,extraRooms.value,branches.value))
 }
 function keyDown(event:KeyboardEvent) {
   if(event.key==='Escape'&&fullscreenFallback.value){fullscreenFallback.value=false;syncFullscreen()}
   if(!host.value?.contains(document.activeElement)||document.activeElement instanceof Element&&document.activeElement.closest('[role="dialog"]'))return
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.code)) {
-    event.preventDefault();keys.add(event.code);journey=undefined;leaveArtwork()
+    event.preventDefault();clearPendingTap();keys.add(event.code);journey=undefined;leaveArtwork()
   }
 }
 function keyUp(event:KeyboardEvent){keys.delete(event.code)}
@@ -710,7 +723,6 @@ function down(event:PointerEvent){
   if(event.button!==0||drag||loupePointer!==undefined)return
   hoveredArtworkId.value=undefined
   host.value?.focus({preventScroll:true})
-  resetAim()
   if(moveLoupe(event))loupePointer=event.pointerId
   else drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false}
   renderer?.domElement.setPointerCapture(event.pointerId)
@@ -728,6 +740,7 @@ function move(event:PointerEvent){
   if(event.pointerId!==drag.id)return
   const dx=event.clientX-drag.x,dy=event.clientY-drag.y
   if(!drag.moved&&Math.hypot(dx,dy)<3)return
+  if(!drag.moved)clearPendingTap()
   drag.x=event.clientX;drag.y=event.clientY
   drag.moved=true
   journey=undefined
@@ -741,10 +754,26 @@ function up(event:PointerEvent){
   const click=!drag.moved
   drag=undefined
   if(!click)return
-  const id=galleryHitsAt(event.clientX,event.clientY)?.[0]?.object.userData.artworkId
-  if(typeof id==='string')focusArtwork(id,true,true)
+  const hit=galleryHitsAt(event.clientX,event.clientY)?.[0]
+  const id=hit?.object.userData.artworkId
+  if(event.pointerType!=='touch'){
+    if(typeof id==='string')focusArtwork(id,true,true)
+    return
+  }
+  const tap={x:event.clientX,y:event.clientY,time:event.timeStamp}
+  const doubleTap=lastTap&&tap.time-lastTap.time<=doubleTapDelay&&Math.hypot(tap.x-lastTap.x,tap.y-lastTap.y)<=28
+  clearPendingTap()
+  if(doubleTap){
+    if(typeof id==='string')focusArtwork(id,true,true)
+    else if(hit)walkToward(hit.point)
+    return
+  }
+  lastTap=tap
+  if(typeof id==='string')artworkTapTimer=setTimeout(()=>{
+    if(!drag&&!props.detailOpen&&!document.hidden)focusArtwork(id,true,true)
+  },doubleTapDelay)
 }
-function touchStart(event:PointerEvent){event.preventDefault();touchId=event.pointerId;host.value?.focus({preventScroll:true});(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);touchMove(event)}
+function touchStart(event:PointerEvent){event.preventDefault();clearPendingTap();touchId=event.pointerId;host.value?.focus({preventScroll:true});(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);touchMove(event)}
 function touchMove(event:PointerEvent){if(event.pointerId!==touchId)return;const rect=(event.currentTarget as HTMLElement).getBoundingClientRect();joystick.value={x:THREE.MathUtils.clamp((event.clientX-rect.left-rect.width/2)/38,-1,1),y:THREE.MathUtils.clamp((event.clientY-rect.top-rect.height/2)/38,-1,1)};journey=undefined;if(Math.abs(joystick.value.x)+Math.abs(joystick.value.y)>.05)leaveArtwork()}
 function touchEnd(event:PointerEvent){if(event.pointerId===touchId){joystick.value={x:0,y:0};touchId=undefined}}
 
@@ -773,12 +802,12 @@ onMounted(()=>{
     intersection.observe(host.value!)
     listen(window,'keydown',keyDown as EventListener);listen(window,'keyup',keyUp as EventListener);listen(window,'blur',(()=>keys.clear()) as EventListener)
     listen(document,'fullscreenchange',syncFullscreen as EventListener)
-    listen(document,'visibilitychange',()=>{if(document.hidden)resetAim()})
+    listen(document,'visibilitychange',()=>{if(document.hidden){resetAim();clearPendingTap()}})
     listen(renderer.domElement,'pointerdown',down as EventListener);listen(renderer.domElement,'pointermove',move as EventListener);listen(renderer.domElement,'pointerup',up as EventListener)
     listen(renderer.domElement,'pointerleave',()=>{hoveredArtworkId.value=undefined})
     const cancelDrag=(event:Event)=>{
       const id=(event as PointerEvent).pointerId
-      if(id===drag?.id)drag=undefined
+      if(id===drag?.id){drag=undefined;clearPendingTap()}
       if(id===loupePointer)loupePointer=undefined
     }
     listen(renderer.domElement,'pointercancel',cancelDrag);listen(renderer.domElement,'lostpointercapture',cancelDrag)
@@ -858,13 +887,14 @@ onMounted(()=>{
         if(arrivedArtwork.showInfo)emit('select',arrivedArtwork.id)
         void nextTick(positionArtworkControls)
       }else{positionArtworkControls();if(loupeEnabled.value)positionLoupe()}
-      updateAim(time,moving||turning||Boolean(drag)||touchId!==undefined||walkVelocity.lengthSq()>.01)
+      updateAim(time)
     })
     loading.value=false;emit('ready')
   } catch(error) {console.error('Art gallery WebGL initialization failed',error);failed.value=true;loading.value=false;emit('error')}
 })
 onUnmounted(()=>{
   disposed=true
+  clearPendingTap()
   emit('fullscreen',null)
   cleanup.forEach(fn=>fn())
   observer?.disconnect();intersection?.disconnect()
@@ -894,7 +924,7 @@ onUnmounted(()=>{
     <div v-if="mobile && !failed" class="gallery-touch-controls">
       <div class="gallery-joystick" aria-label="Քայլելու կառավարում" @pointerdown="touchStart" @pointermove="touchMove" @pointerup="touchEnd" @pointercancel="touchEnd"><span :style="{transform:`translate(${joystick.x*28}px,${joystick.y*28}px)`}"/></div>
     </div>
-    <span v-if="mobile&&!loading&&!failed&&!focusedArtwork&&!detailOpen" class="gallery-reticle" aria-hidden="true"><AimProgressRing v-if="aiming" :progress="aimProgress"/></span>
+    <span v-if="mobile&&!loading&&!failed&&!focusedArtwork&&!detailOpen" class="gallery-reticle" aria-hidden="true"/>
   </div>
  </Teleport>
 </template>
