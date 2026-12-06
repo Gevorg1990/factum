@@ -942,7 +942,7 @@ onUnmounted(()=>{
     <div v-if="mobile && !failed" class="gallery-touch-controls">
       <div class="gallery-joystick" aria-label="Քայլելու կառավարում" @pointerdown="touchStart" @pointermove="touchMove" @pointerup="touchEnd" @pointercancel="touchEnd"><span :style="{transform:`translate(${joystick.x*28}px,${joystick.y*28}px)`}"/></div>
     </div>
-    <span v-if="mobile&&!loading&&!failed&&!focusedArtwork&&!detailOpen" class="gallery-reticle" aria-hidden="true"><AimProgressRing v-if="aimArtwork" :progress="aimProgress"/></span>
+    <span v-if="mobile&&!loading&&!failed&&!focusedArtwork&&!detailOpen" class="gallery-reticle" :class="{'is-aimed':aimArtwork}" aria-hidden="true"><AimProgressRing v-if="aimProgress>0" :progress="aimProgress"/></span>
   </div>
  </Teleport>
 </template>
@@ -959,6 +959,7 @@ onUnmounted(()=>{
 .virtual-gallery.expanded .gallery-fullscreen{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
 .gallery-reticle{position:absolute;z-index:2;left:50%;top:50%;width:17px;height:17px;transform:translate(-50%,-50%);pointer-events:none}
 .gallery-reticle::after{content:'';position:absolute;inset:6px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #14243695}
+.gallery-reticle.is-aimed::after{background:#ffd37e}
 .gallery-hud{right:76px}
 .gallery-fullscreen{position:absolute;right:20px;top:18px;z-index:2;display:grid;place-items:center;width:39px;height:39px;border:1px solid #e3c88b80;border-radius:8px;background:#0a1724e6;color:#f6e4c4;cursor:pointer}
 .gallery-fullscreen:hover{background:#263b4c}.gallery-fullscreen:focus-visible{outline:2px solid #fff;outline-offset:2px}

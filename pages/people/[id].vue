@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import {Star} from 'lucide-vue-next'
+import {ArrowRight, BookOpen, Images, Star} from 'lucide-vue-next'
 import { people } from '~/data/content'
 import { workDetails } from '~/data/peopleWorks'
 import { localPortraits, portraitCredits } from '~/data/personPortraits'
+import type { PersonCatalogPage } from '~/shared/personCatalog'
 
 const route = useRoute()
 const publishedPeople = await usePublishedContent('PERSON', people.filter(item => item.id === route.params.id), {key:String(route.params.id)})
@@ -14,6 +15,27 @@ const portraitCredit = computed(() => {
 })
 if (!person.value) throw createError({statusCode:404,statusMessage:'Անձը չի գտնվել'})
 const { toggleSaved, saved } = useProgress()
+const catalogPath = `/api/people/${encodeURIComponent(person.value.id)}/catalog`
+const {data: initialCatalog} = await useFetch<PersonCatalogPage>(catalogPath)
+const extraCatalogPages = ref<PersonCatalogPage[]>([])
+const loadingCatalog = ref(false)
+const catalogError = ref(false)
+const catalogPages = computed(() => initialCatalog.value ? [initialCatalog.value, ...extraCatalogPages.value] : [])
+const galleryWorks = computed(() => catalogPages.value.flatMap(page => page.artworks))
+const libraryWorks = computed(() => catalogPages.value.flatMap(page => page.books))
+const hasMoreCatalog = computed(() => catalogPages.value.at(-1)?.hasMore)
+async function loadMoreCatalog() {
+  loadingCatalog.value = true
+  catalogError.value = false
+  try {
+    const next = await $fetch<PersonCatalogPage>(catalogPath, {query:{page:catalogPages.value.length+1}})
+    extraCatalogPages.value.push(next)
+  } catch {
+    catalogError.value = true
+  } finally {
+    loadingCatalog.value = false
+  }
+}
 const selectedWork = ref<string | null>(null)
 const publishedWorks = await usePublishedContent<any>('WORK', [], {subject:String(route.params.id)})
 const details = computed(() => publishedWorks.length ? Object.fromEntries(publishedWorks.map(work => [work.title,work])) : person.value ? workDetails[person.value.id] || {} : {})
@@ -73,6 +95,36 @@ useSavedScroll(() => route.hash === '#saved-person' ? 'saved-person' : undefined
       </details>
       <PersonMonuments :person-id="person.id" :name="person.name" />
       <h2 class="text-xl font-bold mt-8 mb-3">Հայտնի գործեր և ձեռքբերումներ</h2>
+      <div v-if="galleryWorks.length || libraryWorks.length" class="person-catalog">
+        <section v-if="galleryWorks.length">
+          <h3 class="gold font-semibold mb-3">Գործերը պատկերասրահում</h3>
+          <ul class="person-catalog-links">
+            <li v-for="work in galleryWorks" :key="work.id">
+              <NuxtLink :to="{path:'/art',query:{artwork:work.id}}" no-prefetch class="person-catalog-link gold" :aria-label="`Դիտել պատկերասրահում՝ ${work.title}`">
+                <Images :size="14" aria-hidden="true" />
+                <span>{{ work.title }}</span>
+                <ArrowRight :size="13" aria-hidden="true" />
+              </NuxtLink>
+            </li>
+          </ul>
+        </section>
+        <section v-if="libraryWorks.length">
+          <h3 class="gold font-semibold mb-3">Գրքերը գրադարանում</h3>
+          <ul class="person-catalog-links">
+            <li v-for="work in libraryWorks" :key="work.id">
+              <NuxtLink :to="{path:'/library',query:{book:work.id}}" no-prefetch class="person-catalog-link gold" :aria-label="`Գտնել գրադարանում՝ ${work.title}`">
+                <BookOpen :size="14" aria-hidden="true" />
+                <span>{{ work.title }}</span>
+                <ArrowRight :size="13" aria-hidden="true" />
+              </NuxtLink>
+            </li>
+          </ul>
+        </section>
+        <button v-if="hasMoreCatalog" type="button" class="gold justify-self-start hover:underline" :disabled="loadingCatalog" @click="loadMoreCatalog">
+          {{ loadingCatalog ? 'Բեռնվում է…' : 'Ցույց տալ հաջորդ գործերը' }}
+        </button>
+        <p v-if="catalogError" class="muted" role="status">Գործերը չբեռնվեցին։ Փորձիր կրկին։</p>
+      </div>
       <p class="muted mb-4">Սեղմիր գործի անվան վրա՝ դրա մասին ավելին իմանալու համար։</p>
       <div class="grid gap-6">
         <section v-for="group in workGroups" :key="group.title">
@@ -114,6 +166,26 @@ useSavedScroll(() => route.hash === '#saved-person' ? 'saved-person' : undefined
 .biography-timeline { border-inline-start: 2px solid #dfc38f44; padding-inline-start: 20px; }
 .person-biography-intro { display: grid; grid-template-columns: minmax(0,320px) minmax(0,1fr); gap: 32px; align-items: start; }
 .person-biography-photo { width: 100%; }
+.person-catalog { display: grid; gap: 16px; margin-block: 18px 24px; }
+.person-catalog-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.person-catalog-links li { min-width: 0; max-width: 100%; }
+.person-catalog-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  height: 100%;
+  min-height: 38px;
+  padding: 6px 9px;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.person-catalog-link:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.person-catalog-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 @media (max-width: 767px) {
   .person-biography-intro { grid-template-columns: 1fr; gap: 24px; }
   .person-biography-photo { max-width: 360px; margin-inline: auto; }

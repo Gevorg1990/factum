@@ -99,7 +99,7 @@ export function createChamberScene(parent:T.Group,mobile:boolean){
   cameraImage=undefined
   const video=source&&'videoWidth' in source?source:undefined
   if(source){
-   cameraImage=video?new T.VideoTexture(video):new T.CanvasTexture(source)
+   cameraImage='videoWidth' in source?new T.VideoTexture(source):new T.CanvasTexture(source)
    cameraImage.colorSpace=T.SRGBColorSpace
    cameraImage.repeat.x=-1
    cameraImage.offset.x=1

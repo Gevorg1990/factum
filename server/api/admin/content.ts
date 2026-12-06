@@ -68,6 +68,11 @@ export default defineEventHandler(async event => {
     throw createError({statusCode:400,statusMessage:'Որոշ դաշտեր լրացված չեն կամ սխալ են։ Ստուգիր ստորև նշված դաշտերը։',data:{fields}})
   }
   const { action, version, data, ...fields } = input
+  if ((input.kind === 'ARTWORK' || input.kind === 'BOOK') && action !== 'archive' &&
+    typeof data.creatorPersonId === 'string' && data.creatorPersonId &&
+    !(await db.content.findUnique({where:{kind_key:{kind:'PERSON',key:data.creatorPersonId}},select:{id:true}}))) {
+    throw createError({statusCode:400,message:'Ընտրիր հեղինակի գործող էջը։'})
+  }
   if (input.kind === 'BOOK' && action !== 'archive') {
     const chapters = publishedBookAudioChapters(data.audioChapters)
     if (action === 'publish' && Array.isArray(data.audioChapters) && chapters.length !== data.audioChapters.length) {

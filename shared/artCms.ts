@@ -1,3 +1,4 @@
+import {creatorPersonIdSchema} from './personCatalog'
 import {z} from 'zod'
 import {maxGallerySlot} from '../utils/art/galleryLayout'
 
@@ -9,6 +10,7 @@ export const artCmsSchema=z.object({
   originalTitle:z.string().trim().max(500).default(''),
   englishTitle:z.string().trim().max(500).optional(),
   creator:text,
+  creatorPersonId:creatorPersonIdSchema,
   creatorInfo:text,
   creatorPortrait:z.union([image,z.literal('')]).default(''),
   creatorPortraitCredit:z.string().trim().max(5000).default(''),

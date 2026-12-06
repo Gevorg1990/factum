@@ -1,3 +1,4 @@
+import {creatorPersonIdSchema} from './personCatalog'
 import { articleVideoSource } from './articleVideo'
 import {geographyCategorySchema,geographyEntrySchema} from './geographyCms'
 import { millionSlotOf } from './millionStages'
@@ -20,7 +21,7 @@ const bookAudioChapters = z.array(z.object({
 const shapes = {
   GEO_ENTRY:geographyEntrySchema,
   GEO_CATEGORY:geographyCategorySchema,
-  BOOK:z.object({id:text,title:text,author:text.trim().min(1),topic:z.string().refine(value=>libraryTopics.some(topic=>topic.id===value)),description:text.trim().min(1),cover:z.string().min(1).max(2000).refine(value=>/^\/(?!\/)/.test(value)||/^https:\/\//.test(value)),text:z.string().trim().min(100).max(2000000).refine(value=>(value.match(/[Ա-Ֆա-ֆև]/g)||[]).length>50,'Գրքի տեքստը պետք է լինի հայերեն'),source:text.optional(),textLicense:text.optional(),coverCredit:text.optional(),coverSource:text.optional(),coverLicense:text.optional(),edition:text.optional(),rightsConfirmed:z.boolean().optional(),audioRecordings:bookRecordings.optional(),audioChapters:bookAudioChapters.optional()}),
+  BOOK:z.object({id:text,title:text,author:text.trim().min(1),creatorPersonId:creatorPersonIdSchema,topic:z.string().refine(value=>libraryTopics.some(topic=>topic.id===value)),description:text.trim().min(1),cover:z.string().min(1).max(2000).refine(value=>/^\/(?!\/)/.test(value)||/^https:\/\//.test(value)),text:z.string().trim().min(100).max(2000000).refine(value=>(value.match(/[Ա-Ֆա-ֆև]/g)||[]).length>50,'Գրքի տեքստը պետք է լինի հայերեն'),source:text.optional(),textLicense:text.optional(),coverCredit:text.optional(),coverSource:text.optional(),coverLicense:text.optional(),edition:text.optional(),rightsConfirmed:z.boolean().optional(),audioRecordings:bookRecordings.optional(),audioChapters:bookAudioChapters.optional()}),
   ARTICLE: z.object({ id: text, subject: text, title: text.min(1), answer: text, detail: text, video: z.string().trim().max(2000).refine(value => !value || Boolean(articleVideoSource(value)), 'Մուտքագրիր YouTube, Vimeo կամ HTTPS MP4/WebM հղում').optional(), sections: z.array(section.extend({image:z.string().max(2000).refine(v=>!v||/^\/(?!\/)[^\\]*$/.test(v)||/^https:\/\//.test(v)).optional()})).optional(), source: source.optional() }).passthrough(),
   CATEGORY: z.object({ slug: text.min(1), name: text.min(1),image:z.string().max(2000).optional(),cardVideo:z.string().max(2000).refine(value=>!value||/^\/videos\/previews\/[^\\]+\.(mp4|webm)$/.test(value)||/^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/factum\/previews\/[^/]+\.mp4$/i.test(value),'Վերբեռնիր վիդեոն՝ ավտոմատ օպտիմիզացման համար').optional() }).passthrough(),
   AUTHOR: z.object({ name: text.min(1), bio: text.optional() }).passthrough(),
