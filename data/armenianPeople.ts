@@ -1,3 +1,4 @@
+import { armenianProfileWorks } from './armenianProfileWorks'
 import { alikhanovAdditionalWorks } from './biographies/Abraham_Alikhanov_Biography'
 import { aznavourAdditionalWorks } from './biographies/Charles_Aznavour_Biography'
 import { aghayanAdditionalWorks } from './biographies/Ghazaros_Aghayan_Biography'
@@ -18,6 +19,7 @@ import { expandedWorks as petrosianWorks } from './biographies/Tigran_Petrosyan_
 import { expandedWorks as babajanyanConcertWorks } from './biographies/Arno_Babajanyan_Biography'
 
 const recentProfileWorks = {
+  ...armenianProfileWorks,
   khachaturian: khachaturianWorks,
   saryan: saryanWorks,
   tamanyan: tamanyanWorks,

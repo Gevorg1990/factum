@@ -25,5 +25,19 @@ export default defineEventHandler(async event=>{
   const where:Prisma.ContentWhereInput={...(kind==='ARTICLE'&&subject?{NOT:{publishedData:{path:['listed'],equals:false}}}:{}),...(armenian?{AND:[{publishedData:{path:['isArmenian'],equals:true}}]}:{}),kind,publishedData:{not:Prisma.DbNull},...(key?{key}:{}),...(subject&&field?{AND:[{publishedData:{path:[field],equals:subject}}]}:{}),...(q?{publishedData:{path:[kind==='PERSON'?'name':'title'],string_contains:q}}:{})}
   const [rows,total]=await db.$transaction([db.content.findMany({where,orderBy:{key:'asc'},take:limit,skip:(page-1)*limit,select:{key:true,publishedData:true}}),db.content.count({where})])
   const items = rows.map(({ key, publishedData }) => kind === 'EVENT' ? { ...publishedData as Prisma.JsonObject, id: key } : publishedData)
+  if (kind === 'PERSON' && key && items.length === 1) {
+    const profile = items[0] as Prisma.JsonObject
+    const portrait = profile?.portrait
+    if (typeof portrait === 'string' && portrait) {
+      const media = await db.media.findFirst({
+        where: {url:portrait,sourceUrl:{startsWith:'https://'}},
+        select: {sourceUrl:true,credit:true,license:true},
+      })
+      if (media) {
+        const label = [media.credit,media.license].filter(Boolean).join(' · ')
+        items[0] = {...profile,portraitCredit:{label:label||'Դիտել սկզբնաղբյուրը',url:media.sourceUrl}}
+      }
+    }
+  }
   return {items,total,page,limit,source:'database'}
 })

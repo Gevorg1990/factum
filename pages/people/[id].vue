@@ -10,6 +10,7 @@ const publishedPeople = await usePublishedContent('PERSON', people.filter(item =
 const person = computed(() => publishedPeople[0])
 const portraitCredit = computed(() => {
   const profile = person.value
+  if (profile?.portraitCredit) return profile.portraitCredit
   if (!profile || (profile.portrait && profile.portrait !== localPortraits[profile.id])) return
   return portraitCredits[profile.id]
 })
@@ -61,7 +62,6 @@ useSavedScroll(() => route.hash === '#saved-person' ? 'saved-person' : undefined
       <div class="person-biography-intro">
         <div class="person-biography-photo">
           <PersonPortrait :person="person" size="biography" />
-          <a v-if="portraitCredit" :href="portraitCredit.url" target="_blank" rel="noopener noreferrer" class="muted mt-2 block text-xs underline underline-offset-4">{{ portraitCredit.label }} ↗</a>
         </div>
         <div>
           <h1 class="heading">{{ person.name }}</h1>
@@ -92,6 +92,7 @@ useSavedScroll(() => route.hash === '#saved-person' ? 'saved-person' : undefined
       </section>
       <p v-if="person.biographyDocument" class="mt-6"><a :href="person.biographyDocument.url" download class="gold underline underline-offset-4">Ներբեռնել կենսագրությունը · DOCX</a></p>
       <p v-if="person.source" class="muted text-sm mt-6"><a :href="person.source.url" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">Աղբյուր՝ {{ person.source.name }} ↗<span class="sr-only"> (բացվում է նոր ներդիրում)</span></a></p>
+      <p v-if="portraitCredit" class="muted text-sm mt-6">Դիմանկարի աղբյուրը՝ <a :href="portraitCredit.url" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">{{ portraitCredit.label }} ↗</a></p>
       </details>
       <PersonMonuments :person-id="person.id" :name="person.name" />
       <h2 class="text-xl font-bold mt-8 mb-3">Հայտնի գործեր և ձեռքբերումներ</h2>
