@@ -8,12 +8,22 @@ import type { PersonCatalogPage } from '~/shared/personCatalog'
 const route = useRoute()
 const publishedPeople = await usePublishedContent('PERSON', people.filter(item => item.id === route.params.id), {key:String(route.params.id)})
 const person = computed(() => publishedPeople[0])
-const hasPortraitAttribution = computed(() => {
+const portraitMetadata = computed(() => {
   const profile = person.value
-  if (!profile) return false
-  if (profile.portraitCredit) return profile.portraitCredit.label !== 'Դիտել սկզբնաղբյուրը'
-  if (profile.portrait && profile.portrait !== localPortraits[profile.id]) return false
-  return /\bCC BY\b/.test(portraitCredits[profile.id]?.label ?? '')
+  if (!profile) return
+  const localPortrait = localPortraits[profile.id]
+  const contentUrl = profile.portrait || localPortrait
+  const credit = profile.portraitCredit
+    ?? ((!profile.portrait || profile.portrait === localPortrait) ? portraitCredits[profile.id] : undefined)
+  if (!contentUrl || !credit) return
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ImageObject',
+    contentUrl,
+    ...(credit.label !== 'Դիտել սկզբնաղբյուրը' ? { creditText: credit.label } : {}),
+    isBasedOn: credit.url,
+  }
 })
 if (!person.value) throw createError({statusCode:404,statusMessage:'Անձը չի գտնվել'})
 const { toggleSaved, saved } = useProgress()
@@ -52,7 +62,14 @@ const workGroups = computed(() => {
   return groups
 })
 watch(() => route.params.id, () => { selectedWork.value = null })
-useHead({ title: computed(() => `${person.value?.name || 'Հայ հայտնիներ'} — COGNITIO`) })
+useHead(() => ({
+  title: `${person.value?.name || 'Հայ հայտնիներ'} — COGNITIO`,
+  script: portraitMetadata.value ? [{
+    key: 'portrait-metadata',
+    type: 'application/ld+json',
+    textContent: JSON.stringify(portraitMetadata.value).replace(/</g, '\\u003c'),
+  }] : [],
+}))
 useSavedScroll(() => route.hash === '#saved-person' ? 'saved-person' : undefined)
 </script>
 
@@ -93,7 +110,6 @@ useSavedScroll(() => route.hash === '#saved-person' ? 'saved-person' : undefined
       </section>
       <p v-if="person.source" class="muted text-sm mt-6"><a :href="person.source.url" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">Աղբյուր՝ {{ person.source.name }} ↗<span class="sr-only"> (բացվում է նոր ներդիրում)</span></a></p>
       </details>
-      <NuxtLink v-if="hasPortraitAttribution" :to="{ path: '/terms', query: { portrait: person.id }, hash: '#portrait-attribution' }" no-prefetch class="muted text-sm underline underline-offset-4 mt-3 inline-block">Պատկերի հեղինակային տվյալներ</NuxtLink>
       <PersonMonuments :person-id="person.id" :name="person.name" />
       <h2 class="text-xl font-bold mt-8 mb-3">Հայտնի գործեր և ձեռքբերումներ</h2>
       <div v-if="galleryWorks.length || libraryWorks.length" class="person-catalog">

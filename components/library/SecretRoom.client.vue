@@ -277,7 +277,7 @@ onBeforeUnmount(stopListening)
     <section v-else-if="!allKeysFound" class="spell-step" @copy.prevent>
      <h3 ref="bookHint" tabindex="-1">Չորրորդ բանալին</h3>
      <p role="status">Գտած կեսեր՝ {{halfCount}} / 2։ Երկու կեսը միասին կդառնան չորրորդ բանալին։</p>
-     <p v-if="!bookKeyFound&&keyBook?.title.trim()==='Անուշ'">Լոռվա լեռներում հին սովորույթը սիրուց ուժեղ գտնվեց։ Երբ պատմությունը լռի, մի շտապիր փակել գիրքը։</p>
+     <p v-if="!bookKeyFound&&keyBook?.title.trim()==='Անուշ'">Լոռվա լեռներում հին սովորույթը սիրուց ուժեղ գտնվեց։ Երբ պատմությունն ավարտվի, մի շտապիր փակել գիրքը։</p>
      <p v-else-if="!bookKeyFound">Փնտրիր «{{keyBook?.title}}» գիրքը։ Երբ պատմությունն ավարտվի, մի շտապիր այն փակել։</p>
      <p v-if="!hallKeyFound&&shelfKeyBook?.id===hallKeyBookId">Նրան ճանաչեցին մի իրով, որը շտապելիս թողել էր հետևում։ Այս անգամ էլ հետքը մնացել է գրապահարանում։</p>
      <p v-else-if="!hallKeyFound&&shelfKeyBook">Սրահում գտիր «{{shelfKeyBook.title}}» գիրքը և նայիր նրա հետևում։</p>
