@@ -30,8 +30,30 @@ import { biography as HenrikhMkhitaryan } from './biographies/Henrikh_Mkhitaryan
 import { biography as DjivanGasparyan } from './biographies/Djivan_Gasparyan_Biography'
 import { biography as TigranMansuryan } from './biographies/Tigran_Mansuryan_Biography'
 
+import { historicalProfileSources } from './historicalArmenianWorks'
+import { biography as MovsesKhorenatsi } from './biographies/Movses_Khorenatsi_Biography'
+import { biography as AnaniaShirakatsi } from './biographies/Anania_Shirakatsi_Biography'
+import { biography as DavitAnhaght } from './biographies/Davit_Anhaght_Biography'
+import { biography as GrigorTatevatsi } from './biographies/Grigor_Tatevatsi_Biography'
+import { biography as GrigorNarekatsi } from './biographies/Grigor_Narekatsi_Biography'
+import { biography as NersesShnorhali } from './biographies/Nerses_Shnorhali_Biography'
+import { biography as MkhitarGosh } from './biographies/Mkhitar_Gosh_Biography'
+import { biography as TorosRoslin } from './biographies/Toros_Roslin_Biography'
+import { biography as MkhitarSebastatsi } from './biographies/Mkhitar_Sebastatsi_Biography'
+import { biography as SayatNova } from './biographies/Sayat_Nova_Biography'
+
 // Only published profiles are included in browser-facing catalog bundles.
 export const publishedBiographies: Record<string, Partial<Person>> = {
+  'khorenatsi': { ...MovsesKhorenatsi, source: historicalProfileSources['khorenatsi'] },
+  'shirakatsi': { ...AnaniaShirakatsi, source: historicalProfileSources['shirakatsi'] },
+  'david-anhaght': { ...DavitAnhaght, source: historicalProfileSources['david-anhaght'] },
+  'tatevatsi': { ...GrigorTatevatsi, source: historicalProfileSources['tatevatsi'] },
+  'narekatsi': { ...GrigorNarekatsi, source: historicalProfileSources['narekatsi'] },
+  'shnorhali': { ...NersesShnorhali, source: historicalProfileSources['shnorhali'] },
+  'gosh': { ...MkhitarGosh, source: historicalProfileSources['gosh'] },
+  'roslin': { ...TorosRoslin, source: historicalProfileSources['roslin'] },
+  'sebastatsi': { ...MkhitarSebastatsi, source: historicalProfileSources['sebastatsi'] },
+  'sayat-nova': { ...SayatNova, source: historicalProfileSources['sayat-nova'] },
   'abovyan': biography2,
   'abraham-alikhanov': biography80,
   'aghayan': biography4,

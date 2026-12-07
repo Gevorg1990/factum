@@ -1,5 +1,15 @@
 // Local portraits determine which Armenian profiles are published.
 export const armenianPortraits: Record<string, string> = {
+  'khorenatsi': '/images/armenian-people/Movses_Khorenatsi.webp',
+  'shirakatsi': '/images/armenian-people/Anania_Shirakatsi.webp',
+  'david-anhaght': '/images/armenian-people/Davit_Anhaght.webp',
+  'tatevatsi': '/images/armenian-people/Grigor_Tatevatsi.webp',
+  'narekatsi': '/images/armenian-people/Grigor_Narekatsi.webp',
+  'shnorhali': '/images/armenian-people/Nerses_Shnorhali.webp',
+  'gosh': '/images/armenian-people/Mkhitar_Gosh.webp',
+  'roslin': '/images/armenian-people/Toros_Roslin.webp',
+  'sebastatsi': '/images/armenian-people/Mkhitar_Sebastatsi.webp',
+  'sayat-nova': '/images/armenian-people/Sayat_Nova.webp',
   saroyan: '/images/armenian-people/William_Saroyan.webp',
   sevak: '/images/armenian-people/Paruyr_Sevak.webp',
   mkhitaryan: '/images/armenian-people/Henrikh_Mkhitaryan.webp',
@@ -46,6 +56,16 @@ const commonsPortrait = (file: string, label: string) => ({
 })
 
 export const portraitCredits: Partial<Record<string, ReturnType<typeof commonsPortrait>>> = {
+  'khorenatsi': commonsPortrait("Movses Khorenatsi (1).jpg", '23artashes · Երեմ Վարդանյանի քանդակից հատված · CC BY-SA 3.0'),
+  'shirakatsi': commonsPortrait("Անանիա Շիրակացու հուշարձանը Մատենադարանի մոտ.jpg", 'Մաղաք Խաչատրյան · Գրիգոր Բադալյանի քանդակից հատված · CC BY-SA 4.0'),
+  'david-anhaght': commonsPortrait("David the Invincible statue (1985), Yerevan, Armenia.jpg", 'Yerevantsi · Սերժ Մեհրաբյանի քանդակից հատված · CC BY-SA 4.0'),
+  'tatevatsi': commonsPortrait("Commentary to David's psalms - portrait of Grigor Tatevatsi 1449.jpg", 'Մատենադարան · 1449 թ. ձեռագիր № 1203 · մանրանկարի հատված · հանրային սեփականություն'),
+  'narekatsi': commonsPortrait("Grigor Narekatsi 1.jpg", 'Մատենադարան · 1173 թ. ձեռագիր № 1568 · մանրանկարի հատված · հանրային սեփականություն'),
+  'shnorhali': commonsPortrait("Nerses shnorhali illustration.jpeg", 'Հովհաննես Գայծակյան · 1898 թ. հրատարակության պատկերից հատված · հանրային սեփականություն'),
+  'gosh': commonsPortrait("2014 Erywań, Matenadaran (08).jpg", 'Marcin Konsek · Ղուկաս Չուբարյանի քանդակից հատված · CC BY-SA 4.0'),
+  'roslin': commonsPortrait("Toros Roslin statue in Yerevan 01.JPG", 'Arman musikyan · Արշամ Շահինյանի քանդակից հատված · CC BY-SA 3.0'),
+  'sebastatsi': commonsPortrait("Portrait de Pierre Mékhitar (Saint Lazare des Arméniens, Venise) (5182840694)(crop).jpg", 'Jean-Pierre Dalbéra · Սուրբ Ղազարի հավաքածուի դիմանկարից հատված · CC BY 2.0'),
+  'sayat-nova': commonsPortrait("Sayat-Nova 02.jpg", 'H-dayan · Երևանի հուշաղբյուրի դիմաքանդակից հատված · CC BY-SA 3.0'),
   ayvazovsky: commonsPortrait('Aivazovsky - Self-portrait 1874 (cropped).jpg', 'Հովհաննես Այվազովսկի · ինքնադիմանկար, 1874 · հանրային սեփականություն'),
   babajanyan: commonsPortrait('Arno Babajanyan 2.JPG', 'Ցոլակ Հովսեփյան · CC BY-SA 4.0'),
   charents: commonsPortrait('Yeghishe Charents Armenian poet.jpg', 'Անհայտ լուսանկարիչ · հանրային սեփականություն'),

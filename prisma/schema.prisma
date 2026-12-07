@@ -49,6 +49,23 @@ model User {
   edits Content[] @relation("Editor")
   audit AuditLog[]
   avatar ProfileAvatar?
+  presence UserPresence?
+  confirmedDonations ConfirmedDonation[]
+}
+model UserPresence {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  section String
+  seenAt DateTime @default(now())
+  @@index([seenAt])
+}
+model ConfirmedDonation {
+  id String @id
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amountAmd Int
+  receivedAt DateTime
+  @@index([userId, receivedAt, id])
 }
 model ProfileAvatar {
   userId String @id

@@ -1,3 +1,4 @@
+import { historicalArmenianWorks, historicalProfileSources } from './historicalArmenianWorks'
 import { armenianProfileWorks } from './armenianProfileWorks'
 import { alikhanovAdditionalWorks } from './biographies/Abraham_Alikhanov_Biography'
 import { aznavourAdditionalWorks } from './biographies/Charles_Aznavour_Biography'
@@ -201,8 +202,9 @@ function parsePeople(text: string): Person[] {
     const values = line.split('|').map(value => value.trim())
     if (values.length !== 10 || values.some(value => !value)) throw new Error('Invalid Armenian biography row')
     const [id, name, years, category, role, bio, work, description, significance, reference] = values as [string, string, string, PersonCategory, string, string, string, string, string, string]
-    const extraWorks = id === 'teryan' ? teryanWorks : {}
-    return { id, name, years, category, role, bio, isArmenian: true, works: [work, ...Object.keys(extraWorks)], workInformation: { [work]: { description, significance }, ...extraWorks }, source: biographySources[id] || { name: `Վիքիպեդիա · ${name}`, url: `https://en.wikipedia.org/wiki/${encodeURIComponent(reference)}` }, portraitTitle: reference.replaceAll('_', ' '), portraitLanguage: 'en' }
+    const extraWorks = id === 'teryan' ? teryanWorks : historicalArmenianWorks[id] || {}
+    const historicalSource = historicalProfileSources[id]
+    return { id, name, years, category, role, bio, isArmenian: true, works: [work, ...Object.keys(extraWorks)], workInformation: { [work]: { description, significance, ...(historicalSource ? { sources: [historicalSource] } : {}) }, ...extraWorks }, source: historicalSource || biographySources[id] || { name: `Վիքիպեդիա · ${name}`, url: `https://en.wikipedia.org/wiki/${encodeURIComponent(reference)}` }, portraitTitle: reference.replaceAll('_', ' '), portraitLanguage: 'en' }
   })
 }
 

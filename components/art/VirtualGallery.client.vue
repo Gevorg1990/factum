@@ -86,7 +86,7 @@ let touchId: number | undefined
 const keys = new Set<string>()
 const selectable: THREE.Object3D[] = []
 const artworkMeshes=new Map<string,THREE.Mesh>()
-const pendingArtworks: {room:number;load:()=>void}[] = []
+const pendingArtworks: {room:number;load:()=>Promise<void>}[] = []
 const artworkViews = new Map<string,{room:number;x:number;z:number;rotation:number;width:number;height:number;centerY:number}>()
 const loadedRooms = new Set<number>()
 const textures: THREE.Texture[] = []
@@ -225,7 +225,7 @@ function startJourney(route:GalleryPoint[],room:number,speed?:number){
 function loadRoom(index:number) {
   if(loadedRooms.has(index))return
   loadedRooms.add(index)
-  pendingArtworks.filter(item=>item.room===index).forEach(item=>item.load())
+  return Promise.allSettled(pendingArtworks.filter(item=>item.room===index).map(item=>item.load()))
 }
 function loadNearbyRooms(){
   for(let index=0;index<6;index++){
@@ -795,7 +795,7 @@ function touchStart(event:PointerEvent){event.preventDefault();clearPendingTap()
 function touchMove(event:PointerEvent){if(event.pointerId!==touchId)return;const rect=(event.currentTarget as HTMLElement).getBoundingClientRect();joystick.value={x:THREE.MathUtils.clamp((event.clientX-rect.left-rect.width/2)/38,-1,1),y:THREE.MathUtils.clamp((event.clientY-rect.top-rect.height/2)/38,-1,1)};journey=undefined;if(Math.abs(joystick.value.x)+Math.abs(joystick.value.y)>.05)leaveArtwork()}
 function touchEnd(event:PointerEvent){if(event.pointerId===touchId){joystick.value={x:0,y:0};touchId=undefined}}
 
-onMounted(()=>{
+onMounted(async()=>{
   try {
     mobile.value=window.matchMedia('(pointer: coarse)').matches
     renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
@@ -830,6 +830,8 @@ onMounted(()=>{
     }
     listen(renderer.domElement,'pointercancel',cancelDrag);listen(renderer.domElement,'lostpointercapture',cancelDrag)
     listen(renderer.domElement,'webglcontextlost',((event:Event)=>{event.preventDefault();failed.value=true;emit('error')}) as EventListener)
+    const firstRoom = galleryBranchedRoomAt(camera.position.x,camera.position.z,extraRooms.value,branches.value)
+    const initialArtwork = loadRoom(firstRoom)
     renderer.setAnimationLoop(time=>{
       if(disposed||!visible||document.hidden||!renderer)return
       const moving=keys.size>0||Math.abs(joystick.value.x)+Math.abs(joystick.value.y)>.05||Boolean(journey)
@@ -907,6 +909,13 @@ onMounted(()=>{
       }else{positionArtworkControls();if(loupeEnabled.value)positionLoupe()}
       updateAim(time,!moving&&!turning&&!drag&&touchId===undefined&&walkVelocity.lengthSq()<=.01)
     })
+    let artworkTimeout: ReturnType<typeof setTimeout> | undefined
+    try {
+      await Promise.race([initialArtwork, new Promise(resolve => { artworkTimeout = setTimeout(resolve, 5_000) })])
+    } finally {
+      clearTimeout(artworkTimeout)
+    }
+    if (disposed) return
     loading.value=false;emit('ready')
   } catch(error) {console.error('Art gallery WebGL initialization failed',error);failed.value=true;loading.value=false;emit('error')}
 })
@@ -928,7 +937,8 @@ onUnmounted(()=>{
  <Teleport to="body" :disabled="!fullscreenFallback">
   <div ref="host" :class="['virtual-gallery',{expanded:fullscreenFallback}]" tabindex="0" aria-label="Ինտերակտիվ արվեստի պատկերասրահ">
     <div ref="canvasHost" class="gallery-canvas" />
-    <div v-if="loading || failed" class="gallery-loading" role="status">{{failed?'3D ցուցադրությունը հասանելի չէ․ գործերը կարող ես դիտել ներքևում։':'Բացվում են արվեստի սրահները…'}}</div>
+    <SiteLoader v-if="loading" mode="region" label="Բացվում են արվեստի սրահները…" />
+    <div v-else-if="failed" class="gallery-loading" role="status">3D ցուցադրությունը հասանելի չէ․ գործերը կարող ես դիտել ներքևում։</div>
     <div v-if="!failed" class="gallery-hud">
       <span class="gallery-room-label">{{galleryRooms[activeRoom]?.name||galleryBranchName(activeRoom)||`Պատկերասրահի նոր սրահ ${activeRoom-5}`}}</span>
       <span v-if="indicatedArtwork" class="gallery-controls-hint gallery-hover-artwork"><strong>{{indicatedArtwork.title}}</strong><small>{{[indicatedArtwork.creator,indicatedArtwork.date].filter(Boolean).join(' · ')}}</small></span>

@@ -38,6 +38,85 @@ function commonsImage(filename: string, alt: string, author: string, license = '
 
 export const monumentRecords: PersonMonument[] = [
   {
+    id: 'khorenatsi-matenadaran', personId: 'khorenatsi', name: 'Մովսես Խորենացու հուշարձան',
+    city: 'Երևան', location: 'Մատենադարանի գլխավոր շենքի դիմաց', installedYear: 1964, sculptor: 'Երեմ Վարդանյան',
+    image: { ...commonsImage('Movses Khorenatsi (1).jpg', 'Խորենացու բազալտե արձանը Մատենադարանի դիմաց', '23artashes', 'CC BY-SA 3.0'), src: '/images/monuments/historical/khorenatsi-matenadaran.webp' },
+    source: { name: 'Visit Yerevan · Մատենադարան', url: 'https://visityerevan.am/places/details/52/en/' },
+  },
+  {
+    id: 'shirakatsi-matenadaran', personId: 'shirakatsi', name: 'Անանիա Շիրակացու հուշարձան',
+    city: 'Երևան', location: 'Մատենադարանի գլխավոր շենքի դիմաց', installedYear: 1963, sculptor: 'Գրիգոր Բադալյան',
+    image: { ...commonsImage('Անանիա Շիրակացու հուշարձանը Մատենադարանի մոտ.jpg', 'Շիրակացու բազալտե արձանը Մատենադարանի դիմաց', 'Մաղաք Խաչատրյան'), src: '/images/monuments/historical/shirakatsi-matenadaran.webp' },
+    source: { name: 'Visit Yerevan · Մատենադարան', url: 'https://visityerevan.am/places/details/52/en/' },
+  },
+  {
+    id: 'shirakatsi-ysu', personId: 'shirakatsi', name: 'Անանիա Շիրակացու արձան Երևանի պետական համալսարանում',
+    city: 'Երևան', location: 'Երևանի պետական համալսարանի տարածք, Ալեք Մանուկյան փողոց',
+    image: { ...commonsImage('YSU Shirakatsi statue.jpg', 'Անանիա Շիրակացու արձանը Երևանի պետական համալսարանի տարածքում', 'H-dayan', 'CC BY-SA 3.0'), src: '/images/monuments/historical/shirakatsi-ysu.webp' },
+    source: { name: 'Հուշարձանի տեղադրության լուսանկարներ', url: 'https://commons.wikimedia.org/wiki/Category:Statue_of_Anania_Shirakatsi,_Yerevan' },
+  },
+  {
+    id: 'david-anhaght-yerevan', personId: 'david-anhaght', name: 'Դավիթ Անհաղթի հուշարձան',
+    city: 'Երևան', location: 'Դավիթ Անհաղթի փողոց, Քանաքեռ-Զեյթուն', installedYear: 1985,
+    sculptor: 'Սերժ Մեհրաբյան', architect: 'Էդուարդ Սաֆարյան',
+    image: { ...commonsImage('David the Invincible statue (1985), Yerevan, Armenia.jpg', 'Դավիթ Անհաղթի նստած արձանը Երևանի Զեյթուն թաղամասում', 'Yerevantsi'), src: '/images/monuments/historical/david-anhaght-yerevan.webp' },
+    source: { name: 'Visit Yerevan · Դավիթ Անհաղթի անվան զբոսայգի', url: 'https://www.visityerevan.am/places/details/290/am/' },
+  },
+  {
+    id: 'tatevatsi-matenadaran', personId: 'tatevatsi', name: 'Գրիգոր Տաթևացու հուշարձան',
+    city: 'Երևան', location: 'Մատենադարանի գլխավոր շենքի դիմաց', installedYear: 1967, sculptor: 'Ադիբեկ Գրիգորյան',
+    image: { ...commonsImage('Grigor Tatevatsi statue, Matenadaran, Yerevan, Armenia.jpg', 'Տաթևացու արձանը Մատենադարանի պատի առջև', 'Benoît Prieur', 'CC0'), src: '/images/monuments/historical/tatevatsi-matenadaran.webp' },
+    source: { name: 'Visit Yerevan · Մատենադարան', url: 'https://visityerevan.am/places/details/52/en/' },
+  },
+  {
+    id: 'tatevatsi-tatev', personId: 'tatevatsi', name: 'Գրիգոր Տաթևացու դամբարան',
+    city: 'Տաթև', location: 'Տաթևի վանք, Սուրբ Պողոս-Պետրոս տաճարին կից',
+    image: { ...commonsImage('Grigor Tatevatsi Mausoleum, Tatev Monastery.jpg', 'Տաթևացու դամբարանը Տաթևի վանական համալիրում', 'WikiLiis'), src: '/images/monuments/historical/tatevatsi-tatev.webp' },
+    source: { name: 'Հայաստանի հաշվառված հուշարձան · 9.97/9.6', url: 'https://commons.wikimedia.org/wiki/Category:Tatev_(tomb_of_Grigor_Tatevatsi)' },
+  },
+  {
+    id: 'narekatsi-malatia', personId: 'narekatsi', name: 'Գրիգոր Նարեկացու հուշարձան',
+    city: 'Երևան', location: 'Մալաթիայի պուրակ, Սեբաստիայի փողոց',
+    image: { ...commonsImage('Statue of Gregory of Narek, Yerevan (2).jpg', 'Նարեկացու հուշարձանը Մալաթիայի պուրակում', 'Armineaghayan', 'CC BY-SA 3.0'), src: '/images/monuments/historical/narekatsi-malatia.webp' },
+    source: { name: 'Visit Yerevan', url: 'https://www.visityerevan.am/places/details/165/en/' },
+  },
+  {
+    id: 'gosh-matenadaran', personId: 'gosh', name: 'Մխիթար Գոշի հուշարձան Մատենադարանի դիմաց',
+    city: 'Երևան', location: 'Մատենադարանի գլխավոր շենքի դիմաց', installedYear: 1967, sculptor: 'Ղուկաս Չուբարյան',
+    image: { ...commonsImage('2014 Erywań, Matenadaran (08).jpg', 'Մխիթար Գոշի բազալտե արձանը Մատենադարանի դիմաց', 'Marcin Konsek'), src: '/images/monuments/historical/gosh-matenadaran.webp' },
+    source: { name: 'Visit Yerevan · Մատենադարան', url: 'https://visityerevan.am/places/details/52/en/' },
+  },
+  {
+    id: 'gosh-goshavank', personId: 'gosh', name: 'Մխիթար Գոշի արձան Գոշավանքում',
+    city: 'Գոշ', location: 'Գոշավանքի վանական համալիր, Տավուշի մարզ',
+    image: { ...commonsImage('Mkhitar Gosh Statue 2015 jun pic 02.JPG', 'Մխիթար Գոշի նստած արձանը Գոշավանքի տարածքում', 'Arman musikyan'), src: '/images/monuments/historical/gosh-goshavank.webp' },
+    source: { name: 'Հայաստանի զբոսաշրջության կոմիտե', url: 'https://armenia.travel/destination/goshavank-monastery/' },
+  },
+  {
+    id: 'roslin-matenadaran', personId: 'roslin', name: 'Թորոս Ռոսլինի հուշարձան',
+    city: 'Երևան', location: 'Մատենադարանի գլխավոր շենքի դիմաց', installedYear: 1967, sculptor: 'Արշամ Շահինյան',
+    image: { ...commonsImage('Toros Roslin statue in Yerevan 01.JPG', 'Թորոս Ռոսլինի բազալտե արձանը Մատենադարանի դիմաց', 'Arman musikyan', 'CC BY-SA 3.0'), src: '/images/monuments/historical/roslin-matenadaran.webp' },
+    source: { name: 'Visit Yerevan', url: 'https://visityerevan.am/places/details/453/en/' },
+  },
+  {
+    id: 'sebastatsi-venice', personId: 'sebastatsi', name: 'Մխիթար Սեբաստացու արձան Սուրբ Ղազար կղզում',
+    city: 'Վենետիկ', location: 'Սուրբ Ղազար կղզի, Մխիթարյան միաբանության վանքի բակ',
+    image: { ...commonsImage('La statue de Mekhitar à San Lazzaro degli Armeni (lagune de Venise) (1620734998).jpg', 'Մխիթար Սեբաստացու արձանը Սուրբ Ղազարի միաբանության բակում', 'Jean-Pierre Dalbéra', 'CC BY 2.0'), src: '/images/monuments/historical/sebastatsi-venice.webp' },
+    source: { name: 'Աշխարհի հայկական հուշարձանները', url: 'https://www.viva.am/docs/default-source/csr-books/armenian-monuments-of-the-world_1.pdf#page=26' },
+  },
+  {
+    id: 'sayat-nova-yerevan', personId: 'sayat-nova', name: 'Սայաթ-Նովայի հուշաղբյուր',
+    city: 'Երևան', location: 'Սայաթ-Նովայի պողոտայի և Նալբանդյան փողոցի խաչմերուկ',
+    image: { ...commonsImage('Sayat-Nova 02.jpg', 'Սայաթ-Նովայի Երևանի հուշաղբյուրի դիմաքանդակը և ջուրը', 'H-dayan', 'CC BY-SA 3.0'), src: '/images/monuments/historical/sayat-nova-yerevan.webp' },
+    source: { name: 'Visit Yerevan', url: 'https://www.visityerevan.am/places/details/452/en/' },
+  },
+  {
+    id: 'sayat-nova-tbilisi-grave', personId: 'sayat-nova', name: 'Սայաթ-Նովայի տապանաքար և հուշատախտակ',
+    city: 'Թբիլիսի', location: 'Հին Թբիլիսի, Սուրբ Գևորգ առաջնորդանիստ եկեղեցու բակ',
+    image: { ...commonsImage('Sayat Nova memorial.jpg', 'Սայաթ-Նովայի հուշատախտակն ու տապանաքարը Թբիլիսիի Սուրբ Գևորգ եկեղեցու մոտ', 'Yerevantsi'), src: '/images/monuments/historical/sayat-nova-tbilisi-grave.webp' },
+    source: { name: 'Հայաստանի հանրային ռադիո', url: 'https://hy.armradio.am/archives/92102' },
+  },
+  {
     id: 'khachaturian-concert-hall', personId: 'khachaturian',
     name: 'Արամ Խաչատրյանի հուշարձան', city: 'Երևան',
     location: 'Արամ Խաչատրյան համերգասրահի գլխավոր մուտքի դիմաց, Սայաթ-Նովայի պողոտա',

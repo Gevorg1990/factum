@@ -15,7 +15,7 @@ const vueUrl = new URL('file://' + require.resolve('vue')).href
 const encodeModule = source => 'data:text/javascript;base64,' + Buffer.from(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64')
 
 test('Armenian biographies have distinct identities and substantive work pages', () => {
-  assert.equal(armenianPeople.length, 28)
+  assert.equal(armenianPeople.length, 38)
   assert.equal(new Set(people.map(person => person.id)).size, people.length)
   assert.equal(new Set(armenianPeople.map(person => person.name)).size, armenianPeople.length)
   assert.ok(new Set(armenianPeople.map(person => person.category)).size >= 4)
@@ -61,11 +61,11 @@ test('people search covers the full catalog, combines with categories, and reset
     assert.equal(page.visible.value.length, 0)
     page.resetFilters()
     page.category.value = 'Գիտություն և տեխնոլոգիա'
-    assert.equal(page.filtered.value.length, 2)
+    assert.equal(page.filtered.value.length, armenianPeople.filter(person => person.category === 'Գիտություն և տեխնոլոգիա').length)
     page.search.value = 'աստղաֆիզիկոս'
     assert.deepEqual(page.visible.value.map(person => person.id), ['hambardzumyan'])
     page.resetFilters()
-    page.search.value = 'ՄԽԻԹԱՐՅԱՆ'
+    page.search.value = 'ՀԵՆՐԻԽ ՄԽԻԹԱՐՅԱՆ'
     assert.deepEqual(page.visible.value.map(person => person.id), ['mkhitaryan'])
     page.resetFilters()
     page.category.value = 'Գրականություն'

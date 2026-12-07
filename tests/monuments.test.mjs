@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { contentUrl, moduleUrl } from './helpers/catalog.mjs'
 const require = createRequire(import.meta.url)
@@ -33,7 +33,13 @@ test('each monument identifies a real profile, site, opening year and credited p
     assert.equal(new URL(monument.source.url).protocol, 'https:')
     if (monument.image) {
       assert.ok(monument.image.credit && monument.image.alt && monument.image.license)
-      for (const url of [monument.image.src, monument.image.sourceUrl, monument.image.licenseUrl]) assert.equal(new URL(url).protocol, 'https:')
+      if (monument.image.src.startsWith('/images/')) {
+        const asset = new URL('../public' + monument.image.src, import.meta.url)
+        assert.ok(existsSync(asset), monument.id)
+      } else {
+        assert.equal(new URL(monument.image.src).protocol, 'https:')
+      }
+      for (const url of [monument.image.sourceUrl, monument.image.licenseUrl]) assert.equal(new URL(url).protocol, 'https:')
     }
     const map = new URL(monumentMapUrl(monument))
     assert.equal(map.searchParams.get('api'), '1')

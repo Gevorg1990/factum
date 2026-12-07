@@ -14,7 +14,7 @@ export const libraryTopics = [
  {id:'philosophy',title:'Փիլիսոփայություն',short:'Փիլիսոփայություն',shelf:12,color:'#b8a583'},
 ] as const
 export interface LibraryBook {
- id:string;title:string;originalTitle:string;author:string;topic:string;shelf:number;color:string;language:'Հայերեն';description:string;file:string;source:string;cover:string;coverSource:string;coverCredit:string;coverLicense:string;edition:string;textLicense:string
+ id:string;title:string;originalTitle:string;author:string;topic:string;shelf:number;color:string;language:'Հայերեն';description:string;file:string;editionUrl?:string;source:string;cover:string;coverSource:string;coverCredit:string;coverLicense:string;edition:string;textLicense:string
 }
 const author='Հովհաննես Թումանյան'
 export const libraryBooks:readonly LibraryBook[] = [
