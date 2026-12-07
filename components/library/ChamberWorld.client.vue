@@ -24,14 +24,12 @@ const introLineDuration=5000
 const cameraStartDelay=4000
 const introStep=ref(-1)
 let introTimer:ReturnType<typeof setTimeout>|undefined
+let cameraTimer:ReturnType<typeof setTimeout>|undefined
 function showIntro(step:number){
  introStep.value=step
  introTimer=setTimeout(()=>{
   if(step+1<introLines.value.length){showIntro(step+1);return}
   introStep.value=-1
-  introTimer=setTimeout(()=>{
-   if(!archive.value)void startReflection()
-  },cameraStartDelay)
  },introLineDuration)
 }
 function endIntro(){clearTimeout(introTimer);introStep.value=-1}
@@ -43,14 +41,36 @@ function toggleArchiveList(){
  expandedMap.value=!expandedMap.value
 }
 const preview=ref<HTMLVideoElement>()
-let processor:Awaited<ReturnType<typeof import('~/utils/library/mirrorForeground').prepareMirrorForeground>>|undefined
+type MirrorForeground = typeof import('~/utils/library/mirrorForeground')
+type PreparedMirror = {
+ segmenter: Awaited<ReturnType<MirrorForeground['loadMirrorSegmenter']>>
+ prepareForeground: MirrorForeground['prepareMirrorForeground']
+}
+let pendingMirror:Promise<PreparedMirror|undefined>|undefined
+let processor:ReturnType<MirrorForeground['prepareMirrorForeground']>|undefined
 let reflectionRun=0
+function warmMirror(){
+ return pendingMirror ??= import('~/utils/library/mirrorForeground')
+  .then(async ({loadMirrorSegmenter,prepareMirrorForeground})=>({
+   segmenter:await loadMirrorSegmenter(`${modelBase}vendor/mirror/selfie-multiclass-v1.tflite`),
+   prepareForeground:prepareMirrorForeground,
+  }))
+  .catch(error=>{
+   if(import.meta.dev)console.warn('Could not load the local reflection model',error)
+   return undefined
+  })
+}
 function stopReflection(){
  clearReflection()
  if(props.cameraStream)emit('cameraStop')
 }
 function clearReflection(){
+ clearTimeout(cameraTimer)
+ cameraTimer=undefined
  reflectionRun++
+ const warming=pendingMirror
+ pendingMirror=undefined
+ void warming?.then(mirror=>mirror?.segmenter.close())
  if(preview.value)preview.value.srcObject=null
  processor?.stop()
  processor=undefined
@@ -69,28 +89,40 @@ async function startReflection(){
   stream.getVideoTracks().forEach(track=>{track.enabled=true})
   video.srcObject=stream
   await video.play()
-  if(run!==reflectionRun)return
-  if(props.mobile){
-   emit('reflection',video)
-   return
-  }
-  const {prepareMirrorForeground}=await import('~/utils/library/mirrorForeground')
-  if(run!==reflectionRun)return
-  const foreground=await prepareMirrorForeground(video,`${modelBase}vendor/mirror/selfie-multiclass-v1.tflite`)
-  if(run!==reflectionRun){foreground.stop();return}
-  processor=foreground
-  foreground.start(canvas=>emit('reflection',canvas),stopReflection)
  }catch(error){
   if(run===reflectionRun){
-   if(import.meta.dev)console.warn('Could not prepare the local reflection',error)
+   if(import.meta.dev)console.warn('Could not start the local reflection',error)
    stopReflection()
   }
+  return
  }
+ if(run!==reflectionRun)return
+ emit('reflection',video)
+ if(props.mobile)return
+ const mirror=await warmMirror()
+ if(run!==reflectionRun)return
+ pendingMirror=undefined
+ if(!mirror)return
+ try{
+  processor=mirror.prepareForeground(video,mirror.segmenter)
+ }catch(error){
+  mirror.segmenter.close()
+  if(import.meta.dev)console.warn('Could not prepare the local reflection filter',error)
+  return
+ }
+ processor.start(
+  canvas=>emit('reflection',canvas),
+  ()=>{if(run===reflectionRun)emit('reflection',video)},
+ )
 }
+
 watch(()=>props.introReady,ready=>{
  if(!ready||archive.value)return
- if(props.fallback&&props.cameraStream)stopReflection()
  introTimer=setTimeout(()=>showIntro(0),3000)
+ if(!props.cameraStream)return
+ if(props.fallback){stopReflection();return}
+ if(!props.mobile)void warmMirror()
+ cameraTimer=setTimeout(()=>{void startReflection()},cameraStartDelay)
 },{flush:'post'})
 watch(()=>props.cameraStream,stream=>{if(!stream)clearReflection()},{flush:'sync'})
 function leave(){endIntro();stopReflection();emit('leave')}

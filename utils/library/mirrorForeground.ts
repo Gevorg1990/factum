@@ -9,7 +9,18 @@ const scalar={
  wasmLoaderPath:new URL('../../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_nosimd_internal.js',import.meta.url).href,
  wasmBinaryPath:new URL('../../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_nosimd_internal.wasm',import.meta.url).href,
 }
-export async function prepareMirrorForeground(video:HTMLVideoElement,modelPath:string){
+export async function loadMirrorSegmenter(modelPath:string){
+ const files=await FilesetResolver.isSimdSupported()?simd:scalar
+ const makeSegmenter=(delegate:'GPU'|'CPU')=>ImageSegmenter.createFromOptions(files,{
+  baseOptions:{modelAssetPath:modelPath,delegate},
+  runningMode:'VIDEO',
+  outputConfidenceMasks:true,
+  outputCategoryMask:false,
+ })
+ return makeSegmenter('GPU').catch(()=>makeSegmenter('CPU'))
+}
+
+export function prepareMirrorForeground(video:HTMLVideoElement,segmenter:ImageSegmenter){
  const reflection=document.createElement('canvas')
  const foreground=document.createElement('canvas')
  const mask=document.createElement('canvas')
@@ -31,14 +42,6 @@ export async function prepareMirrorForeground(video:HTMLVideoElement,modelPath:s
  verticalFade.addColorStop(.8,'#000')
  verticalFade.addColorStop(.91,'rgba(0,0,0,0.5)')
  verticalFade.addColorStop(1,'transparent')
- const files=await FilesetResolver.isSimdSupported()?simd:scalar
- const makeSegmenter=(delegate:'GPU'|'CPU')=>ImageSegmenter.createFromOptions(files,{
-  baseOptions:{modelAssetPath:modelPath,delegate},
-  runningMode:'VIDEO',
-  outputConfidenceMasks:true,
-  outputCategoryMask:false,
- })
- const segmenter=await makeSegmenter('GPU').catch(()=>makeSegmenter('CPU'))
  let frame=0,closed=false,lastRun=-Infinity,lastVideo=-1
  let sourceWidth=video.videoWidth,sourceHeight=video.videoHeight
  let minFrameInterval=80

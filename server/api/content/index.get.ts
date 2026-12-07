@@ -2,6 +2,13 @@ import { z } from 'zod'
 import { Prisma } from '@prisma/client'
 import { kindSchema } from '../../../shared/cms'
 import { db, databaseEnabled } from '../../utils/db'
+function publicProfile(data: Prisma.JsonValue) {
+  if (!data || typeof data !== 'object' || Array.isArray(data) || !Object.hasOwn(data, 'biographyDocument')) return data
+  const profile = { ...data }
+  delete profile.biographyDocument
+  return profile
+}
+
 export default defineEventHandler(async event=>{
   const query=getQuery(event)
   const parsed=kindSchema.safeParse(query.kind)
@@ -19,12 +26,16 @@ export default defineEventHandler(async event=>{
   if(!databaseEnabled()) {
     const {getLegacyContent}=await import('../../utils/legacyContent')
     const rows=getLegacyContent().filter(x=>x.kind===kind&&(!armenian||x.data.isArmenian===true)&&(!key||x.key===key)&&(!(kind==='ARTICLE'&&subject)||x.data.listed!==false)&&(!subject||!field||x.data[field]===subject)&&(!q||x.title.toLowerCase().includes(q.toLowerCase())))
-    return {items:rows.slice((page-1)*limit,page*limit).map(x=>x.data),total:rows.length,page,limit,source:'files'}
+    return {items:rows.slice((page-1)*limit,page*limit).map(x=>kind==='PERSON'?publicProfile(x.data):x.data),total:rows.length,page,limit,source:'files'}
   }
   // Once configured, the database is authoritative; an outage must not silently restore deleted content.
   const where:Prisma.ContentWhereInput={...(kind==='ARTICLE'&&subject?{NOT:{publishedData:{path:['listed'],equals:false}}}:{}),...(armenian?{AND:[{publishedData:{path:['isArmenian'],equals:true}}]}:{}),kind,publishedData:{not:Prisma.DbNull},...(key?{key}:{}),...(subject&&field?{AND:[{publishedData:{path:[field],equals:subject}}]}:{}),...(q?{publishedData:{path:[kind==='PERSON'?'name':'title'],string_contains:q}}:{})}
   const [rows,total]=await db.$transaction([db.content.findMany({where,orderBy:{key:'asc'},take:limit,skip:(page-1)*limit,select:{key:true,publishedData:true}}),db.content.count({where})])
-  const items = rows.map(({ key, publishedData }) => kind === 'EVENT' ? { ...publishedData as Prisma.JsonObject, id: key } : publishedData)
+  const items = rows.map(({ key, publishedData }) => {
+    if (kind === 'PERSON') return publicProfile(publishedData)
+    if (kind === 'EVENT') return { ...publishedData as Prisma.JsonObject, id: key }
+    return publishedData
+  })
   if (kind === 'PERSON' && key && items.length === 1) {
     const profile = items[0] as Prisma.JsonObject
     const portrait = profile?.portrait
