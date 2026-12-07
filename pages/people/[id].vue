@@ -8,11 +8,12 @@ import type { PersonCatalogPage } from '~/shared/personCatalog'
 const route = useRoute()
 const publishedPeople = await usePublishedContent('PERSON', people.filter(item => item.id === route.params.id), {key:String(route.params.id)})
 const person = computed(() => publishedPeople[0])
-const portraitCredit = computed(() => {
+const hasPortraitAttribution = computed(() => {
   const profile = person.value
-  if (profile?.portraitCredit) return profile.portraitCredit
-  if (!profile || (profile.portrait && profile.portrait !== localPortraits[profile.id])) return
-  return portraitCredits[profile.id]
+  if (!profile) return false
+  if (profile.portraitCredit) return profile.portraitCredit.label !== 'Դիտել սկզբնաղբյուրը'
+  if (profile.portrait && profile.portrait !== localPortraits[profile.id]) return false
+  return /\bCC BY\b/.test(portraitCredits[profile.id]?.label ?? '')
 })
 if (!person.value) throw createError({statusCode:404,statusMessage:'Անձը չի գտնվել'})
 const { toggleSaved, saved } = useProgress()
@@ -92,8 +93,8 @@ useSavedScroll(() => route.hash === '#saved-person' ? 'saved-person' : undefined
       </section>
       <p v-if="person.biographyDocument" class="mt-6"><a :href="person.biographyDocument.url" download class="gold underline underline-offset-4">Ներբեռնել կենսագրությունը · DOCX</a></p>
       <p v-if="person.source" class="muted text-sm mt-6"><a :href="person.source.url" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">Աղբյուր՝ {{ person.source.name }} ↗<span class="sr-only"> (բացվում է նոր ներդիրում)</span></a></p>
-      <p v-if="portraitCredit" class="muted text-sm mt-6">Դիմանկարի աղբյուրը՝ <a :href="portraitCredit.url" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">{{ portraitCredit.label }} ↗</a></p>
       </details>
+      <NuxtLink v-if="hasPortraitAttribution" :to="{ path: '/terms', query: { portrait: person.id }, hash: '#portrait-attribution' }" no-prefetch class="muted text-sm underline underline-offset-4 mt-3 inline-block">Պատկերի հեղինակային տվյալներ</NuxtLink>
       <PersonMonuments :person-id="person.id" :name="person.name" />
       <h2 class="text-xl font-bold mt-8 mb-3">Հայտնի գործեր և ձեռքբերումներ</h2>
       <div v-if="galleryWorks.length || libraryWorks.length" class="person-catalog">
