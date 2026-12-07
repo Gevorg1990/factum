@@ -17,7 +17,7 @@ const introLines=computed(()=>{
  const name=introName.value
  return [
   `${name ? `Հարգելի՛ ${name}, ` : ''}Դուք հաղթահարեցիք բոլոր առաջադրանքները և հասաք գաղտնի սենյակ։`,
-  'Ամենամեծ հրաշքը հիմա սենյակում է։ Ուշադիր փնտրիր։',
+  'Հրաշքը հիմա սենյակում է։ Ուշադիր փնտրիր։',
  ] as const
 })
 const introLineDuration=5000
