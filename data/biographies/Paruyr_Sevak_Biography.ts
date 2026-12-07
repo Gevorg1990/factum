@@ -28,8 +28,8 @@ export const biography: Partial<Person> = {
     }
   ],
   "source": {
-    "name": "Վիքիպեդիա · Պարույր Սևակ",
-    "url": "https://en.wikipedia.org/wiki/Paruyr_Sevak"
+    "name": "Պարույր Սևակի տուն-թանգարան",
+    "url": "https://paruyr-sevak.mus.am/en/"
   },
   "biographyDocument": {
     "name": "Պարույր Սևակ · կենսագրություն · DOCX",

@@ -24,6 +24,12 @@ import { biography as isahakyan } from './biographies/Avetik_Isahakyan_Biography
 import { biography as parajanov } from './biographies/Sergey_Parajanov_Biography'
 import { biography as frunzik } from './biographies/Mher_Mkrtchyan_Biography'
 
+import { biography as WilliamSaroyan } from './biographies/William_Saroyan_Biography'
+import { biography as ParuyrSevak } from './biographies/Paruyr_Sevak_Biography'
+import { biography as HenrikhMkhitaryan } from './biographies/Henrikh_Mkhitaryan_Biography'
+import { biography as DjivanGasparyan } from './biographies/Djivan_Gasparyan_Biography'
+import { biography as TigranMansuryan } from './biographies/Tigran_Mansuryan_Biography'
+
 // Only published profiles are included in browser-facing catalog bundles.
 export const publishedBiographies: Record<string, Partial<Person>> = {
   'abovyan': biography2,
@@ -50,4 +56,9 @@ export const publishedBiographies: Record<string, Partial<Person>> = {
   petrosian,
   saryan,
   tamanyan,
+  saroyan: WilliamSaroyan,
+  sevak: ParuyrSevak,
+  mkhitaryan: HenrikhMkhitaryan,
+  'djivan-gasparyan': DjivanGasparyan,
+  mansurian: TigranMansuryan,
 }

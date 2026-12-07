@@ -28,8 +28,8 @@ export const biography: Partial<Person> = {
     }
   ],
   "source": {
-    "name": "Վիքիպեդիա · Ջիվան Գասպարյան",
-    "url": "https://en.wikipedia.org/wiki/Djivan_Gasparyan"
+    "name": "Հայ ազգային երաժշտություն",
+    "url": "https://anmmedia.am/hy/news/concert-dedicated-to-armenian-duduk-player-jivan-gasparyan-to-be-held-in-yerevan/944"
   },
   "biographyDocument": {
     "name": "Ջիվան Գասպարյան · կենսագրություն · DOCX",

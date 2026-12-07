@@ -15,7 +15,7 @@ const vueUrl = new URL('file://' + require.resolve('vue')).href
 const encodeModule = source => 'data:text/javascript;base64,' + Buffer.from(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64')
 
 test('Armenian biographies have distinct identities and substantive work pages', () => {
-  assert.equal(armenianPeople.length, 23)
+  assert.equal(armenianPeople.length, 28)
   assert.equal(new Set(people.map(person => person.id)).size, people.length)
   assert.equal(new Set(armenianPeople.map(person => person.name)).size, armenianPeople.length)
   assert.ok(new Set(armenianPeople.map(person => person.category)).size >= 4)
@@ -66,7 +66,7 @@ test('people search covers the full catalog, combines with categories, and reset
     assert.deepEqual(page.visible.value.map(person => person.id), ['hambardzumyan'])
     page.resetFilters()
     page.search.value = 'ՄԽԻԹԱՐՅԱՆ'
-    assert.equal(page.visible.value.length, 0)
+    assert.deepEqual(page.visible.value.map(person => person.id), ['mkhitaryan'])
     page.resetFilters()
     page.category.value = 'Գրականություն'
     page.search.value = 'Մթնաձոր'
@@ -96,7 +96,7 @@ test('portrait lookup uses each person’s actual reference title and language',
     assert.equal(fetched[1].hostname, 'hy.wikipedia.org')
     assert.equal(fetched[1].searchParams.get('titles'), 'Հովհաննես Թումանյան')
     await assert.rejects(handler({ id: 'not-a-person' }), error => error.statusCode === 404)
-    await assert.rejects(handler({ id: 'mkhitaryan' }), error => error.statusCode === 404)
+    await assert.rejects(handler({ id: 'nazaryan' }), error => error.statusCode === 404)
     assert.equal(fetched.length, 2)
   } finally { delete globalThis.__portraitTest }
 })

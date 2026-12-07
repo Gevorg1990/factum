@@ -8,7 +8,7 @@ import { cardTheme, gameAccents } from '~/data/cardThemes'
 import { ArrowRight, Sparkles, BookOpen, CircleHelp, Brain, Users, Globe2, ChevronRight, ChevronLeft } from 'lucide-vue-next'
 const [subjects, armenianPeople, timeline, facts] = await Promise.all([
   usePublishedContent('CATEGORY',[...legacySubjects,...collectionSubjects.map(item=>({...item,img:item.slug}))]),
-  usePublishedContent('PERSON',legacyPeople,{limit:20,armenian:true}),
+  usePublishedContent('PERSON',legacyPeople,{limit:32,armenian:true}),
   usePublishedContent<typeof legacyTimeline[number] & { id?: string }>('EVENT',legacyTimeline,{limit:20}),
   usePublishedContent('FACT',legacyFacts,{limit:24}),
 ])

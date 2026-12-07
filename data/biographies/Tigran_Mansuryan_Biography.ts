@@ -24,12 +24,12 @@ export const biography: Partial<Person> = {
     },
     {
       "date": "2011",
-      "text": "Առաջին անգամ հնչել է «Ռեքվիեմ»-ը։"
+      "text": "Ստեղծել է «Ռեքվիեմ»-ը՝ նվիրված Հայոց ցեղասպանության զոհերի հիշատակին։"
     }
   ],
   "source": {
-    "name": "Վիքիպեդիա · Տիգրան Մանսուրյան",
-    "url": "https://en.wikipedia.org/wiki/Tigran_Mansurian"
+    "name": "ECM Records · Կենսագրություն",
+    "url": "https://ecmrecords.com/artists/tigran-mansurian/"
   },
   "biographyDocument": {
     "name": "Տիգրան Մանսուրյան · կենսագրություն · DOCX",

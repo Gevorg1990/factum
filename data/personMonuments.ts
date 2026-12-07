@@ -394,6 +394,44 @@ export const monumentRecords: PersonMonument[] = [
     image: commonsImage('Komitas Pantheon, Yerevan, Alexander Tamanyan Grave 01.jpg', 'Ալեքսանդր Թամանյանի մահարձանը Երևանի Կոմիտասի անվան պանթեոնում', '23artashes'),
     source: { name: 'Վիքիպահեստ · Մահարձանի լուսանկարներ', url: 'https://commons.wikimedia.org/wiki/Category:Grave_of_Alexander_Tamanyan' },
   },
+  {
+    id: 'saroyan-yerevan-mashtots', personId: 'saroyan',
+    name: 'Վիլյամ Սարոյանի հուշարձան', city: 'Երևան',
+    location: 'Մաշտոցի պողոտայի և Մոսկովյան փողոցի խաչմերուկի մոտ',
+    openedYear: 2008, sculptor: 'Դավիթ Երևանցի (Բաբայան)', architect: 'Լևոն Իգիթյան, Ռուբեն Հասրաթյան',
+    image: commonsImage('Namrood-20241230-Yerevan-William-Saroyan-Monument-01.jpg', 'Վիլյամ Սարոյանի արձանը Երևանի կենտրոնում', 'Namrood'),
+    source: { name: 'Visit Yerevan', url: 'https://visityerevan.am/places/details/96/en/' },
+  },
+  {
+    id: 'saroyan-yerevan-pantheon', personId: 'saroyan',
+    name: 'Վիլյամ Սարոյանի մահարձան', city: 'Երևան',
+    location: 'Կոմիտասի անվան պանթեոն, Արշակունյաց պողոտա',
+    image: commonsImage("William Saroyan's grave, Yerevan 01.jpg", 'Վիլյամ Սարոյանի մահարձանը Երևանի Կոմիտասի անվան պանթեոնում', 'GeoO'),
+    source: { name: 'Ֆրեզնոյի հայկական թանգարան', url: 'https://armof.org/tours/william-saroyan-tour/' },
+  },
+  {
+    id: 'sevak-yerevan-school', personId: 'sevak',
+    name: 'Պարույր Սևակի հուշապատ', city: 'Երևան',
+    location: 'Պարույր Սևակի անվան թիվ 123 դպրոցի պատին, Էրեբունի',
+    installedYear: 1978, sculptor: 'Արա Շիրազ', architect: 'Ջիմ Թորոսյան',
+    image: commonsImage('Հուշարձան Պարոյր Սևակին (4).jpg', 'Պարույր Սևակի բրոնզե կերպարը դպրոցի հուշապատին', 'Armineaghayan', 'CC BY-SA 3.0'),
+    source: { name: 'Հայաստանի կենտրոնական բանկ · Պարույր Սևակի հուշարձանը', url: 'https://www.cba.am/file_manager/Currency/Programs/Dram-2018.pdf#page=42' },
+  },
+  {
+    id: 'sevak-zangakatun-grave', personId: 'sevak',
+    name: 'Պարույր Սևակի մահարձան', city: 'Զանգակատուն',
+    location: 'Պարույր Սևակի տուն-թանգարանի բակ, Արարատի մարզ',
+    image: commonsImage('Grave of Paruyr Sevak 04.jpg', 'Պարույր Սևակի մահարձանը Զանգակատան տուն-թանգարանի բակում', '23artashes'),
+    source: { name: 'ՀՀ իրավական տեղեկատվական համակարգ · Արարատի մարզի հուշարձաններ', url: 'https://old.arlis.am/documentview.aspx?docID=210715' },
+  },
+  {
+    id: 'djivan-gasparyan-yerevan-pantheon', personId: 'djivan-gasparyan',
+    name: 'Ջիվան Գասպարյանի կիսանդրի-մահարձան', city: 'Երևան',
+    location: 'Կոմիտասի անվան պանթեոն, Արշակունյաց պողոտա',
+    openedYear: 2022, openedDate: '2022 թ. հուլիսի 6', sculptor: 'Ալեքսան Բաբայան', architect: 'Ալեքսան Բաբայան',
+    image: commonsImage('Ջիվան Գասպարյանի հուշաքարը Կոմիտասի անվան զբոսայգու պանթեոնում.jpg', 'Ջիվան Գասպարյանի մահարձանը Երևանի Կոմիտասի անվան պանթեոնում', 'Արարատ Թրվանց'),
+    source: { name: 'Հայաստանի հանրային ռադիո', url: 'https://en.armradio.am/2022/07/06/djivan-gasparyans-bronze-bust-unveiled-at-komitas-pantheon-in-yerevan/' },
+  },
 ]
 
 export const personMonuments = monumentRecords.filter(monument => Boolean(armenianPortraits[monument.personId]))

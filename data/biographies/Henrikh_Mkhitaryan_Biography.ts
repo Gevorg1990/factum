@@ -32,8 +32,8 @@ export const biography: Partial<Person> = {
     }
   ],
   "source": {
-    "name": "Վիքիպեդիա · Հենրիխ Մխիթարյան",
-    "url": "https://en.wikipedia.org/wiki/Henrikh_Mkhitaryan"
+    "name": "«Ինտեր» ֆուտբոլային ակումբ",
+    "url": "https://www.inter.it/en/news/2022-07-02-henrikh-mkhitaryan-inter"
   },
   "biographyDocument": {
     "name": "Հենրիխ Մխիթարյան · կենսագրություն · DOCX",

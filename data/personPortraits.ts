@@ -1,5 +1,10 @@
 // Local portraits determine which Armenian profiles are published.
 export const armenianPortraits: Record<string, string> = {
+  saroyan: '/images/armenian-people/William_Saroyan.webp',
+  sevak: '/images/armenian-people/Paruyr_Sevak.webp',
+  mkhitaryan: '/images/armenian-people/Henrikh_Mkhitaryan.webp',
+  'djivan-gasparyan': '/images/armenian-people/Djivan_Gasparyan.webp',
+  mansurian: '/images/armenian-people/Tigran_Mansuryan.webp',
   'tumanyan': '/images/armenian-people/Hovhannes_Tumanyan.jpg',
   'raffi': '/images/armenian-people/Raffi.jpg',
   'bakunts': '/images/armenian-people/Aksel_Bakunts.jpg',
@@ -51,4 +56,9 @@ export const portraitCredits: Partial<Record<string, ReturnType<typeof commonsPo
   petrosian: commonsPortrait('Petrosian 1962 (cropped).jpg', 'Հարի Փոթ / Anefo · CC0'),
   saryan: commonsPortrait('Martiros Saryan.jpg', 'Անհայտ լուսանկարիչ · հանրային սեփականություն'),
   tamanyan: commonsPortrait('Alexander Tamanyan (1903).jpg', 'Անհայտ լուսանկարիչ, 1903 · հանրային սեփականություն'),
+  saroyan: commonsPortrait('William Saroyan.jpg', 'Ալ Աումյուլլեր / ԱՄՆ Կոնգրեսի գրադարան · 1940 · հանրային սեփականություն'),
+  sevak: commonsPortrait('Հուշարձան Պարոյր Սևակին (4).jpg', 'Armineaghayan · Արա Շիրազի քանդակից հատված · CC BY-SA 3.0'),
+  mkhitaryan: commonsPortrait('H.Mkhitaryan.jpg', 'Օլեգ Դուբինա · CC BY-SA 3.0'),
+  'djivan-gasparyan': commonsPortrait('Дживан Гаспарян.jpg', 'ՀՀ նախագահի մամուլի ծառայություն · CC BY-SA 3.0'),
+  mansurian: commonsPortrait('Tigran Mansurian, Mariam Sarkissian, Alexander Rudin.jpg', '«Նոյյան տապան» · խմբակային լուսանկարից հատված · CC0'),
 }

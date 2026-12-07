@@ -32,8 +32,8 @@ export const biography: Partial<Person> = {
     }
   ],
   "source": {
-    "name": "Վիքիպեդիա · Վիլյամ Սարոյան",
-    "url": "https://en.wikipedia.org/wiki/William_Saroyan"
+    "name": "Ֆրեզնոյի հայկական թանգարան",
+    "url": "https://armof.org/william-saroyan/"
   },
   "biographyDocument": {
     "name": "Վիլյամ Սարոյան · կենսագրություն · DOCX",
