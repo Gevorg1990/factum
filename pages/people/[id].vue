@@ -91,7 +91,6 @@ useSavedScroll(() => route.hash === '#saved-person' ? 'saved-person' : undefined
           </li>
         </ol>
       </section>
-      <p v-if="person.biographyDocument" class="mt-6"><a :href="person.biographyDocument.url" download class="gold underline underline-offset-4">Ներբեռնել կենսագրությունը · DOCX</a></p>
       <p v-if="person.source" class="muted text-sm mt-6"><a :href="person.source.url" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">Աղբյուր՝ {{ person.source.name }} ↗<span class="sr-only"> (բացվում է նոր ներդիրում)</span></a></p>
       </details>
       <NuxtLink v-if="hasPortraitAttribution" :to="{ path: '/terms', query: { portrait: person.id }, hash: '#portrait-attribution' }" no-prefetch class="muted text-sm underline underline-offset-4 mt-3 inline-block">Պատկերի հեղինակային տվյալներ</NuxtLink>
