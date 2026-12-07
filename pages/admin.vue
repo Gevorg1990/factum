@@ -21,7 +21,7 @@ function chooseBank(slot:number){gameSlot.value=slot;page.value=1;query.value=''
 function changeGameBank(){page.value=1;void loadContent()}
 const loading = ref(false), saving = ref(false), notice = ref(''), error = ref('')
 const editing = ref<any>(null), dirty = ref(false), editorInstance = ref(0)
-type CmsUser = { id: string; name: string; email: string; role: 'ADMIN' | 'EDITOR' | 'USER'; disabled: boolean; _count: { confirmedDonations: number }; confirmedDonations: CmsDonation[] }
+type CmsUser = { id: string; name: string; email: string; role: 'ADMIN' | 'EDITOR' | 'USER'; disabled: boolean; editable: boolean; _count: { confirmedDonations: number }; confirmedDonations: CmsDonation[] }
 const users = ref<CmsUser[]>([]), userPage = ref(1), userLoading = ref(false)
 const media = ref<CmsMediaItem[]>([]), mediaTotal = ref(0), mediaPage = ref(1), mediaQuery = ref(''), mediaLoading = ref(false)
 const mediaSection = ref<CmsKind | typeof unassignedMedia>('PERSON')
@@ -223,7 +223,32 @@ useHead({title:'Կառավարման վահանակ — COGNITIO',meta:[{name:'r
             </template>
 
             <template v-if="active==='users'&&user?.role==='ADMIN'">
-              <header class="page-title"><div><p class="eyebrow">ՄԱՐԴԻԿ ԵՎ ԻՐԱՎՈՒՆՔՆԵՐ</p><h1>Օգտատերեր</h1><p>Ընտրիր՝ ով կարող է խմբագրել կայքը և ով է պարզապես օգտվում իր անձնական հաշվից։</p></div></header><div class="role-explainer"><p><strong>Ադմինիստրատոր</strong>Կառավարում է նյութերն ու օգտատերերին։</p><p><strong>Խմբագիր</strong>Ավելացնում, խմբագրում և հրապարակում է նյութեր։</p><p><strong>Օգտատեր</strong>Պահպանում է նյութեր իր «Իմ COGNITIO»-ում։</p></div><section class="cms-panel"><div v-if="userLoading" class="loading-state"><LoaderCircle :size="20"/>Բեռնվում է…</div><article v-for="item in userLoading?[]:users" :key="item.id" class="user-account"><div class="user-row"><span class="account-avatar">{{item.name?.slice(0,1)}}</span><div class="user-identity"><strong>{{item.name}}<small v-if="item.id===user?.id">Սա դու ես</small></strong><span>{{item.email}}</span></div><select v-model="item.role" :disabled="item.id===user?.id||saving" :aria-label="`${item.name}․ դերը`"><option value="ADMIN">Ադմինիստրատոր</option><option value="EDITOR">Խմբագիր</option><option value="USER">Օգտատեր</option></select><label class="block-user"><input v-model="item.disabled" type="checkbox" :disabled="item.id===user?.id||saving">Արգելափակված</label><button class="secondary-button" :disabled="item.id===user?.id||saving" @click="updateUser(item)">Պահպանել</button></div><LazyAdminUserDonations v-if="item.confirmedDonations[0]" :user-id="item.id" :count="item._count.confirmedDonations" :latest="item.confirmedDonations[0]" /><LazyAdminUserSectionTime :user-id="item.id" /></article><footer class="pagination"><button :disabled="userPage===1||userLoading" @click="userPage--;loadUsers()"><ArrowLeft :size="14"/>Նախորդ</button><span>Էջ {{userPage}}</span><button :disabled="users.length<25||userLoading" @click="userPage++;loadUsers()">Հաջորդ<ArrowRight :size="14"/></button></footer></section>
+              <header class="page-title"><div><p class="eyebrow">ՄԱՐԴԻԿ ԵՎ ԻՐԱՎՈՒՆՔՆԵՐ</p><h1>Օգտատերեր</h1><p>Ընտրիր՝ ով կարող է խմբագրել կայքը և ով է պարզապես օգտվում իր անձնական հաշվից։</p></div></header><div class="role-explainer"><p><strong>Ադմինիստրատոր</strong>Կառավարում է նյութերն ու օգտատերերին։</p><p><strong>Խմբագիր</strong>Ավելացնում, խմբագրում և հրապարակում է նյութեր։</p><p><strong>Օգտատեր</strong>Պահպանում է նյութեր իր «Իմ COGNITIO»-ում։</p></div>
+              <section class="cms-panel user-list">
+                <div v-if="userLoading" class="loading-state"><LoaderCircle :size="20"/>Բեռնվում է…</div>
+                <article v-for="item in userLoading ? [] : users" :key="item.id" :aria-labelledby="`user-name-${item.id}`" class="user-account">
+                  <div class="user-row">
+                    <span class="account-avatar">{{ item.name?.slice(0, 1) }}</span>
+                    <div class="user-identity">
+                      <strong><span :id="`user-name-${item.id}`">{{ item.name }}</span><small v-if="item.id === user?.id">Սա դու ես</small></strong>
+                      <span>{{ item.email }}</span>
+                    </div>
+                    <template v-if="item.editable">
+                      <select v-model="item.role" :disabled="saving" :aria-label="`${item.name}․ դերը`">
+                        <option value="ADMIN">Ադմինիստրատոր</option>
+                        <option value="EDITOR">Խմբագիր</option>
+                        <option value="USER">Օգտատեր</option>
+                      </select>
+                      <label class="block-user"><input v-model="item.disabled" type="checkbox" :disabled="saving">Արգելափակված</label>
+                      <button class="secondary-button" :disabled="saving" @click="updateUser(item)">Պահպանել</button>
+                    </template>
+                    <span v-else class="user-role-label">Ադմինիստրատոր</span>
+                  </div>
+                  <LazyAdminUserDonations v-if="item.confirmedDonations[0]" :user-id="item.id" :count="item._count.confirmedDonations" :latest="item.confirmedDonations[0]" />
+                  <LazyAdminUserSectionTime :user-id="item.id" />
+                </article>
+                <footer class="pagination"><button :disabled="userPage===1||userLoading" @click="userPage--;loadUsers()"><ArrowLeft :size="14"/>Նախորդ</button><span>Էջ {{userPage}}</span><button :disabled="users.length<25||userLoading" @click="userPage++;loadUsers()">Հաջորդ<ArrowRight :size="14"/></button></footer>
+              </section>
             </template>
 
             <template v-if="active==='help'">
@@ -335,5 +360,17 @@ useHead({title:'Կառավարման վահանակ — COGNITIO',meta:[{name:'r
   .media-card strong { font-size: 12px; }
   .media-card-actions { gap: 2px; }
   .media-card-actions button { padding-inline: 4px; font-size: 10px; }
+}
+
+.user-list { display: grid; gap: 14px; padding: 16px; }
+.user-account { min-width: 0; border: 1px solid #364e6a; border-radius: 12px; background: #101f34; }
+.user-account .user-row { padding: 16px; border-bottom: 0; }
+.user-list .pagination { border-top: 0; padding: 4px 0 0; }
+.user-role-label { color: #d8ba82; font-size: 10px; line-height: 1.5; }
+@media (max-width: 680px) {
+  .user-list { gap: 12px; padding: 12px; }
+  .user-account .user-row { padding: 14px; }
+  .user-account .user-identity { min-width: min(150px, 65%); }
+  .user-list .pagination { flex-wrap: wrap; gap: 8px; }
 }
 </style>
