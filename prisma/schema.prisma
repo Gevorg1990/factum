@@ -50,6 +50,7 @@ model User {
   audit AuditLog[]
   avatar ProfileAvatar?
   presence UserPresence?
+  sectionTimes UserSectionTime[]
   confirmedDonations ConfirmedDonation[]
 }
 model UserPresence {
@@ -57,7 +58,16 @@ model UserPresence {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   section String
   seenAt DateTime @default(now())
+  activityTab String?
+  activityAt DateTime?
   @@index([seenAt])
+}
+model UserSectionTime {
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  section String
+  milliseconds BigInt @default(0)
+  @@id([userId, section])
 }
 model ConfirmedDonation {
   id String @id
