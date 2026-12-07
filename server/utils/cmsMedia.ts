@@ -1,0 +1,27 @@
+import type { ContentKind, Prisma } from '@prisma/client'
+
+function object(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
+}
+
+function nestedImages(value: unknown) {
+  return Array.isArray(value) ? value.map(section => object(section).image) : []
+}
+
+export async function classifyContentImages(tx: Prisma.TransactionClient, kind: ContentKind, data: Record<string, unknown>) {
+  const references = [
+    data.cover, data.portrait, data.creatorPortrait, data.image, object(data.image).src,
+    data.img, data.preview, data.cardVideoPoster,
+    ...nestedImages(data.sections), ...nestedImages(object(data.details).sections),
+  ]
+  const urls = [...new Set(references.filter((url): url is string =>
+    typeof url === 'string' && url.length <= 2000 && /^(?:\/(?!\/)|https:\/\/)/.test(url),
+  ))]
+  if (!urls.length) return
+  await tx.$executeRaw`
+    UPDATE "Media"
+      SET sections = array_append(sections, ${kind}::"ContentKind")
+    WHERE url = ANY(${urls}::text[])
+      AND NOT sections @> ARRAY[${kind}::"ContentKind"]
+  `
+}

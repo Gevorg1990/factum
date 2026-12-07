@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Archive, ArrowDownToLine, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, CircleHelp, ExternalLink, FilePenLine, FileText, FolderOpen, Gamepad2, Globe2, ImagePlus, Images, Info, Landmark, LayoutDashboard, LibraryBig, LoaderCircle, LogOut, MapPin, PenLine, Plus, Search, Settings2, ShieldCheck, Sparkles, UsersRound, Video, X } from 'lucide-vue-next'
 import type { CmsDonation, CmsDonationSummary } from '~/shared/cmsDonations'
+import { unassignedMedia, type CmsMediaItem } from '~/shared/cmsMedia'
 import { millionSlots } from '~/shared/millionStages'
 import {geographyAreas} from '~/shared/geographyCms'
 import { contentSections, fieldLabels, newContent, type CmsKind } from '~/shared/cmsEditor'
@@ -22,8 +23,13 @@ const loading = ref(false), saving = ref(false), notice = ref(''), error = ref('
 const editing = ref<any>(null), dirty = ref(false), editorInstance = ref(0)
 type CmsUser = { id: string; name: string; email: string; role: 'ADMIN' | 'EDITOR' | 'USER'; disabled: boolean; _count: { confirmedDonations: number }; confirmedDonations: CmsDonation[] }
 const users = ref<CmsUser[]>([]), userPage = ref(1), userLoading = ref(false)
-const media = ref<any[]>([]), mediaTotal = ref(0), mediaPage = ref(1), mediaQuery = ref(''), mediaLoading = ref(false)
-const mediaForm = ref({ url:'', alt:'', credit:'', license:'', sourceUrl:'' }), editingMedia = ref<string|null>(null), showMediaForm = ref(false), mediaFormElement = ref<HTMLFormElement>()
+const media = ref<CmsMediaItem[]>([]), mediaTotal = ref(0), mediaPage = ref(1), mediaQuery = ref(''), mediaLoading = ref(false)
+const mediaSection = ref<CmsKind | typeof unassignedMedia>('PERSON')
+const mediaForm = ref({ url:'', alt:'', credit:'', license:'', sourceUrl:'', sections: [] as CmsKind[] }), editingMedia = ref<string|null>(null), showMediaForm = ref(false), mediaFormElement = ref<HTMLFormElement>()
+const mediaUploadSection = computed(() => {
+  const current = mediaSection.value
+  return current !== unassignedMedia && mediaForm.value.sections.includes(current) ? current : mediaForm.value.sections[0]
+})
 const confirmDialog = ref<HTMLDialogElement>(), pendingNavigation = ref<(()=>void)|null>(null)
 const copied = ref('')
 const icons:Record<string,any> = {BookOpen,Sparkles,UsersRound,Landmark,Gamepad2,Video,FolderOpen,PenLine,MapPin,LibraryBig,FileText,Settings2,Images}
@@ -57,11 +63,58 @@ function donationRecorded(item: CmsUser, summary: CmsDonationSummary) {
   item.confirmedDonations = summary.latest ? [summary.latest] : []
 }
 async function updateUser(item:CmsUser){saving.value=true;error.value='';try{await $fetch('/api/admin/users',{method:'PUT',body:{id:item.id,role:item.role,disabled:item.disabled}});notice.value='Օգտատիրոջ իրավունքները պահպանված են։'}catch(e){report(e);await loadUsers()}finally{saving.value=false}}
-async function loadMedia(){mediaLoading.value=true;error.value='';try{const result=await $fetch<any>('/api/admin/media',{query:{page:mediaPage.value,q:mediaQuery.value}});media.value=result.items;mediaTotal.value=result.total}catch(e){report(e)}finally{mediaLoading.value=false}}
-function newMedia(){editingMedia.value=null;mediaForm.value={url:'',alt:'',credit:'',license:'',sourceUrl:''};showMediaForm.value=true;notice.value='';error.value=''}
-function imageSelected(item:any){if(item&&!editingMedia.value){editingMedia.value=item.id;mediaForm.value.alt ||= item.alt;mediaForm.value.credit ||= item.credit;mediaForm.value.license ||= item.license;mediaForm.value.sourceUrl ||= item.sourceUrl}}
-function editMedia(item:any){editingMedia.value=item.id;mediaForm.value={url:item.url,alt:item.alt,credit:item.credit,license:item.license,sourceUrl:item.sourceUrl};showMediaForm.value=true;window.scrollTo({top:100,behavior:'smooth'})}
-async function saveMedia(){saving.value=true;error.value='';try{await $fetch('/api/admin/media',{method:editingMedia.value?'PUT':'POST',query:editingMedia.value?{id:editingMedia.value}:{},body:mediaForm.value});showMediaForm.value=false;notice.value='Նկարի տվյալները պահպանված են։ Այժմ այն կարող ես ընտրել նյութի խմբագրման ընթացքում։';await loadMedia();void loadOverview()}catch(e){report(e)}finally{saving.value=false}}
+let mediaRequest=0
+async function loadMedia(){
+  const request=++mediaRequest
+  mediaLoading.value=true
+  error.value=''
+  try{
+    const result=await $fetch<{items:CmsMediaItem[];total:number}>('/api/admin/media',{
+      query:{page:mediaPage.value,q:mediaQuery.value.slice(0,160),section:mediaSection.value},
+    })
+    if(request===mediaRequest){media.value=result.items;mediaTotal.value=result.total}
+  }catch(e){if(request===mediaRequest)report(e)}finally{if(request===mediaRequest)mediaLoading.value=false}
+}
+function openSectionMedia(section: CmsKind) {
+  mediaSection.value=section
+  mediaPage.value=1
+  mediaQuery.value=''
+  showMediaForm.value=false
+  switchView('media')
+}
+function changeMediaSection(){mediaPage.value=1;mediaQuery.value='';showMediaForm.value=false;void loadMedia()}
+function newMedia(){
+  const section=mediaSection.value
+  editingMedia.value=null
+  mediaForm.value={url:'',alt:'',credit:'',license:'',sourceUrl:'',sections:section===unassignedMedia?[]:[section]}
+  showMediaForm.value=true;notice.value='';error.value=''
+}
+function imageSelected(item:CmsMediaItem|null){
+  if(!item||editingMedia.value)return
+  editingMedia.value=item.id
+  mediaForm.value.alt ||= item.alt
+  mediaForm.value.credit ||= item.credit
+  mediaForm.value.license ||= item.license
+  mediaForm.value.sourceUrl ||= item.sourceUrl
+  mediaForm.value.sections=[...new Set([...mediaForm.value.sections,...item.sections])]
+}
+function editMedia(item:CmsMediaItem){
+  editingMedia.value=item.id
+  mediaForm.value={url:item.url,alt:item.alt,credit:item.credit,license:item.license,sourceUrl:item.sourceUrl,sections:[...item.sections]}
+  showMediaForm.value=true
+  window.scrollTo({top:100,behavior:'smooth'})
+}
+async function saveMedia(){
+  saving.value=true
+  error.value=''
+  try{
+    await $fetch('/api/admin/media',{method:editingMedia.value?'PUT':'POST',query:editingMedia.value?{id:editingMedia.value}:{},body:mediaForm.value})
+    showMediaForm.value=false
+    notice.value='Նկարը պահպանված է ընտրված բաժիններում։'
+    await loadMedia()
+    void loadOverview()
+  }catch(e){report(e)}finally{saving.value=false}
+}
 async function removeMedia(id:string){if(!confirm('Հեռացնե՞լ նկարը ցանկից։ Արդեն նյութերում օգտագործվող նկարի հղումը կշարունակի աշխատել։'))return;try{await $fetch('/api/admin/media',{method:'DELETE',query:{id}});await loadMedia();notice.value='Նկարը հեռացվեց մեդիայի ցանկից։'}catch(e){report(e)}}
 async function copyImage(url:string){try{await navigator.clipboard.writeText(url);copied.value=url;setTimeout(()=>{if(copied.value===url)copied.value=''},2500)}catch{error.value='Հղումը չպատճենվեց։ Կարող ես այն ընտրել նկարի դաշտից։'}}
 async function signOut(){navigate(()=>{void logout().then(()=>{void navigateTo('/login')}).catch(report)})}
@@ -106,7 +159,10 @@ useHead({title:'Կառավարման վահանակ — COGNITIO',meta:[{name:'r
             <template v-if="active==='content'">
               <LazyAdminContentEditor v-if="editing" :key="editorInstance" :record="editing" @close="closeEditor" @saved="saved" @deleted="deleted" @dirty="dirty=$event"/>
               <template v-else>
-                <header class="page-title"><div><p class="eyebrow">ԲՈՎԱՆԴԱԿՈՒԹՅՈՒՆ</p><h1>{{section.label}}</h1><p>{{section.description}}</p></div><button class="primary-button" @click="create()"><Plus :size="17"/>Ավելացնել {{section.singular}}</button></header>
+                <header class="page-title"><div><p class="eyebrow">ԲՈՎԱՆԴԱԿՈՒԹՅՈՒՆ</p><h1>{{section.label}}</h1><p>{{section.description}}</p></div><div class="page-title-actions">
+                  <button class="secondary-button" @click="openSectionMedia(kind)"><Images :size="17"/>Բաժնի նկարները</button>
+                  <button class="primary-button" @click="create()"><Plus :size="17"/>Ավելացնել {{section.singular}}</button>
+                </div></header>
                 <section v-if="kind==='GAME'" class="game-banks cms-panel" aria-label="Խաղերի հարցաբանկեր">
                   <div class="bank-toolbar"><label>Խաղը<select v-model="gameMode" @change="changeGameBank"><option value="million">Միլիոնատեր</option><option value="genius">Ճիշտ / սխալ</option><option value="logic">Տրամաբանություն</option></select></label><label>Բարդությունը<select v-model="gameDifficulty" @change="changeGameBank"><option value="easy">Հեշտ</option><option value="medium">Միջին</option><option value="hard">Բարդ</option></select></label></div>
                   <template v-if="gameMode==='million'"><h2>Յուրաքանչյուր հարցն ունի իր առանձին բանկը</h2><p>Ընտրիր 1–15 հարցահամարներից մեկը։ Ավելացրու թեկուզ 40 հարց․ խաղը պատահական կընտրի մեկը, իսկ փոխարինողը՝ նույն բանկից։ Յուրաքանչյուր բանկում պետք է լինի առնվազն 2 հրապարակված հարց։</p><div class="bank-grid" :aria-busy="bankLoading"><button v-for="slot in millionSlots" :key="slot.value" :class="{selected:gameSlot===slot.value}" :aria-pressed="gameSlot===slot.value" @click="chooseBank(slot.value)"><strong>{{slot.value+1}}<small>{{slot.value===0?'-ին':'-րդ'}} հարց</small></strong><span v-if="bankLoading">Բեռնվում է…</span><span v-else>{{banks.find(bank=>bank.slot===slot.value)?.total||0}} հարց · {{banks.find(bank=>bank.slot===slot.value)?.published||0}} հրապարակված</span></button></div><div class="bank-selected"><strong>{{millionSlots[gameSlot]?.label}}</strong><span>Ստորև՝ միայն այս բանկի հարցերը</span><button @click="create('GAME')"><Plus :size="15"/>Ավելացնել այս բանկում</button></div></template>
@@ -124,9 +180,12 @@ useHead({title:'Կառավարման վահանակ — COGNITIO',meta:[{name:'r
             </template>
 
             <template v-if="active==='media'">
-              <header class="page-title"><div><p class="eyebrow">ՔՈ ՄԵԴԻԱՅԻ ՊԱՀՈՑԸ</p><h1>Նկարներ՝ քո նյութերի համար</h1><p>Ավելացրու նկարները մեկ անգամ և ընտրիր դրանք նյութը խմբագրելիս։</p></div><button class="primary-button" @click="newMedia"><Plus :size="17"/>Ավելացնել նկար</button></header>
-              <section v-if="showMediaForm" class="cms-panel media-form-panel"><div class="panel-title"><div><h2>{{editingMedia?'Խմբագրել նկարի տվյալները':'Նոր նկար'}}</h2><p>Ընտրիր կամ վերբեռնիր նկարը և նշիր՝ ինչ է պատկերված։</p></div><button @click="showMediaForm=false" aria-label="Փակել նկարի ձևը"><X :size="20"/></button></div><form ref="mediaFormElement" class="media-editor" @submit.prevent="saveMedia"><div><label class="input-label">Նկար <span>*</span></label><AdminImageField v-model="mediaForm.url" label="Նկարի նախադիտում" @selected="imageSelected"/><input v-model="mediaForm.url" class="media-url-check" required aria-label="Ընտրված նկարի հղումը" placeholder="Նկարի հղումը լրացվում է ընտրությունից հետո"></div><div class="media-metadata"><label>Նկարի նկարագրություն <span>*</span><input v-model="mediaForm.alt" required maxlength="500" placeholder="Օրինակ՝ Արարատ լեռը մայրամուտին"><small>Այս տեքստը նաև օգնում է նկարը տեսնելու հնարավորություն չունեցող այցելուներին։</small></label><label>Նկարի հեղինակ կամ աղբյուր<input v-model="mediaForm.credit" maxlength="500" placeholder="Լուսանկարչի անունը կամ աղբյուրը"></label><label>Օգտագործման արտոնագիր<input v-model="mediaForm.license" maxlength="500" placeholder="Օրինակ՝ սեփական լուսանկար կամ CC BY-SA 4.0"></label><label>Սկզբնական աղբյուրի հղում<input v-model="mediaForm.sourceUrl" type="url" placeholder="https://…"></label></div><div class="media-form-actions"><button type="button" class="secondary-button" @click="showMediaForm=false">Չեղարկել</button><button class="primary-button" :disabled="saving"><Check :size="16"/>{{saving?'Պահպանվում է…':'Պահպանել նկարը'}}</button></div></form></section>
-              <form class="media-search" @submit.prevent="mediaPage=1;loadMedia()"><div class="search-field"><Search :size="17"/><input v-model="mediaQuery" type="search" placeholder="Որոնիր նկարի նկարագրությամբ…" aria-label="Որոնել նկարները"><button>Որոնել</button></div><span>{{mediaTotal}} նկար</span></form><div v-if="mediaLoading" class="loading-state"><LoaderCircle :size="20"/>Նկարները բեռնվում են…</div><div v-else-if="!media.length" class="cms-panel empty-state"><span><Images :size="32"/></span><h2>{{mediaQuery?'Նկար չի գտնվել':'Նկարների պահոցը դեռ դատարկ է'}}</h2><p>Ավելացրու նոր նկար կամ ընտրիր այն անմիջապես նյութի խմբագրման ձևից։</p><button class="primary-button" @click="newMedia"><Plus :size="16"/>Ավելացնել նկար</button></div><div v-else class="media-grid"><figure v-for="item in media" :key="item.id" class="media-card"><div class="media-photo"><img :src="item.url" :alt="item.alt" loading="lazy" width="320" height="200"></div><figcaption><strong>{{item.alt}}</strong><p>{{item.credit||'Հեղինակը նշված չէ'}}<span v-if="item.license"> · {{item.license}}</span></p><div class="media-card-actions"><button @click="editMedia(item)"><PenLine :size="14"/>Խմբագրել</button><button @click="copyImage(item.url)"><Check v-if="copied===item.url" :size="14"/><ExternalLink v-else :size="14"/>{{copied===item.url?'Պատճենված է':'Հղումը'}}</button></div><button v-if="user?.role==='ADMIN'" class="remove-media" @click="removeMedia(item.id)">Հեռացնել պահոցի ցանկից</button></figcaption></figure></div><footer class="pagination"><button :disabled="mediaPage<=1||mediaLoading" @click="mediaPage--;loadMedia()"><ArrowLeft :size="14"/>Նախորդ</button><span>Էջ {{mediaPage}} / {{Math.max(1,Math.ceil(mediaTotal/25))}}</span><button :disabled="mediaPage*25>=mediaTotal||mediaLoading" @click="mediaPage++;loadMedia()">Հաջորդ<ArrowRight :size="14"/></button></footer>
+              <header class="page-title"><div><p class="eyebrow">ՔՈ ՄԵԴԻԱՅԻ ՊԱՀՈՑԸ</p><h1>Նկարներ՝ քո նյութերի համար</h1><p>Ընտրիր բաժինը կամ որոնիր դրա նկարները։</p></div><button class="primary-button" @click="newMedia"><Plus :size="17"/>Ավելացնել նկար</button></header>
+              <section v-if="showMediaForm" class="cms-panel media-form-panel"><div class="panel-title"><div><h2>{{editingMedia?'Խմբագրել նկարի տվյալները':'Նոր նկար'}}</h2><p>Ընտրիր կամ վերբեռնիր նկարը և նշիր՝ ինչ է պատկերված։</p></div><button @click="showMediaForm=false" aria-label="Փակել նկարի ձևը"><X :size="20"/></button></div><form ref="mediaFormElement" class="media-editor" @submit.prevent="saveMedia"><div><label class="input-label">Նկար <span>*</span></label><AdminImageField v-model="mediaForm.url" label="Նկարի նախադիտում" :section="mediaUploadSection" @selected="imageSelected"/><input v-model="mediaForm.url" class="media-url-check" required aria-label="Ընտրված նկարի հղումը" placeholder="Նկարի հղումը լրացվում է ընտրությունից հետո"></div><div class="media-metadata"><details class="media-section-options">
+                <summary>Նկարի բաժինները <span>({{ mediaForm.sections.length }})</span></summary>
+                <label v-for="entry in contentSections" :key="entry.kind"><input v-model="mediaForm.sections" type="checkbox" :value="entry.kind">{{ entry.label }}</label>
+              </details><label>Նկարի նկարագրություն <span>*</span><input v-model="mediaForm.alt" required maxlength="500" placeholder="Օրինակ՝ Արարատ լեռը մայրամուտին"><small>Այս տեքստը նաև օգնում է նկարը տեսնելու հնարավորություն չունեցող այցելուներին։</small></label><label>Նկարի հեղինակ կամ աղբյուր<input v-model="mediaForm.credit" maxlength="500" placeholder="Լուսանկարչի անունը կամ աղբյուրը"></label><label>Օգտագործման արտոնագիր<input v-model="mediaForm.license" maxlength="500" placeholder="Օրինակ՝ սեփական լուսանկար կամ CC BY-SA 4.0"></label><label>Սկզբնական աղբյուրի հղում<input v-model="mediaForm.sourceUrl" type="url" placeholder="https://…"></label></div><div class="media-form-actions"><button type="button" class="secondary-button" @click="showMediaForm=false">Չեղարկել</button><button class="primary-button" :disabled="saving"><Check :size="16"/>{{saving?'Պահպանվում է…':'Պահպանել նկարը'}}</button></div></form></section>
+              <form class="media-search" @submit.prevent="mediaPage=1;loadMedia()"><label class="media-section-select">Նկարների բաժինը<select v-model="mediaSection" @change="changeMediaSection"><option v-for="entry in contentSections" :key="entry.kind" :value="entry.kind">{{ entry.label }}</option><option :value="unassignedMedia">Առանց բաժնի</option></select></label><div class="search-field"><Search :size="17"/><input v-model="mediaQuery" type="search" maxlength="160" placeholder="Որոնիր նկարի նկարագրությամբ…" aria-label="Որոնել նկարները"><button>Որոնել</button></div><span>{{mediaTotal}} նկար</span></form><div v-if="mediaLoading" class="loading-state"><LoaderCircle :size="20"/>Նկարները բեռնվում են…</div><div v-else-if="!media.length" class="cms-panel empty-state"><span><Images :size="32"/></span><h2>{{mediaQuery?'Նկար չի գտնվել':'Այս բաժնում նկար չկա'}}</h2><p>Ավելացրու նոր նկար կամ ընտրիր այն անմիջապես նյութի խմբագրման ձևից։</p><button class="primary-button" @click="newMedia"><Plus :size="16"/>Ավելացնել նկար</button></div><div v-else class="media-grid"><figure v-for="item in media" :key="item.id" class="media-card"><div class="media-photo"><img :src="item.url" :alt="item.alt" loading="lazy" width="320" height="200"></div><figcaption><strong>{{item.alt}}</strong><p>{{item.credit||'Հեղինակը նշված չէ'}}<span v-if="item.license"> · {{item.license}}</span></p><div class="media-card-actions"><button @click="editMedia(item)"><PenLine :size="14"/>Խմբագրել</button><button @click="copyImage(item.url)"><Check v-if="copied===item.url" :size="14"/><ExternalLink v-else :size="14"/>{{copied===item.url?'Պատճենված է':'Հղումը'}}</button></div><button v-if="user?.role==='ADMIN'" class="remove-media" @click="removeMedia(item.id)">Հեռացնել պահոցի ցանկից</button></figcaption></figure></div><footer class="pagination"><button :disabled="mediaPage<=1||mediaLoading" @click="mediaPage--;loadMedia()"><ArrowLeft :size="14"/>Նախորդ</button><span>Էջ {{mediaPage}} / {{Math.max(1,Math.ceil(mediaTotal/25))}}</span><button :disabled="mediaPage*25>=mediaTotal||mediaLoading" @click="mediaPage++;loadMedia()">Հաջորդ<ArrowRight :size="14"/></button></footer>
             </template>
 
             <template v-if="active==='users'&&user?.role==='ADMIN'">
@@ -155,4 +214,13 @@ useHead({title:'Կառավարման վահանակ — COGNITIO',meta:[{name:'r
 
 .game-banks{padding:24px;margin-bottom:24px}.bank-toolbar{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:23px}.bank-toolbar label{display:grid;gap:8px;font-size:11px;color:#b5c5db;min-width:170px}.bank-toolbar select{background:#081629;border:1px solid #344963;border-radius:9px;padding:11px;color:#e2e9f4;font-size:12px}.game-banks>h2{font-size:16px;font-weight:650;margin-bottom:10px}.game-banks>p{font-size:11px;line-height:2;color:#8da4c2;max-width:850px}.bank-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:22px}.bank-grid button{padding:16px 12px;text-align:left;background:#08172a;border:1px solid #30465f;border-radius:11px;min-width:0}.bank-grid button.selected{border-color:#e2bd7d;background:#e2bd7d0b}.bank-grid strong{display:flex;align-items:baseline;gap:5px;color:#e0c28e;font-size:24px}.bank-grid small{font-size:10px;font-weight:400;color:#b3bfd0}.bank-grid button>span{display:block;font-size:9px;line-height:1.9;color:#8098b7;margin-top:8px}.bank-selected{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:22px;border-top:1px solid #30465f;padding-top:20px;font-size:11px}.bank-selected>strong{color:#e3c58f}.bank-selected>span{color:#829ab9}.bank-selected>button{display:flex;align-items:center;gap:6px;margin-left:auto;padding:10px 13px;border:1px solid #e3c58f44;border-radius:8px;color:#e3c58f}@media(max-width:1000px){.bank-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:550px){.game-banks{padding:18px}.bank-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bank-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bank-toolbar label{min-width:0}.bank-selected>button{margin-left:0}}
 .geography-area-filter{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0;font-size:12px;color:#cdb78e}.geography-area-filter select{padding:10px 12px;background:#112238;border:1px solid #3b506c;border-radius:9px;color:#dce6f3;font-size:12px;min-height:44px}
+
+.page-title-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.media-search { flex-wrap: wrap; }
+.media-section-select { display: grid; gap: 4px; color: #4e5871; font-size: 12px; font-weight: 650; }
+.media-section-select select { min-height: 39px; padding: 6px 10px; border: 1px solid #dfe3ec; border-radius: 8px; background: #fff; color: #27334a; }
+.media-section-options { padding: 10px 12px; border: 1px solid #dfe3ec; border-radius: 8px; color: #27334a; }
+.media-section-options summary { cursor: pointer; font-size: 13px; font-weight: 650; }
+.media-section-options label { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.media-section-options label input { width: auto; }
 </style>

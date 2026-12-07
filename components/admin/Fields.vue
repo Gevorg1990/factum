@@ -2,7 +2,8 @@
 import {geographyAreas} from '~/shared/geographyCms'
 import {libraryTopics} from '~/data/library/catalog'
 import { ChevronDown, Plus, Trash2 } from 'lucide-vue-next'
-import { fieldLabels, fieldHints } from '~/shared/cmsEditor'
+import { imageFields } from '~/shared/cmsMedia'
+import { fieldLabels, fieldHints, type CmsKind } from '~/shared/cmsEditor'
 defineOptions({name:'AdminFields'})
 const props=withDefaults(defineProps<{modelValue:any;field?:string;kind?:string;geographyArea?:string;hiddenKeys?:string[];answerOptions?:string[];requiredFields?:string[];disabledFields?:string[]}>(),{hiddenKeys:()=>[],requiredFields:()=>[],disabledFields:()=>[]})
 const emit=defineEmits(['update:modelValue'])
@@ -18,7 +19,6 @@ const label=computed(()=>props.kind==='ARTWORK'&&props.field==='location'?'Գտ�
 const hint=computed(()=>props.kind==='ARTWORK'&&props.field==='description'?'Գրիր գործի պատմությունը, առանձնահատկությունները և դիտելու կարևոր մանրամասները։':props.kind==='ARTWORK'&&props.field==='source'?'Եթե կա, նշիր թանգարանի կամ վստահելի արխիվի էջի հղումը։':props.kind==='ARTWORK'&&props.field==='location'?'Օրինակ՝ Լուվր, Փարիզ։':props.kind==='BOOK'&&props.field==='topic'?'Ընտրիր գրքի հիմնական ժանրը․ պոեմը և բանաստեղծությունների ժողովածուն տարբեր բաժիններ են։':props.kind?.startsWith('GEO_')&&props.field==='location'?'Օբյեկտի երկիրը կամ աշխարհագրական տարածքը։':props.kind?.startsWith('GEO_')&&props.field==='detail'?'Գրիր ստուգված բացատրությունը և անհրաժեշտ վերապահումները։':fieldHints[props.field||''])
 const longFields=new Set(['text','detail','answer','bio','explanation','description','significance','example','takeaway','intro','body','hint','statement','question','creatorInfo','context','lookFor'])
 const numberFields=new Set(['openedYear','installedYear','slot','index','sortOrder','longitude','latitude','dataYear'])
-const imageFields=new Set(['cover','portrait','creatorPortrait','image','src','preview'])
 const personCategories=['Գրականություն','Մշակույթ և պատմություն','Կերպարվեստ և ճարտարապետություն','Երաժշտություն','Կինո և թատրոն','Գիտություն և տեխնոլոգիա','Սպորտ','Պետական և ռազմական գործիչներ']
 const options=computed(()=>{
  if(props.field==='area'&&props.kind?.startsWith('GEO_'))return geographyAreas.map(area=>({value:area.id,label:area.label}))
@@ -60,7 +60,7 @@ function add(){
     <AdminReferenceField v-if="kind==='GEO_ENTRY'&&field==='category'" :model-value="modelValue" kind="GEO_CATEGORY" label="Աշխարհագրական թեմա" :area="geographyArea" :required="true" placeholder="Ընտրիր աշխարհագրական բաժինը" @update:model-value="emit('update:modelValue',$event||'')"/>
     <AdminReferenceField v-else-if="field==='subject'||field==='personId'||field==='creatorPersonId'||(field==='category'&&kind==='FACT')" :model-value="modelValue" :kind="field==='subject'?'CATEGORY':field==='category'?'FACT_CATEGORY':'PERSON'" :label="field==='creatorPersonId'?label:undefined" :required="requiredFields.includes(field||'')" :disabled="disabledFields.includes(field||'')" :placeholder="field==='subject'?'Ընտրիր հոդվածի բաժինը':field==='category'?'Ընտրիր փաստի թեման':'Ընտրիր մարդուն'" @update:model-value="emit('update:modelValue',$event||'')"/>
     <LazyAdminVideoField v-else-if="field==='cardVideo'||(field==='video'&&kind==='ARTICLE')" :purpose="field==='video'?'article':'preview'" :model-value="modelValue" @update:model-value="emit('update:modelValue',$event)"/>
-    <AdminImageField v-else-if="imageFields.has(field||'')" :model-value="modelValue" :label="label" :fill="kind==='BOOK'&&field==='cover'" @update:model-value="emit('update:modelValue',$event)"/>
+    <AdminImageField v-else-if="imageFields.has(field||'')" :model-value="modelValue" :label="label" :section="kind as CmsKind | undefined" :fill="kind==='BOOK'&&field==='cover'" @update:model-value="emit('update:modelValue',$event)"/>
     <select v-else-if="options.length" :id="fieldId" :value="modelValue" @change="emit('update:modelValue',($event.target as HTMLSelectElement).value)"><option value="" disabled>Ընտրիր ցանկից</option><option v-if="modelValue&&!options.some(x=>x.value===modelValue)" :value="modelValue">{{modelValue}}</option><option v-for="option in options" :key="option.value" :value="option.value">{{option.label}}</option></select>
     <input v-else-if="typeof modelValue==='number'||numberFields.has(field||'')" :id="fieldId" type="number" :value="field==='index'&&modelValue!==undefined?modelValue+1:modelValue" :min="field==='index'?1:field==='longitude'?-180:field==='latitude'?-90:undefined" :max="field==='longitude'?180:field==='latitude'?90:undefined" :step="['longitude','latitude'].includes(field||'')?'any':1" :disabled="disabledFields.includes(field||'')" :required="requiredFields.includes(field||'')" @input="emit('update:modelValue',($event.target as HTMLInputElement).value===''?undefined:Number(($event.target as HTMLInputElement).value)-(field==='index'?1:0))">
     <LazyAdminBookTextField v-else-if="kind==='BOOK'&&field==='text'" :model-value="modelValue" @update:model-value="emit('update:modelValue',$event)"/>

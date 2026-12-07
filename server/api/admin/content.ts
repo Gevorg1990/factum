@@ -5,6 +5,7 @@ import {geographyAreaSchema} from '../../../shared/geographyCms'
 import { fieldLabels } from '../../../shared/cmsEditor'
 import { parseContent, kindSchema } from '../../../shared/cms'
 import { db } from '../../utils/db'
+import { classifyContentImages } from '../../utils/cmsMedia'
 import { requireUser } from '../../utils/auth'
 import {galleryAutomaticSlot,galleryDefaultSlot,galleryIsSculpture} from '../../../utils/art/galleryLayout'
 import { bookRecordingMaxBytes, bookRecordingPath, publishedBookAudioChapters, publishedBookRecordings } from '../../../shared/bookRecordings'
@@ -133,6 +134,7 @@ export default defineEventHandler(async event => {
         if (!updated.count) throw createError({statusCode:409,statusMessage:'Նյութը մեկ ուրիշն արդեն փոփոխել է։ Վերաբացիր այն ցանկից՝ վերջին տարբերակը ստանալու համար։'})
         record = await tx.content.findUniqueOrThrow({where:{id}})
       }
+      if (action !== 'archive') await classifyContentImages(tx, input.kind, contentData)
       await tx.auditLog.create({data:{userId:user.id,action,target:record.id}})
       return record.kind==='BOOK'?{...record,publishedData:undefined}:record
     })

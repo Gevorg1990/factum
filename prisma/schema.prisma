@@ -139,7 +139,10 @@ model Media {
   credit String @default("")
   license String @default("")
   sourceUrl String @default("")
+  sections ContentKind[] @default([])
   createdAt DateTime @default(now())
+  @@index([url])
+  @@index([sections], type: Gin)
 }
 model VideoPreview {
   id String @id @default(cuid())
