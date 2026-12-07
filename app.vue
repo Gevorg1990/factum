@@ -29,7 +29,6 @@ useHead(() => ({
 <template>
   <div class="min-h-screen factum-app">
     <ShootingStars />
-    <SiteNavigationLoader />
     <SiteHeader />
     <div class="factum-page">
       <NuxtPage />

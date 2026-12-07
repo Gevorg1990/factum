@@ -778,7 +778,7 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
   <div class="device-screen-veil" :class="{'is-visible':nativeScreenVeil,'covers-page':nativeScreenVeil&&chamberPosition==='inside'}" aria-hidden="true"/>
   <div ref="portalFade" class="portal-fade" aria-hidden="true"/>
   <div v-if="archiveOnEntry&&(chamberMoving||chamberPosition==='inside'&&viewingArchive)" class="chamber-shadows" :class="{'crossing':chamberMoving}" aria-hidden="true"/>
-  <SiteLoader v-if="loading" mode="region" label="Բացվում է գրադարանը…" />
+  <SiteLoader v-if="loading" label="Բացվում է գրադարանը…" />
   <div v-if="failed" class="hall-loading"><Landmark :size="36"/><strong>3D սրահը չհաջողվեց բացել</strong><span>Փորձիր թարմացնել էջը կամ միացնել բրաուզերի գրաֆիկական արագացումը։</span></div>
   <template v-if="!loading&&!failed">
    <div v-show="chamberPosition!=='inside'||viewingArchive" class="hall-badge"><i/>{{chamberPosition==='inside'?'ԳՐՔԵՐԻ ԳԱՂՏՆԻ ՍԵՆՅԱԿ':'COGNITIO · ԳՐԱԴԱՐԱՆԻ ՄԵԾ ՍՐԱՀ'}}<span v-if="chamberPosition!=='inside'">ՍՐԱՀ 01</span></div>

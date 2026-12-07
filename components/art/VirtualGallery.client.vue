@@ -937,7 +937,7 @@ onUnmounted(()=>{
  <Teleport to="body" :disabled="!fullscreenFallback">
   <div ref="host" :class="['virtual-gallery',{expanded:fullscreenFallback}]" tabindex="0" aria-label="Ինտերակտիվ արվեստի պատկերասրահ">
     <div ref="canvasHost" class="gallery-canvas" />
-    <SiteLoader v-if="loading" mode="region" label="Բացվում են արվեստի սրահները…" />
+    <SiteLoader v-if="loading" label="Բացվում են արվեստի սրահները…" />
     <div v-else-if="failed" class="gallery-loading" role="status">3D ցուցադրությունը հասանելի չէ․ գործերը կարող ես դիտել ներքևում։</div>
     <div v-if="!failed" class="gallery-hud">
       <span class="gallery-room-label">{{galleryRooms[activeRoom]?.name||galleryBranchName(activeRoom)||`Պատկերասրահի նոր սրահ ${activeRoom-5}`}}</span>
