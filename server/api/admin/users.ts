@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { db } from '../../utils/db'
 import { requireUser } from '../../utils/auth'
 
-const managedAdminNames = ['FACTUM ադմինիստրատոր', 'Կոգնիտիո']
+const managedAdminNames = ['FACTUM ադմինիստրատոր', 'Կոգնիտիո', 'Կօգնիտիո ադմինիստրատոր']
 
 export default defineEventHandler(async event=>{
   const actor = await requireUser(event,['ADMIN'])
