@@ -7,6 +7,9 @@ import {galleryCenter,type GalleryPoint} from '~/utils/art/galleryNavigation'
 import {galleryBranch,galleryBranchId,galleryBranchName,galleryBranchedRoomAt,galleryBranchedRoute,galleryBranchedWalkable} from '~/utils/art/galleryBranches'
 import {galleryPaintedPlacement,galleryPlacement,galleryWallFrames,galleryWallPercent} from '~/utils/art/galleryLayout'
 import {smoothJourneyProgress,walkJourneyDuration} from '~/utils/library/navigation'
+import {createGalleryClimbingVase} from '~/utils/art/galleryClimbingVase'
+import {galleryPlantDirections,galleryPlants,galleryPlantSightlineX} from '~/utils/art/galleryPlants'
+import {galleryPlantVisibility} from '~/utils/art/galleryPlantVisibility'
 
 const emit = defineEmits<{select:[id:string]; room:[index:number]; ready:[]; error:[]; fullscreen:[element:HTMLElement|null]}>()
 const props=defineProps<{coreArtworks?:GalleryArtwork[];cmsArtworks?:GalleryArtwork[];lastRoom:number;branchRooms:number[];detailOpen?:boolean}>()
@@ -55,7 +58,7 @@ let lastTime = 0
 let yaw = 0
 let pitch = 0
 let drag: {id:number;x:number;y:number;moved:boolean} | undefined
-let lastTap: {x:number;y:number;time:number} | undefined
+let lastTap: {x:number;y:number;time:number;pointerType:string} | undefined
 let artworkTapTimer: ReturnType<typeof setTimeout> | undefined
 const doubleTapDelay=300
 let lookTarget: {yaw:number;pitch:number} | undefined
@@ -670,6 +673,23 @@ function buildScene() {
   materials.push(ring.material);ring.rotation.x=-Math.PI/2;ring.position.y=.053;scene.add(ring)
   addGalleryColumns(columns,columnStone,trimStone,skirtingStone)
   addPassagePanels(passagePanels,panelStone,trimStone,skirtingStone,gold)
+  const isPlantPointVisible = galleryPlantVisibility(scene)
+  const up = new THREE.Vector3(0, 1, 0)
+  const target = new THREE.Vector3()
+  for (const direction of galleryPlantDirections) {
+    const rotation = galleryPlants[direction].rotation
+    const viewpoints = [new THREE.Vector3(galleryPlantSightlineX, galleryEyeY, 0)]
+    if (direction === 'south') {
+      viewpoints.push(new THREE.Vector3(.05, galleryEyeY, 1.9), new THREE.Vector3(-.5, galleryEyeY, -1.4))
+    }
+    viewpoints.forEach(point => point.applyAxisAngle(up, rotation))
+    const climbingVase = createGalleryClimbingVase(galleryFloorY, direction, point => {
+      target.copy(point).applyAxisAngle(up, rotation)
+      return viewpoints.every(eye => isPlantPointVisible(eye, target))
+    })
+    scene.add(climbingVase.group)
+    cleanup.push(climbingVase.dispose)
+  }
   addGalleryPaintings()
 }
 
@@ -774,12 +794,13 @@ function up(event:PointerEvent){
   if(!click)return
   const hit=galleryHitsAt(event.clientX,event.clientY)?.[0]
   const id=hit?.object.userData.artworkId
-  if(event.pointerType!=='touch'){
-    if(typeof id==='string')focusArtwork(id,true,true)
+  if(event.pointerType!=='touch'&&typeof id==='string'){
+    clearPendingTap()
+    focusArtwork(id,true,true)
     return
   }
-  const tap={x:event.clientX,y:event.clientY,time:event.timeStamp}
-  const doubleTap=lastTap&&tap.time-lastTap.time<=doubleTapDelay&&Math.hypot(tap.x-lastTap.x,tap.y-lastTap.y)<=28
+  const tap={x:event.clientX,y:event.clientY,time:event.timeStamp,pointerType:event.pointerType}
+  const doubleTap=lastTap&&lastTap.pointerType===tap.pointerType&&tap.time-lastTap.time<=doubleTapDelay&&Math.hypot(tap.x-lastTap.x,tap.y-lastTap.y)<=28
   clearPendingTap()
   if(doubleTap){
     if(typeof id==='string')focusArtwork(id,true,true)
