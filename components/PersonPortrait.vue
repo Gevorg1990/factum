@@ -11,8 +11,6 @@ const props = defineProps<{
   size?: 'small' | 'large' | 'biography'
 }>()
 
-
-
 const localImage = computed(() => props.person.portrait || localPortraits[props.person.id] || null)
 const failed = ref(false)
 
@@ -25,24 +23,17 @@ const { data } = await useFetch<{ url: string | null; source: string | null }>(
     immediate: !localImage.value
   }
 )
+
+const portraitUrl = computed(() => localImage.value || data.value?.url || '')
+watch(portraitUrl, () => { failed.value = false })
 </script>
 
 <template>
   <div class="portrait" :class="`portrait-${size || 'large'}`">
     <img
-      v-if="(localImage || data?.url) && !failed"
-      class="portrait-backdrop"
-      :src="localImage || data?.url || ''"
-      alt=""
-      aria-hidden="true"
-      loading="lazy"
-      decoding="async"
-      style="position: absolute; inset: 0; object-fit: cover;"
-    />
-    <img
       class="portrait-image"
-      v-if="(localImage || data?.url) && !failed"
-      :src="localImage || data?.url || ''"
+      v-if="portraitUrl && !failed"
+      :src="portraitUrl"
       :alt="person.name + ' — դիմանկար'"
       loading="lazy"
       decoding="async"
@@ -65,22 +56,21 @@ const { data } = await useFetch<{ url: string | null; source: string | null }>(
   background: linear-gradient(145deg, #233854, #0a1528);
 }
 .portrait-small { width: 76px; height: 88px; }
-.portrait-large { width: 100%; height: 230px; }
-.portrait-biography { position: relative; width: 100%; aspect-ratio: 4 / 5; }
-.portrait-biography > :is(img,.portrait-placeholder) { position: absolute; inset: 0; }
-.portrait img {
+.portrait-large { width: 100%; aspect-ratio: 4 / 5; max-height: 280px; }
+.portrait-biography { width: 100%; aspect-ratio: 4 / 5; }
+.portrait-image,
+.portrait-placeholder {
+  position: absolute;
+  inset: 0;
+}
+.portrait-image {
+  display: block;
   width: 100%;
   height: 100%;
+  padding: 4px;
   object-fit: contain;
   object-position: center;
 }
-.portrait .portrait-backdrop {
-  filter: blur(18px) brightness(.65);
-  transform: scale(1.15);
-  pointer-events: none;
-}
-.portrait .portrait-image { position: relative; z-index: 1; display: block; }
-.portrait-biography > .portrait-image { position: absolute; }
 .portrait-placeholder {
   width: 100%;
   height: 100%;

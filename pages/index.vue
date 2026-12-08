@@ -2,7 +2,6 @@
 import { categoryMedia } from '~/utils/categoryMedia'
 import { optimizedImage } from '~/data/optimizedImages'
 import { subjects as legacySubjects, collectionSubjects, armenianPeople as legacyPeople, timeline as legacyTimeline, facts as legacyFacts, questions } from '~/data/content'
-import { armenianPortraits } from '~/data/personPortraits'
 import { selectHomeFacts } from '~/utils/homeFacts'
 import { cardTheme, gameAccents } from '~/data/cardThemes'
 import { ArrowRight, Sparkles, BookOpen, CircleHelp, Brain, Users, Globe2, ChevronRight, ChevronLeft } from 'lucide-vue-next'
@@ -74,10 +73,7 @@ onMounted(()=>{
   rotationTimer=setInterval(rotateHighlights,60000)
 })
 onUnmounted(()=>{if(rotationTimer)clearInterval(rotationTimer)})
-const allFeaturedPeople=armenianPeople.map(p => ({
-  ...p,
-  img: p.portrait || armenianPortraits[p.id]
-}))
+const allFeaturedPeople = armenianPeople
 const featuredPeople = ref(allFeaturedPeople.slice(0, 5))
 function refreshHomePeople() {
   const shuffled = [...allFeaturedPeople]
@@ -178,7 +174,7 @@ async function nextPerson(direction: number) {
       <button type="button" aria-label="Հաջորդ փաստը" :disabled="homeFacts.length < 2" @click="nextFact(1)"><ChevronRight :size="18" /></button>
     </div>
   </article>
-</div><div class="history-column"><div class="section-title"><h2><NuxtLink prefetch-on="interaction" to="/history" class="encyclopedia-heading-link">✦ Հայոց պատմություն <ArrowRight :size="18" /></NuxtLink></h2></div><article class="history-card"><div class="history-scroll" tabindex="0" role="region" aria-label="Հայոց պատմության ժամանակագրություն"><div class="history-track"><NuxtLink prefetch-on="interaction" v-for="e in homeTimeline" :key="e.id ?? e.year" :to="{ path: '/history', query: { event: e.id ?? e.year } }" class="history-entry"><span class="history-year">{{e.year}}</span><div class="history-event"><strong>{{e.title}}</strong><small>{{e.era}}</small></div></NuxtLink></div></div></article></div><div class="people-column"><div class="section-title"><h2><NuxtLink prefetch-on="interaction" to="/people" class="encyclopedia-heading-link">✦ Հայ հայտնիներ <ArrowRight :size="18" /></NuxtLink></h2></div><article class="people-card" :aria-busy="!peopleReady"><div v-if="peopleReady && chosenPerson" class="person-feature"><div class="person-photo"><img v-if="chosenPerson.img" :src="chosenPerson.img" :alt="chosenPerson.name"/><PersonPortrait v-else :key="chosenPerson.id" :person="chosenPerson" size="large"/></div><div class="person-description"><h3>{{chosenPerson.name}}</h3><small>{{chosenPerson.years}} · {{chosenPerson.role}}</small><p>{{chosenPerson.bio}}</p><NuxtLink prefetch-on="interaction" :to="`/people/${chosenPerson.id}`">Կարդալ ավելին <ArrowRight :size="15"/></NuxtLink></div></div><div v-else class="person-feature person-placeholder" aria-hidden="true"><div class="person-photo"></div><div class="person-description"><span class="placeholder-line placeholder-name"></span><span class="placeholder-line"></span><span class="placeholder-line"></span><span class="placeholder-line"></span></div></div><div class="person-controls" :style="{ visibility: peopleReady ? undefined : 'hidden' }"><button aria-label="Նախորդ մարդը" @click="nextPerson(-1)"><ChevronLeft :size="18"/></button><span class="muted text-xs" aria-live="polite">{{ personIndex + 1 }} / {{ featuredPeople.length }}</span><button aria-label="Հաջորդ մարդը" @click="nextPerson(1)"><ChevronRight :size="18"/></button></div></article></div></section>
+</div><div class="history-column"><div class="section-title"><h2><NuxtLink prefetch-on="interaction" to="/history" class="encyclopedia-heading-link">✦ Հայոց պատմություն <ArrowRight :size="18" /></NuxtLink></h2></div><article class="history-card"><div class="history-scroll" tabindex="0" role="region" aria-label="Հայոց պատմության ժամանակագրություն"><div class="history-track"><NuxtLink prefetch-on="interaction" v-for="e in homeTimeline" :key="e.id ?? e.year" :to="{ path: '/history', query: { event: e.id ?? e.year } }" class="history-entry"><span class="history-year">{{e.year}}</span><div class="history-event"><strong>{{e.title}}</strong><small>{{e.era}}</small></div></NuxtLink></div></div></article></div><div class="people-column"><div class="section-title"><h2><NuxtLink prefetch-on="interaction" to="/people" class="encyclopedia-heading-link">✦ Հայ հայտնիներ <ArrowRight :size="18" /></NuxtLink></h2></div><article class="people-card" :aria-busy="!peopleReady"><div v-if="peopleReady && chosenPerson" class="person-feature"><div class="person-photo"><PersonPortrait :key="chosenPerson.id" :person="chosenPerson" size="large"/></div><div class="person-description"><h3>{{chosenPerson.name}}</h3><small>{{chosenPerson.years}} · {{chosenPerson.role}}</small><p>{{chosenPerson.bio}}</p><NuxtLink prefetch-on="interaction" :to="`/people/${chosenPerson.id}`">Կարդալ ավելին <ArrowRight :size="15"/></NuxtLink></div></div><div v-else class="person-feature person-placeholder" aria-hidden="true"><div class="person-photo"></div><div class="person-description"><span class="placeholder-line placeholder-name"></span><span class="placeholder-line"></span><span class="placeholder-line"></span><span class="placeholder-line"></span></div></div><div class="person-controls" :style="{ visibility: peopleReady ? undefined : 'hidden' }"><button aria-label="Նախորդ մարդը" @click="nextPerson(-1)"><ChevronLeft :size="18"/></button><span class="muted text-xs" aria-live="polite">{{ personIndex + 1 }} / {{ featuredPeople.length }}</span><button aria-label="Հաջորդ մարդը" @click="nextPerson(1)"><ChevronRight :size="18"/></button></div></article></div></section>
 <div class="stats-bar"><div><BookOpen/><strong>10,000+</strong><small>նախատեսվող հոդվածներ</small></div><div><CircleHelp/><strong>500,000+</strong><small>հարցերի երկարաժամկետ նպատակ</small></div><div><Brain/><strong>3</strong><small>ինտելեկտուալ խաղ</small></div><div><Users/><strong>100%</strong><small>անվճար հասանելիություն</small></div><div><Globe2/><strong>3 լեզու</strong><small>նախատեսված՝ Հայերեն / English / Русский</small></div></div><p class="demo-disclaimer">Ցուցադրական տարբերակ․ հոդվածների և հարցերի նշված քանակները զարգացման նպատակներ են, ոչ հրապարակված բովանդակության փաստացի հաշվարկ։</p>
 </div></main></template>
 
@@ -205,8 +201,8 @@ async function nextPerson(direction: number) {
 }
 .factum-home .discovery-grid .person-feature { min-height: 0; grid-template-rows: minmax(0, 1fr); }
 .factum-home .discovery-grid .person-feature .person-photo { position: relative; height: 100%; min-height: 0; }
-.factum-home .discovery-grid .person-photo > :deep(img),
-.factum-home .discovery-grid .person-photo > :deep(.portrait) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+.factum-home .discovery-grid .person-feature .person-photo > :deep(.portrait) { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; }
+.factum-home .discovery-grid .person-feature .person-photo :deep(.portrait-image) { object-position: center; }
 .factum-home .discovery-grid .person-description { display: flex; flex-direction: column; align-self: stretch; min-height: 0; overflow: hidden; }
 .factum-home .discovery-grid .person-description h3,
 .factum-home .discovery-grid .person-description small { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; flex-shrink: 0; }

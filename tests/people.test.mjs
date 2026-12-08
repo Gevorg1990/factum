@@ -324,8 +324,10 @@ test('published Armenian profiles match every actual local portrait and share on
   assert.deepEqual(armenianPeople.map(person => person.id).sort(), Object.keys(armenianPortraits).sort())
   for (const person of armenianPeople) assert.ok(existsSync(new URL('../public' + armenianPortraits[person.id], import.meta.url)), person.id)
   assert.ok(!people.some(person => person.isArmenian && !armenianPortraits[person.id]))
-  for (const file of ['components/PersonPortrait.vue', 'pages/index.vue']) {
-    assert.ok(readFileSync(new URL('../' + file, import.meta.url), 'utf8').includes("from '~/data/personPortraits'"))
+  const portrait = readFileSync(new URL('../components/PersonPortrait.vue', import.meta.url), 'utf8')
+  assert.ok(portrait.includes("from '~/data/personPortraits'"))
+  for (const file of ['pages/index.vue', 'pages/people/index.vue', 'pages/people/[id].vue']) {
+    assert.match(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), /<PersonPortrait\b/)
   }
 })
 
