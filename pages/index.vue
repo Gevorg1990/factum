@@ -4,7 +4,19 @@ import { optimizedImage } from '~/data/optimizedImages'
 import { subjects as legacySubjects, collectionSubjects, armenianPeople as legacyPeople, timeline as legacyTimeline, facts as legacyFacts, questions } from '~/data/content'
 import { selectHomeFacts } from '~/utils/homeFacts'
 import { cardTheme, gameAccents } from '~/data/cardThemes'
-import { ArrowRight, Sparkles, BookOpen, CircleHelp, Brain, Users, Globe2, ChevronRight, ChevronLeft } from 'lucide-vue-next'
+import { ArrowRight, Sparkles, BookOpen, CircleHelp, Brain, LibraryBig, Images, Users, Globe2, ChevronRight, ChevronLeft } from 'lucide-vue-next'
+import { homeStatsDefaults, type HomeContentStats } from '~/shared/homeContentStats'
+
+const { data: contentStats, status: statsStatus, refresh: refreshContentStats } = useLazyFetch<HomeContentStats>('/api/home-content-stats')
+const statsFormat = new Intl.NumberFormat('hy-AM')
+const statsItems = [
+  { key: 'articles', label: 'հանրագիտարանի հոդված', icon: BookOpen },
+  { key: 'questions', label: 'խաղերի հարց', icon: CircleHelp },
+  { key: 'games', label: 'ինտելեկտուալ խաղ', icon: Brain },
+  { key: 'books', label: 'գիրք գրադարանում', icon: LibraryBig },
+  { key: 'artworks', label: 'նկար պատկերասրահում', icon: Images },
+] as const
+
 const [subjects, armenianPeople, timeline, facts] = await Promise.all([
   usePublishedContent('CATEGORY',[...legacySubjects,...collectionSubjects.map(item=>({...item,img:item.slug}))]),
   usePublishedContent('PERSON',legacyPeople,{limit:32,armenian:true}),
@@ -70,7 +82,10 @@ onMounted(()=>{
   popularIndex.value=Math.floor(Math.random()*popularSets.length)
   refreshHomePeople()
   peopleReady.value = true
-  rotationTimer=setInterval(rotateHighlights,60000)
+  rotationTimer=setInterval(()=>{
+    rotateHighlights()
+    if (!document.hidden) void refreshContentStats()
+  },60000)
 })
 onUnmounted(()=>{if(rotationTimer)clearInterval(rotationTimer)})
 const allFeaturedPeople = armenianPeople
@@ -175,10 +190,45 @@ async function nextPerson(direction: number) {
     </div>
   </article>
 </div><div class="history-column"><div class="section-title"><h2><NuxtLink prefetch-on="interaction" to="/history" class="encyclopedia-heading-link">✦ Հայոց պատմություն <ArrowRight :size="18" /></NuxtLink></h2></div><article class="history-card"><div class="history-scroll" tabindex="0" role="region" aria-label="Հայոց պատմության ժամանակագրություն"><div class="history-track"><NuxtLink prefetch-on="interaction" v-for="e in homeTimeline" :key="e.id ?? e.year" :to="{ path: '/history', query: { event: e.id ?? e.year } }" class="history-entry"><span class="history-year">{{e.year}}</span><div class="history-event"><strong>{{e.title}}</strong><small>{{e.era}}</small></div></NuxtLink></div></div></article></div><div class="people-column"><div class="section-title"><h2><NuxtLink prefetch-on="interaction" to="/people" class="encyclopedia-heading-link">✦ Հայ հայտնիներ <ArrowRight :size="18" /></NuxtLink></h2></div><article class="people-card" :aria-busy="!peopleReady"><div v-if="peopleReady && chosenPerson" class="person-feature"><div class="person-photo"><PersonPortrait :key="chosenPerson.id" :person="chosenPerson" size="large"/></div><div class="person-description"><h3>{{chosenPerson.name}}</h3><small>{{chosenPerson.years}} · {{chosenPerson.role}}</small><p>{{chosenPerson.bio}}</p><NuxtLink prefetch-on="interaction" :to="`/people/${chosenPerson.id}`">Կարդալ ավելին <ArrowRight :size="15"/></NuxtLink></div></div><div v-else class="person-feature person-placeholder" aria-hidden="true"><div class="person-photo"></div><div class="person-description"><span class="placeholder-line placeholder-name"></span><span class="placeholder-line"></span><span class="placeholder-line"></span><span class="placeholder-line"></span></div></div><div class="person-controls" :style="{ visibility: peopleReady ? undefined : 'hidden' }"><button aria-label="Նախորդ մարդը" @click="nextPerson(-1)"><ChevronLeft :size="18"/></button><span class="muted text-xs" aria-live="polite">{{ personIndex + 1 }} / {{ featuredPeople.length }}</span><button aria-label="Հաջորդ մարդը" @click="nextPerson(1)"><ChevronRight :size="18"/></button></div></article></div></section>
-<div class="stats-bar"><div><BookOpen/><strong>10,000+</strong><small>նախատեսվող հոդվածներ</small></div><div><CircleHelp/><strong>500,000+</strong><small>հարցերի երկարաժամկետ նպատակ</small></div><div><Brain/><strong>3</strong><small>ինտելեկտուալ խաղ</small></div><div><Users/><strong>100%</strong><small>անվճար հասանելիություն</small></div><div><Globe2/><strong>3 լեզու</strong><small>նախատեսված՝ Հայերեն / English / Русский</small></div></div><p class="demo-disclaimer">Ցուցադրական տարբերակ․ հոդվածների և հարցերի նշված քանակները զարգացման նպատակներ են, ոչ հրապարակված բովանդակության փաստացի հաշվարկ։</p>
+<section class="stats-bar" aria-label="Կայքի բովանդակությունը թվերով" :aria-busy="statsStatus === 'pending'">
+  <div v-for="item in statsItems" :key="item.key">
+    <component :is="item.icon" aria-hidden="true" />
+    <strong>{{ contentStats ? statsFormat.format(contentStats[item.key]) : '—' }}</strong>
+    <small>{{ item.label }}</small>
+  </div>
+  <div>
+    <Users aria-hidden="true" />
+    <strong>{{ contentStats?.homeFreeAccess ?? homeStatsDefaults.homeFreeAccess }}</strong>
+    <small>անվճար հասանելիություն</small>
+  </div>
+  <div>
+    <Globe2 aria-hidden="true" />
+    <strong>{{ contentStats?.homeLanguageCount ?? homeStatsDefaults.homeLanguageCount }}</strong>
+    <small>{{ contentStats?.homeLanguagePlan ?? homeStatsDefaults.homeLanguagePlan }}</small>
+  </div>
+</section>
+<p v-if="statsStatus === 'error' && !contentStats" class="stats-unavailable" role="status">
+  Չհաջողվեց բեռնել տվյալները։ <button type="button" @click="refreshContentStats()">Կրկին փորձել</button>
+</p>
 </div></main></template>
 
 <style scoped>
+.stats-unavailable { margin-block: 6px 12px; color: #a8b8d0; font-size: 12px; }
+.stats-unavailable button { text-decoration: underline; }
+.factum-home .stats-bar { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.factum-home .stats-bar > div { grid-template-columns: 30px minmax(0, 1fr); column-gap: 7px; }
+.factum-home .stats-bar svg { width: 26px; height: 26px; }
+.factum-home .stats-bar :is(strong, small) { overflow-wrap: anywhere; }
+@media (max-width: 1100px) {
+  .factum-home .stats-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .factum-home .stats-bar > div:nth-child(4n) { border-right: 0; }
+  .factum-home .stats-bar > div:last-child { grid-column: span 2; }
+}
+@media (max-width: 800px) {
+  .factum-home .stats-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .factum-home .stats-bar > div:last-child { grid-column: 1 / -1; }
+}
+
 .factum-home .discovery-grid .fact-highlight { overflow: hidden; }
 .factum-home .discovery-grid .fact-highlight > img { display: block; width: 100%; object-fit: cover; object-position: center; border-top-left-radius: inherit; border-top-right-radius: inherit; background: #081321; filter: none; }
 .home-subject-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 13px; padding: 8px 0 12px; }

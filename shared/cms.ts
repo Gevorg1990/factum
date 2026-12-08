@@ -38,7 +38,13 @@ const shapes = {
   ARTWORK:artCmsSchema,
   PAGE: z.object({ title: text.min(1), text }).passthrough(),
   VIDEO: z.object({ title: text.min(1), url: z.string().url(), preview: text.optional() }).passthrough(),
-  SETTING: z.object({ title: text.min(1), text }).passthrough(),
+  SETTING: z.object({
+    title: text.min(1),
+    text,
+    homeFreeAccess: z.string().trim().max(32).optional(),
+    homeLanguageCount: z.string().trim().max(32).optional(),
+    homeLanguagePlan: z.string().trim().max(100).optional(),
+  }).passthrough(),
 }
 export const contentInput = z.object({ kind: kindSchema, key: z.string().min(1).max(200), title: z.string().trim().min(1).max(500), summary: z.string().max(5000).default(''), body: text.default(''), data: z.record(z.string(),z.unknown()), categoryId: z.string().nullish(), authorId: z.string().nullish(), version: z.number().int().positive().optional(), action: z.enum(['save','publish','archive']).default('save') })
 export function parseContent(value: unknown) {
