@@ -32,13 +32,25 @@ def load_synthesis(device, model_dir, voices):
 
     import mlx.core as mx
     from mlx_audio.tts.utils import load_model
+    from mlx_audio.utils import load_audio
 
     model = load_model(model_dir)
+    references = {voice: load_audio(path, sample_rate=model.sample_rate) for voice, path in voices.items()}
+    extract_speaker = model.extract_speaker_embedding
+    embeddings = {id(audio): extract_speaker(audio) for audio in references.values()}
+
+    def extract_cached_speaker(audio, sr=24000):
+        # MLX Audio passes the reference array through unchanged when generating.
+        embedding = embeddings.get(id(audio)) if sr == 24000 else None
+        return embedding if embedding is not None else extract_speaker(audio, sr)
+
+    model.extract_speaker_embedding = extract_cached_speaker
 
     def synthesize(text, voice):
+        temperature = 0.6 if voice == 'male' else 0.9
         for result in model.generate(
-            text=text, ref_audio=voices[voice], lang_code='auto',
-            temperature=0.9, max_tokens=max(160, len(text) * 2 + 60),
+            text=text, ref_audio=references[voice], lang_code='auto',
+            temperature=temperature, max_tokens=max(160, len(text) * 2 + 60),
             stream=True, streaming_interval=0.4,
         ):
             pcm = (mx.clip(result.audio, -1, 1) * 32767).astype(mx.int16)

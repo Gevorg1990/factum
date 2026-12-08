@@ -3,12 +3,14 @@ import {ArrowLeft,ArrowUpRight,Columns3,Landmark,Move3D,Search,BookOpen,Heart,Bo
 import {normalizeBookSearch,secretDoorTopics} from '~/utils/library/navigation'
 import {latestReadingBookmark,readingPositionLabel} from '~/utils/library/reading'
 import {libraryTopics,type LibraryBook} from '~/data/library/catalog'
-import {hallKeyBookId,useChamberProgress} from '~/utils/library/chamberProgress'
+import {useChamberProgress} from '~/utils/library/chamberProgress'
+import {hallKeyBookId,readerKeyBookId} from '~/shared/chamberProgress'
 const route=useRoute()
 const router=useRouter()
 const {data:catalog}=await useFetch('/api/library')
 const libraryBooks=shallowRef<readonly LibraryBook[]>(catalog.value?.items||[])
-const hiddenKeyBook=computed(()=>libraryBooks.value.find(book=>book.file&&book.title.trim()==='Անուշ')
+const hiddenKeyBook=computed(()=>libraryBooks.value.find(book=>book.file&&book.id===readerKeyBookId)
+ ?? libraryBooks.value.find(book=>book.file&&book.title.trim()==='Անուշ')
  ?? libraryBooks.value.find(book=>book.file&&book.id==='gikor')
  ?? libraryBooks.value.find(book=>book.file))
 const {data:shelfKeyEntry}=await useFetch('/api/library',{

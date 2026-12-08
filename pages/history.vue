@@ -208,7 +208,6 @@ onBeforeUnmount(() => {
                 <span class="history-event-chevron" aria-hidden="true"></span>
               </button>
               <div v-if="expanded.includes(eventKey(event))" class="history-detail-content">
-                <LazyLibraryChamberClue v-if="eventKey(event)===chamberHistoryClue" place="history"/>
                 <template v-if="eventDetails.get(eventKey(event))?.details">
                   <p class="history-detail-intro">{{ eventDetails.get(eventKey(event))?.details?.intro }}</p>
                   <section v-for="section in eventDetails.get(eventKey(event))?.details?.sections" :key="section.heading" class="history-detail-section">
@@ -221,6 +220,7 @@ onBeforeUnmount(() => {
                   </div>
                 </template>
                 <p v-else class="muted">{{ event.title }}՝ {{ event.era.toLowerCase() }} պատմության կարևոր իրադարձություններից։ Մանրամասն հոդվածը պատրաստման փուլում է։</p>
+                <LazyLibraryChamberClue v-if="eventKey(event)===chamberHistoryClue" place="history"/>
                 <p v-for="source in eventDetails.get(eventKey(event))?.sources" :key="source.url" class="history-detail-source">
                   <a :href="source.url" target="_blank" rel="noopener noreferrer">
                     Աղբյուր՝ {{ source.name }} <span aria-hidden="true">↗</span><span class="sr-only"> (բացվում է նոր ներդիրում)</span>

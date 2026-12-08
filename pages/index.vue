@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localPortraits } from '~/data/personPortraits'
 import { categoryMedia } from '~/utils/categoryMedia'
 import { optimizedImage } from '~/data/optimizedImages'
 import { subjects as legacySubjects, collectionSubjects, armenianPeople as legacyPeople, timeline as legacyTimeline, facts as legacyFacts, questions } from '~/data/content'
@@ -158,9 +159,10 @@ async function nextPerson(direction: number) {
   requestedPersonIndex = (requestedPersonIndex + direction + featuredPeople.value.length) % featuredPeople.value.length
   const nextIndex = requestedPersonIndex
   const person = featuredPeople.value[nextIndex]
-  if (person?.img) {
+  const portrait = person && (person.portrait || localPortraits[person.id])
+  if (portrait) {
     const image = new Image()
-    image.src = person.img
+    image.src = portrait
     try { await image.decode() } catch { /* A missing image must not lock the carousel. */ }
   }
   if (request === personRequest) personIndex.value = nextIndex

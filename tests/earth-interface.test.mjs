@@ -26,7 +26,7 @@ function setup({fail=false,delayed=false}={}) {
   return{viewer,calls,frames,document,events,release,emitted,dispose:()=>cleanup.forEach(fn=>fn())}
 }
 test('earth components and existing globe page compile for SSR-compatible templates and responsive CSS',()=>{
-  for(const filename of [file,'components/earth/InteriorCharts.vue','pages/globe.vue']){
+  for(const filename of [file,'components/earth/InteriorCharts.vue','components/earth/LayerGuide.vue','pages/globe.vue']){
     const component=descriptor(filename)
     assert.deepEqual(compileTemplate({source:component.template.content,filename,id:'earth-test'}).errors,[])
     for(const style of component.styles)assert.deepEqual(compileStyle({source:style.content,filename,id:'earth-test',scoped:true}).errors,[])
