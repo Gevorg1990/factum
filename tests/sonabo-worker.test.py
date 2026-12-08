@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
-from sonabo_server import app
+from sonabo_server import app, load_synthesis
 
 
 def sample_pcm(text, voice):
@@ -24,6 +24,34 @@ def sample_pcm(text, voice):
 
 
 class SonaboWorkerTest(unittest.TestCase):
+    def test_mlx_reuses_each_voice_embedding(self):
+        from unittest.mock import Mock
+
+        references = {'male.wav': object(), 'female.wav': object()}
+        features = {audio: object() for audio in references.values()}
+        model = SimpleNamespace(sample_rate=24000, extract_speaker_embedding=Mock(side_effect=features.get))
+        extract = model.extract_speaker_embedding
+        used = []
+
+        def generate(*, ref_audio, **options):
+            used.append((model.extract_speaker_embedding(ref_audio), options['temperature']))
+            return iter(())
+
+        model.generate = generate
+        with patch.dict(sys.modules, {
+            'mlx': SimpleNamespace(core=SimpleNamespace()),
+            'mlx.core': SimpleNamespace(),
+            'mlx_audio.tts.utils': SimpleNamespace(load_model=lambda _: model),
+            'mlx_audio.utils': SimpleNamespace(load_audio=lambda path, sample_rate: references[path]),
+        }):
+            synthesize = load_synthesis('mlx', Path('model'), {'male': 'male.wav', 'female': 'female.wav'})
+            for voice in ('male', 'female', 'male'):
+                list(synthesize('Փորձնական տեքստ։', voice))
+
+        self.assertEqual(extract.call_count, 2)
+        male, female = features.values()
+        self.assertEqual(used, [(male, 0.6), (female, 0.9), (male, 0.6)])
+
     def test_cms_contract_and_real_mp3_encoding(self):
         with tempfile.TemporaryDirectory() as folder:
             voice = Path(folder, 'reference.wav')

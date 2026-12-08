@@ -2,12 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { pathToFileURL } from 'node:url'
 import { contentUrl } from './helpers/catalog.mjs'
 const require = createRequire(import.meta.url)
 const ts = require('typescript')
 const { parse, compileScript, compileTemplate } = require('@vue/compiler-sfc')
 const { questions, allEncyclopediaQuestions, subjects, collectionSubjects } = await import(contentUrl)
-const vueUrl = new URL('file://' + require.resolve('vue')).href
+const vueUrl = pathToFileURL(require.resolve('vue')).href
+const lucideUrl = import.meta.resolve('lucide-vue-next')
 const { ref, effectScope } = await import(vueUrl)
 const normalize = value => value.normalize('NFC').replace(/[։՞?]/g, '').trim()
 
@@ -35,11 +37,12 @@ test('subject pagination, CMS catalog search, reading and saved filters work tog
   assert.deepEqual(compileTemplate({ source: descriptor.template.content, filename: 'subject.vue', id: 'subject-test' }).errors, [])
   let code = compileScript(descriptor, { id: 'subject-test' }).content
     .replaceAll("from 'vue'", `from '${vueUrl}'`)
+    .replace("from 'lucide-vue-next'", `from '${lucideUrl}'`)
     .replace("from '~/data/content'", `from '${contentUrl}'`)
   const progress = { read: ref([]), saved: ref([]), markRead(id) { if (!this.read.value.includes(id)) this.read.value.push(id) }, toggleSaved() {} }
   globalThis.__subjectTest = {catalog:Array.from({length:45},(_,index)=>({...questions[0],id:'cms-question-'+index,subject:'chemistry',title:'Հարց '+index,answer:'Պատասխան '+index,detail:'Բացատրություն '+index})), progress: { ...progress, markRead: id => progress.markRead(id) } }
   code=code.replaceAll('_withAsyncContext(', '_testWithAsyncContext(')
-  code = `const _testWithAsyncContext=fn=>[fn(),()=>{}];import {ref,computed,watch} from '${vueUrl}';const useRoute=()=>({params:{slug:'chemistry'}});const useProgress=()=>globalThis.__subjectTest.progress;const usePublishedContent=async kind=>kind==='CATEGORY'?[{slug:'chemistry',name:'Քիմիա'}]:globalThis.__subjectTest.catalog;` + code
+  code = `const _testWithAsyncContext=fn=>[fn(),()=>{}];import {ref,reactive,computed,watch} from '${vueUrl}';const useRoute=()=>({params:{slug:'chemistry'}});const useProgress=()=>globalThis.__subjectTest.progress;const usePublishedContent=async kind=>kind==='CATEGORY'?[{slug:'chemistry',name:'Քիմիա'}]:globalThis.__subjectTest.catalog;` + code
   const url = 'data:text/javascript;base64,' + Buffer.from(ts.transpileModule(code, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64')
   return import(url).then(async ({ default: component }) => {
     const scope = effectScope()
@@ -53,11 +56,14 @@ test('subject pagination, CMS catalog search, reading and saved filters work tog
       page.searchQuery.value = target.title
       assert.equal(page.limit.value, 20)
       assert.ok(page.displayed.value.some(question => question.id === target.id))
+      page.filter.value = 'unread'
       page.toggleQuestion(target.id)
       assert.ok(progress.read.value.includes(target.id))
       assert.ok(page.opened.value.includes(target.id))
+      assert.ok(page.displayed.value.some(question => question.id === target.id))
       page.toggleQuestion(target.id)
       assert.ok(!page.opened.value.includes(target.id))
+      assert.ok(!page.displayed.value.some(question => question.id === target.id))
       page.searchQuery.value = ''
       progress.saved.value = [target.id]
       page.filter.value = 'saved'

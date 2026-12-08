@@ -10,7 +10,10 @@ import { sonaboCmsOrigin } from '../utils/cmsSpeech'
 
 test('the Mac connector authenticates the site and code before generating MP3', async () => {
   assert.ok(ffmpeg)
-  const mp3 = execFileSync(ffmpeg, ['-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=duration=0.2', '-f', 'mp3', 'pipe:1'])
+  const mp3 = execFileSync(ffmpeg, [
+    '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=sample_rate=24000:duration=0.2',
+    '-c:a', 'libmp3lame', '-b:a', '80k', '-write_xing', '0', '-f', 'mp3', 'pipe:1',
+  ])
   let calls = 0
   const connector = createSonaboConnector(sonaboCmsOrigin, 'test-local-code', async (url, options) => {
     calls++
@@ -55,7 +58,14 @@ test('the Mac connector authenticates the site and code before generating MP3', 
     const audio = await send('POST', { Authorization: 'Bearer test-local-code' }, JSON.stringify({ text: 'Բարի լույս։', voice: 'female' }))
     assert.equal(audio.status, 200)
     assert.equal(audio.origin, sonaboCmsOrigin)
+    assert.equal(mp3.subarray(0, 3).toString(), 'ID3')
     assert.equal(audio.body[0], 0xff)
+    const ffmpegPath = ffmpeg
+    const decode = (input: Buffer) => execFileSync(ffmpegPath, [
+      '-loglevel', 'error', '-xerror', '-i', 'pipe:0', '-f', 's16le', 'pipe:1',
+    ], { input })
+    assert.deepEqual(decode(audio.body), decode(mp3))
+    assert.equal(decode(Buffer.concat([audio.body, audio.body])).length, decode(mp3).length * 2)
     assert.equal(calls, 1)
   } finally {
     connector.close()

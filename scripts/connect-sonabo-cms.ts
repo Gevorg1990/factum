@@ -73,7 +73,7 @@ export function createSonaboConnector(origin: string, token: string, upstream = 
         await audio.body?.cancel()
         return reply(response, 502, 'Sonabo-ն ձայն չվերադարձրեց։ Ստուգիր, որ այն միացված է։')
       }
-      const mp3 = await encodeCmsSpeechMp3(await bufferCmsSpeech(audio.body), 'mp3', signal)
+      const mp3 = await encodeCmsSpeechMp3(await bufferCmsSpeech(audio.body), 'sonabo-local', signal)
       response.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Length': mp3.length }).end(mp3)
     } catch {
       if (!response.destroyed) reply(response, 502, 'Չհաջողվեց կապվել Sonabo-ի հետ կամ պատրաստել հատվածը։')
