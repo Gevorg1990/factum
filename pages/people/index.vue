@@ -47,13 +47,13 @@ useHead({ title: 'Հայ հայտնիներ — COGNITIO', meta: [{ name: 'descr
       </NuxtLink>
     </div>
     <div v-if="visible.length < filtered.length" class="flex justify-center mt-7">
-      <button type="button" class="btn-secondary" aria-controls="people-list" @click="limit += pageSize">Բեռնել ավելին · {{ Math.min(pageSize, filtered.length - visible.length) }} գործիչ</button>
+      <button type="button" class="btn-secondary" aria-controls="people-list" @click="limit += pageSize">Տեսնել ավելին</button>
     </div>
     <div v-if="!filtered.length" class="panel p-7 text-center">
       <p class="muted mb-4">Այս որոնմամբ գործիչ չի գտնվել։ Փորձիր այլ անուն կամ բնագավառ։</p>
       <button type="button" class="btn-secondary" @click="resetFilters">Մաքրել որոնումն ու զտիչները</button>
     </div>
-  <CatalogMore :items="armenianPeople" kind="PERSON" armenian />
+  <CatalogMore v-show="visible.length >= filtered.length" :items="armenianPeople" kind="PERSON" armenian label="Տեսնել ավելին" @loaded="limit += pageSize" />
   </main>
 </template>
 

@@ -38,6 +38,29 @@ function commonsImage(filename: string, alt: string, author: string, license = '
 
 export const monumentRecords: PersonMonument[] = [
   {
+    id: 'mashtots-oshakan', personId: 'mashtots',
+    name: 'Մեսրոպ Մաշտոցի դամբարան', city: 'Օշական',
+    location: 'Սուրբ Մեսրոպ Մաշտոց եկեղեցու ներքևի սրահ, Արագածոտնի մարզ',
+    image: { ...commonsImage('Tomb of Mesrop Mashtots, Mesrop Mashtots Church, Oshakan2.jpg', 'Մեսրոպ Մաշտոցի տապանաքարը Օշականի եկեղեցում', 'Armen Manukov', 'CC BY-SA 3.0'), src: '/images/monuments/historical/mashtots-oshakan.webp' },
+    source: { name: 'ՀՀ նախագահի պաշտոնական կայք · Օշականի Սուրբ Մեսրոպ Մաշտոց եկեղեցի', url: 'https://president.am/en/press-release/item/2020/08/22/President-Armen-Sarkissian-visited-Oshakan/' },
+  },
+  {
+    id: 'isahakyan-gyumri-museum-bust', personId: 'isahakyan',
+    name: 'Ավետիք Իսահակյանի կիսանդրին տուն-թանգարանի բակում', city: 'Գյումրի',
+    location: 'Ավետիք Իսահակյանի տուն-թանգարանի բակ, Վարպետաց փողոց',
+    installedYear: 1975, sculptor: 'Խաչատուր Իսկանդարյան',
+    image: { ...commonsImage('Avetik Isahakyan statue near museum 26-04-2019 v2.jpg', 'Ավետիք Իսահակյանի կիսանդրին Գյումրու տուն-թանգարանի բակում', 'Armenak Margarian'), src: '/images/monuments/historical/isahakyan-gyumri-museum-bust.webp' },
+    source: { name: 'ՀՀ հուշարձանների պետական ցուցակ · 8.1/4.882', url: 'https://www.arlis.am/en/acts/210719' },
+  },
+  {
+    id: 'frunzik-dilijan-mimino', personId: 'frunzik',
+    name: '«Միմինո» ֆիլմի հերոսների հուշարձան', city: 'Դիլիջան',
+    location: 'Քաղաքի կենտրոն, Մյասնիկյան փողոցի շրջանաձև խաչմերուկ',
+    openedYear: 2011, sculptor: 'Արմեն Վարդանյան',
+    image: { ...commonsImage('"MIMINO" statue in Dilijan.jpg', 'Դիլիջանի «Միմինո» հուշարձանը՝ Մհեր Մկրտչյանի, Վախթանգ Կիկաբիձեի և Եվգենի Լեոնովի կերպարներով', 'Armineaghayan', 'CC BY-SA 3.0'), src: '/images/monuments/historical/frunzik-dilijan-mimino.webp' },
+    source: { name: 'Գոլոս Արմենիի · Դիլիջանի հուշարձանի բացումն ու հեղինակները', url: 'https://golosarmenii.am/tri-dnya-v-dilizhane/' },
+  },
+  {
     id: 'khorenatsi-matenadaran', personId: 'khorenatsi', name: 'Մովսես Խորենացու հուշարձան',
     city: 'Երևան', location: 'Մատենադարանի գլխավոր շենքի դիմաց', installedYear: 1964, sculptor: 'Երեմ Վարդանյան',
     image: { ...commonsImage('Movses Khorenatsi (1).jpg', 'Խորենացու բազալտե արձանը Մատենադարանի դիմաց', '23artashes', 'CC BY-SA 3.0'), src: '/images/monuments/historical/khorenatsi-matenadaran.webp' },
@@ -236,6 +259,14 @@ export const monumentRecords: PersonMonument[] = [
     sculptor: 'Արա Սարգսյան', architect: 'Գրիգոր Աղաբաբյան',
     image: commonsImage('Hovhannes Tumanyan statue in Freedom Square, Yerevan.jpg', 'Հովհաննես Թումանյանի նստած արձանը Երևանի Ազատության հրապարակում', 'Yerevantsi'),
     source: { name: 'Visit Yerevan', url: 'https://visityerevan.am/places/details/101/am/' },
+  },
+  {
+    id: 'teryan-school-bust', personId: 'teryan',
+    name: 'Վահան Տերյանի կիսանդրին թիվ 60 դպրոցի մոտ', city: 'Երևան',
+    location: 'Վահան Տերյանի անվան թիվ 60 դպրոցի առջև, Էրեբունի',
+    installedYear: 1965, sculptor: 'Արշամ Շահինյան', architect: 'Բ. Հարությունյան',
+    image: { ...commonsImage('Bust of Vahan Derian, Yerevan (2017, 10 September).jpg', 'Վահան Տերյանի կիսանդրին և քանդակված գրությունը Էրեբունու թիվ 60 դպրոցի առջև', 'Azniv Stepanian'), src: '/images/monuments/historical/teryan-school-bust.webp' },
+    source: { name: 'Արդի · Տերյանի երևանյան հուշարձանները', url: 'https://ardi.am/teryani-erevanyan-hushardzannery/' },
   },
   {
     id: 'teryan-circular-park', personId: 'teryan',

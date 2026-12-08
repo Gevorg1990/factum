@@ -21,7 +21,7 @@ const introLines=computed(()=>{
  ] as const
 })
 const introLineDuration=5000
-const cameraStartDelay=4000
+const cameraStartDelay=5000
 const introStep=ref(-1)
 let introTimer:ReturnType<typeof setTimeout>|undefined
 let cameraTimer:ReturnType<typeof setTimeout>|undefined
@@ -30,6 +30,9 @@ function showIntro(step:number){
  introTimer=setTimeout(()=>{
   if(step+1<introLines.value.length){showIntro(step+1);return}
   introStep.value=-1
+  if(props.cameraStream&&!props.fallback&&!archive.value){
+   cameraTimer=setTimeout(()=>{void startReflection()},cameraStartDelay)
+  }
  },introLineDuration)
 }
 function endIntro(){clearTimeout(introTimer);introStep.value=-1}
@@ -122,7 +125,6 @@ watch(()=>props.introReady,ready=>{
  if(!props.cameraStream)return
  if(props.fallback){stopReflection();return}
  if(!props.mobile)void warmMirror()
- cameraTimer=setTimeout(()=>{void startReflection()},cameraStartDelay)
 },{flush:'post'})
 watch(()=>props.cameraStream,stream=>{if(!stream)clearReflection()},{flush:'sync'})
 function leave(){endIntro();stopReflection();emit('leave')}

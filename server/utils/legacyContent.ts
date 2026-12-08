@@ -1,3 +1,4 @@
+import { expandBiography } from './biographyExpansions'
 import {geographyLegacyRows} from './geographyLegacy'
 import type { ContentKind } from '@prisma/client'
 // Server-only imports: archive data never enter the admin bundle.
@@ -19,7 +20,7 @@ export function legacyContent(): LegacyRecord[] {
     ...geographyLegacyRows(),
     ...[...subjects,...collectionSubjects].map(x=>({kind:'CATEGORY' as const,key:x.slug,title:x.name,data:x})),
     ...[...allEncyclopediaQuestions,...legacyLiteratureQuestions,...legacyHealthQuestions].map(x=>({kind:'ARTICLE' as const,key:x.id,title:x.title,data:{...x,listed:visibleArticles.has(x.id)}})),
-    ...people.map(x=>({kind:'PERSON' as const,key:x.id,title:x.name,data:{...x,portrait:localPortraits[x.id]}})),
+    ...people.map(x=>({kind:'PERSON' as const,key:x.id,title:x.name,data:{...expandBiography(x.id,x),portrait:localPortraits[x.id]}})),
     ...facts.map(x=>({kind:'FACT' as const,key:x.id,title:x.title,data:x})),
     ...timeline.map(x=>({kind:'EVENT' as const,key:x.year,title:x.title,data:{...x,details:historyDetails[x.year]}})),
     ...personMonuments.map(x=>({kind:'MONUMENT' as const,key:x.id,title:x.name,data:x})),
