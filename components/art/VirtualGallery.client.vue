@@ -74,7 +74,7 @@ const travelTurnEaseDuration = 300
 const artworkListSpeed = 8.5
 const galleryWalkSpeed = 4.6
 const galleryLongWalkSpeed = 8.5
-type ArtworkAim={id:string;turnFromStart:boolean;showInfo:boolean;target:CameraView;from?:CameraView}
+type ArtworkAim={id:string;turnFromStart:boolean;target:CameraView;from?:CameraView}
 let journey: {
   points:THREE.Vector3[]
   lengths:number[]
@@ -257,15 +257,8 @@ function visit(index:number) {
   if(destination)routeTo(destination,index)
 }
 function reset(){visit(0)}
-function focusArtwork(id:string,turnFromStart=false,showInfo=false) {
-  if(focusedArtwork.value===id){
-    if(showInfo)emit('select',id)
-    return true
-  }
-  if(journey?.aim?.id===id){
-    if(showInfo)journey.aim.showInfo=true
-    return true
-  }
+function focusArtwork(id:string,turnFromStart=false) {
+  if(focusedArtwork.value===id||journey?.aim?.id===id)return true
   const view=artworkViews.get(id)
   if(!view||!camera){journey=undefined;return false}
   const fov=mobile.value?88:70
@@ -288,7 +281,7 @@ function focusArtwork(id:string,turnFromStart=false,showInfo=false) {
   // Aim midway between the top and bottom of the full framed artwork.
   if(!turnFromStart)journey.duration=Math.max(1000,journey.duration)
   journey.aim={
-    id,turnFromStart,showInfo,
+    id,turnFromStart,
     target:{
       yaw:Math.atan2(endpoint.x-view.x,endpoint.z-view.z),
       pitch:(Math.atan2(top,actualDistance)+Math.atan2(bottom,actualDistance))/2,
@@ -726,7 +719,7 @@ function updateAim(time:number,canActivate:boolean){
   aimProgress.value=target?Math.min(1,elapsed/aimDuration):0
   if(target&&canActivate&&!aimActivated&&elapsed>=aimDuration+aimCompleteDelay){
     aimActivated=true
-    focusArtwork(target,true,true)
+    focusArtwork(target,true)
   }
 }
 function clearPendingTap(){
@@ -734,20 +727,8 @@ function clearPendingTap(){
   lastTap=undefined
 }
 function walkToward(point:THREE.Vector3){
-  const start=camera.position
-  const dx=point.x-start.x,dz=point.z-start.z
-  const distance=Math.hypot(dx,dz)
-  if(distance<.1)return
-  const walkDistance=Math.min(distance,12)
-  const steps=Math.ceil(walkDistance/.08)
-  const stride=walkDistance/steps/distance
-  let target:GalleryPoint|undefined
-  for(let step=1;step<=steps;step++){
-    const x=start.x+dx*stride*step,z=start.z+dz*stride*step
-    if(!galleryBranchedWalkable(x,z,extraRooms.value,branches.value))break
-    target={x,z}
-  }
-  if(target)startJourney([target],galleryBranchedRoomAt(target.x,target.z,extraRooms.value,branches.value))
+  const {x,z}=point
+  routeTo({x,z},galleryBranchedRoomAt(x,z,extraRooms.value,branches.value),{artwork:true})
 }
 function keyDown(event:KeyboardEvent) {
   if(event.key==='Escape'&&fullscreenFallback.value){fullscreenFallback.value=false;syncFullscreen()}
@@ -796,20 +777,20 @@ function up(event:PointerEvent){
   const id=hit?.object.userData.artworkId
   if(event.pointerType!=='touch'&&typeof id==='string'){
     clearPendingTap()
-    focusArtwork(id,true,true)
+    focusArtwork(id,true)
     return
   }
   const tap={x:event.clientX,y:event.clientY,time:event.timeStamp,pointerType:event.pointerType}
   const doubleTap=lastTap&&lastTap.pointerType===tap.pointerType&&tap.time-lastTap.time<=doubleTapDelay&&Math.hypot(tap.x-lastTap.x,tap.y-lastTap.y)<=28
   clearPendingTap()
   if(doubleTap){
-    if(typeof id==='string')focusArtwork(id,true,true)
+    if(typeof id==='string')focusArtwork(id,true)
     else if(hit)walkToward(hit.point)
     return
   }
   lastTap=tap
   if(typeof id==='string')artworkTapTimer=setTimeout(()=>{
-    if(!drag&&!props.detailOpen&&!document.hidden)focusArtwork(id,true,true)
+    if(!drag&&!props.detailOpen&&!document.hidden)focusArtwork(id,true)
   },doubleTapDelay)
 }
 function touchStart(event:PointerEvent){event.preventDefault();clearPendingTap();touchId=event.pointerId;host.value?.focus({preventScroll:true});(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);touchMove(event)}
@@ -925,7 +906,6 @@ onMounted(async()=>{
       renderer.render(scene,camera)
       if(arrivedArtwork){
         focusedArtwork.value=arrivedArtwork.id
-        if(arrivedArtwork.showInfo)emit('select',arrivedArtwork.id)
         void nextTick(positionArtworkControls)
       }else{positionArtworkControls();if(loupeEnabled.value)positionLoupe()}
       updateAim(time,!moving&&!turning&&!drag&&touchId===undefined&&walkVelocity.lengthSq()<=.01)

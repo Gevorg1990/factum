@@ -8,7 +8,7 @@ import {createBookPullout} from '~/utils/library/bookPullout'
 import {createLibraryRoom,shelfBookMatrix} from '~/utils/library/createRoom'
 import {libraryShelfEntries,shelfSectionPoint,shelfSlot,migrateLibraryShelfPlacement,type ShelfPlacements,SLOTS_PER_TOPIC} from '~/utils/library/shelfCatalog'
 import type {ChamberAnchor,ChamberInscription,ChamberReflectionSource,createChamberScene} from '~/utils/library/chamberScene'
-import {constrainPosition,EYE_HEIGHT,secretDoorPlacement,isWalkablePoint,findWalkPath,smoothJourneyProgress,walkJourneyDuration,CHAMBER_MIRROR_LAYER} from '~/utils/library/navigation'
+import {constrainPosition,EYE_HEIGHT,MAX_WALK_RADIUS,secretDoorPlacement,isWalkablePoint,findWalkPath,smoothJourneyProgress,walkJourneyDuration,CHAMBER_MIRROR_LAYER} from '~/utils/library/navigation'
 import {entrancePuzzles,hiddenBookKey,hiddenHallKey,useChamberProgress} from '~/utils/library/chamberProgress'
 const {library,toggleBook}=useProgress()
 const {has,grant}=useChamberProgress()
@@ -161,7 +161,7 @@ let gazeKey:string|undefined,gazeStarted=0,lastGaze=0,gazeBlocked:string|undefin
 let environmentTarget:THREE.WebGLRenderTarget|undefined
 let renderFrame:((time:number)=>void)|undefined
 let renderer:THREE.WebGLRenderer|undefined,camera:THREE.PerspectiveCamera,scene:THREE.Scene,observer:ResizeObserver,intersection:IntersectionObserver
-const raycaster=new THREE.Raycaster(),floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0)
+const raycaster=new THREE.Raycaster()
 let clickTimer:ReturnType<typeof setTimeout>|undefined
 let shelfHoldTimer:ReturnType<typeof setTimeout>|undefined
 let destinationMarker:THREE.Mesh|undefined,markerUntil=0
@@ -475,10 +475,10 @@ function approachPoint(clientX:number,clientY:number){
  if(!renderer||!camera||chamberPosition.value!=='hall')return
  const rect=renderer.domElement.getBoundingClientRect(),point=locked.value?new THREE.Vector2(0,0):new THREE.Vector2((clientX-rect.left)/rect.width*2-1,-(clientY-rect.top)/rect.height*2+1)
  camera.updateMatrixWorld();scene.updateMatrixWorld();raycaster.setFromCamera(point,camera)
- const hit=raycaster.intersectObjects(scene.children,true).find(hit=>hit.object instanceof THREE.Mesh&&hit.object!==destinationMarker)
+ const hit=raycaster.intersectObjects(scene.children,true).find(hit=>hit.object instanceof THREE.Mesh&&hit.object.visible&&hit.object!==destinationMarker)
  if(!hit)return
  const radius=Math.hypot(hit.point.x,hit.point.z),goal=hit.point.clone()
- if(radius>11.1){goal.x*=11.1/radius;goal.z*=11.1/radius}
+ if(radius>MAX_WALK_RADIUS)goal.multiplyScalar((MAX_WALK_RADIUS-1e-6)/radius)
  if(!isWalkablePoint(goal.x,goal.z,colliders)){
   const toward=camera.position.clone().sub(hit.point);toward.y=0;toward.normalize()
   let found=false
@@ -487,6 +487,11 @@ function approachPoint(clientX:number,clientY:number){
  }
  closeBook();if(!beginJourney(goal.x,goal.z)){tip.value='Այստեղ անցանելի ճանապարհ չկա։ Ընտրիր մեկ այլ կետ։';return}
  tip.value=''
+ if(destinationMarker){
+  destinationMarker.position.set(goal.x,.035,goal.z)
+  destinationMarker.visible=true
+  markerUntil=performance.now()+850
+ }
 }
 function closeBook(){
  if(selectedCopy)pullouts.get(selectedCopy)?.setOpen(false)
@@ -603,20 +608,6 @@ function toggleBookCopy(hit:Pick<THREE.Intersection,'object'|'instanceId'>){
  if(mobile.value){gazeBlocked=key;gazeKey=undefined}
  if(document.pointerLockElement===renderer?.domElement)document.exitPointerLock()
 }
-function teleportAt(clientX:number,clientY:number){
- if(!renderer||!camera)return
- const rect=renderer.domElement.getBoundingClientRect()
- const point=locked.value?new THREE.Vector2(0,0):new THREE.Vector2((clientX-rect.left)/rect.width*2-1,-(clientY-rect.top)/rect.height*2+1)
- camera.updateMatrixWorld();raycaster.setFromCamera(point,camera)
- const hit=raycaster.ray.intersectPlane(floorPlane,new THREE.Vector3())
- if(!hit||!isWalkablePoint(hit.x,hit.z,colliders)){
-  tip.value='Ընտրիր ազատ կետ սրահի հատակին։';return
- }
- if(!beginJourney(hit.x,hit.z)){tip.value='Այստեղ անցանելի ճանապարհ չկա։ Ընտրիր մեկ այլ կետ։';return}
- tip.value=''
- if(destinationMarker){destinationMarker.position.set(hit.x,.035,hit.z);destinationMarker.visible=true;markerUntil=performance.now()+850}
- host.value?.focus({preventScroll:true})
-}
 function joystickDown(e:PointerEvent){e.preventDefault();if(joyId!==undefined)return;atSecretDoor.value=false;enter();journey=undefined;walkVelocity.set(0,0);lookAt=undefined;touring.value=false;joyId=e.pointerId;const rect=(e.currentTarget as HTMLElement).getBoundingClientRect();joyOrigin={x:rect.left+rect.width/2,y:rect.top+rect.height/2};(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);joystickMove(e)}
 function joystickMove(e:PointerEvent){if(e.pointerId!==joyId)return;let x=(e.clientX-joyOrigin.x)/32,y=(e.clientY-joyOrigin.y)/32;const length=Math.hypot(x,y);if(length>1){x/=length;y/=length}joystick.value={x,y}}
 function joystickUp(e:PointerEvent){if(e.pointerId===joyId){joystick.value={x:0,y:0};joyId=undefined}}
@@ -677,7 +668,8 @@ onMounted(async()=>{
     journey.elapsed=chamberMoving.value?journey.elapsed+Math.min(frameElapsed,110):time-journey.started
     const progress=Math.min(1,journey.elapsed/journey.duration),distance=smoothJourneyProgress(progress)*journey.total
     let travelled=0,index=0;while(index<journey.lengths.length-1&&travelled+journey.lengths[index]!<distance){travelled+=journey.lengths[index]!;index++}
-    const t=Math.min(1,(distance-travelled)/(journey.lengths[index]||1))
+    const segment=journey.lengths[index]!
+    const t=segment?Math.min(1,(distance-travelled)/segment):1
     camera.position.lerpVectors(journey.points[index]!,journey.points[index+1]!,t);camera.position.y=THREE.MathUtils.lerp(journey.height,EYE_HEIGHT,smoothJourneyProgress(progress))
     if(progress>=1){const onArrive=journey.onArrive;journey=undefined;touring.value=false;onArrive?.()}
    }

@@ -2,6 +2,7 @@ const publicPages = new Set(['/login', '/contact', '/privacy', '/terms'])
 
 export default defineNuxtRouteMiddleware(async to=>{
   if(publicPages.has(to.path.replace(/\/$/, ''))||to.path.startsWith('/__nuxt'))return
+  if(import.meta.dev&&!to.path.startsWith('/admin'))return
   const {refresh}=useAuth()
   let account
   try{account=await refresh()}catch{throw createError({statusCode:503,statusMessage:'Մուտքի ծառայությունն անհասանելի է․ փորձիր կրկին։'})}
