@@ -20,19 +20,25 @@ type SpeechMaterial = {
 }
 
 export function bookChapterSpeechText(bookText: string, title: string) {
-  const key = (line: string) => line.trim().replace(/^#{1,6}\s+/, '').replace(/[։.!?…]+$/, '').trim().toLocaleLowerCase('hy')
+  const markdownHeading = /^#{1,6}\s+/
+  const numberedHeading = /^\d+[.)։․]\s+(?=\S)/
+  const headingText = (line: string) => line.trim().replace(markdownHeading, '').replace(numberedHeading, '')
+  const key = (line: string) => headingText(line).replace(/[։.!?…]+$/, '').trim().toLocaleLowerCase('hy')
   const titleKey = key(title)
   if (!titleKey) return ''
   const lines = bookText.split(/\r?\n/)
-  const heading = (line: string) => /^\s*#{1,6}\s+/.test(line) || /^գլուխ\s+\S/u.test(key(line))
+  const explicitHeading = (line: string) => markdownHeading.test(line.trim()) || /^գլուխ\s+\S/u.test(key(line))
+  const isNumberedHeading = (line: string) => numberedHeading.test(line.trim())
   const matches = lines.flatMap((line, index) => key(line) === titleKey ? [index] : [])
   if (matches.length !== 1) return ''
   const start = matches[0]!
-  if (!heading(lines[start]!) && !heading(lines.slice(0, start).reverse().find(line => line.trim()) || '')) return ''
+  const firstLine = lines[start]!
+  const isNumberedChapter = isNumberedHeading(firstLine)
+  if (!isNumberedChapter && !explicitHeading(firstLine) && !explicitHeading(lines.slice(0, start).reverse().find(line => line.trim()) || '')) return ''
   const following = lines.slice(start + 1)
-  const end = following.findIndex(heading)
-  return [lines[start], ...following.slice(0, end < 0 ? following.length : end)]
-    .join('\n').replace(/^\s*#{1,6}\s+/, '').trim()
+  const end = following.findIndex(line => explicitHeading(line) || (isNumberedChapter && isNumberedHeading(line)))
+  return [headingText(firstLine), ...following.slice(0, end < 0 ? following.length : end)]
+    .join('\n').trim()
 }
 
 export function cmsSpeechParts(kind: string, title: string, data: SpeechMaterial, custom?: string): string[] {

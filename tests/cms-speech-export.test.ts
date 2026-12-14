@@ -20,6 +20,16 @@ test('chapter export selects only the matching Armenian or Markdown chapter', ()
   assert.equal(bookChapterSpeechText(book, 'Առաջին հատվածը'), '')
 })
 
+test('chapter export fills numbered poems from Ծիածան. ընտիր by title', () => {
+  const book = '1. Կայծեր\r\n\r\nՀոգւոյս դափ ու թմբուկի\r\n\r\n2. Ցայգանվագ\r\n\r\nՄյուս բանաստեղծության տողը։'
+  assert.equal(bookChapterSpeechText(book, 'Կայծեր'), 'Կայծեր\n\nՀոգւոյս դափ ու թմբուկի')
+  assert.equal(bookChapterSpeechText(book, '1. Կայծեր'), 'Կայծեր\n\nՀոգւոյս դափ ու թմբուկի')
+  assert.equal(bookChapterSpeechText(book, 'Ցայգանվագ'), 'Ցայգանվագ\n\nՄյուս բանաստեղծության տողը։')
+  assert.equal(bookChapterSpeechText(book, 'Հոգւոյս դափ ու թմբուկի'), '')
+  assert.equal(bookChapterSpeechText('1. Կայծեր\nԱռաջին։\n2. Կայծեր\nԵրկրորդ։', 'Կայծեր'), '')
+  assert.equal(bookChapterSpeechText('# Առաջին\n1. Ցանկի կետ\n# Երկրորդ', 'Առաջին'), 'Առաջին\n1. Ցանկի կետ')
+})
+
 test('CMS export uses full editor text, biography sections and custom overrides', () => {
   const book = cmsSpeechParts('BOOK', 'Գիրք', { text: 'և բառ։ '.repeat(400) })
   assert.ok(book.length > 1)
