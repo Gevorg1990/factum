@@ -11,6 +11,22 @@ interface ArtistPortrait {
 
 // Small local copies keep the artist index fast and make the person pictured unambiguous.
 export const artistPortraits: Record<string, ArtistPortrait> = {
+  'Ալբերտ Բիրշտադտ': {
+    bio: 'Բիրշտադտի մեծադիր բնանկարներում լույսը, հեռավոր լեռներն ու մանր կերպարները փոխանցում են ամերիկյան Արևմուտքի լանդշաֆտների մասշտաբը։',
+    bioSource: 'https://americanart.si.edu/artwork/among-sierra-nevada-california-2059',
+    image: '/images/art/artists/bierstadt.webp',
+    alt: 'Ալբերտ Բիրշտադտի դիմանկարը',
+    credit: 'Նապոլեոն Սարոնի, մոտ 1870 թ. · Սմիթսոնյանի Դիմանկարների ազգային պատկերասրահ · CC0',
+    source: 'https://www.si.edu/object/albert-bierstadt:npg_NPG.2007.23',
+  },
+  'Սանդրո Բոտիչելլի': {
+    bio: 'Բոտիչելլիի «Վեներայի ծնունդը» կտավում աստվածուհու կեցվածքը հիշեցնում է անտիկ քանդակները։ Ուֆիցիի պատկերասրահը ենթադրում է, որ «Մոգերի երկրպագությունը» նկարում աջից դիտողին նայող երիտասարդը հենց նկարիչն է։',
+    bioSource: 'https://www.uffizi.it/en/artworks/boticelli-adoration-lami',
+    image: '/images/art/artists/botticelli.webp',
+    alt: 'Սանդրո Բոտիչելլիի հնարավոր ինքնադիմանկարը',
+    credit: '«Մոգերի երկրպագությունը» կտավի հատված, Ուֆիցի · հանրային սեփականություն',
+    source: 'https://commons.wikimedia.org/wiki/File:Sandro_Botticelli_self-portrait_ca_1475.jpg',
+  },
   'Մարտիրոս Սարյան': {
     bio: 'Հայ նկարիչ Մարտիրոս Սարյանը լույսն ու բնության ձևերը պատկերում էր հստակ գունաբծերով։ Վաղ շրջանի գործերում նա անդրադարձել է նաև Կոստանդնուպոլիս և Եգիպտոս կատարած ճանապարհորդություններին։',
     bioSource: 'https://www.sarian.am/htmls_arm/sarian_biography_parts.html',

@@ -19,6 +19,12 @@ const cmsTotal=ref(cmsPage.value?.total||0)
 const branchRooms=ref(cmsPage.value?.branches??[])
 const loadingMore=ref(false)
 const allArtworks=computed(()=>[...coreArtworks.value,...cmsArtworks.value])
+const locatedArtwork=ref<GalleryArtwork>()
+const extraArtwork=computed(()=>{
+  const item=locatedArtwork.value
+  return item&&!allArtworks.value.some(work=>work.id===item.id)?item:undefined
+})
+const galleryArtworks=computed(()=>extraArtwork.value?[...cmsArtworks.value,extraArtwork.value]:cmsArtworks.value)
 const searchQuery=ref('')
 const searchResults=ref<GalleryArtwork[]>([])
 const searchGroups=computed(()=>Array.from(searchResults.value.reduce((groups,item)=>{
@@ -34,7 +40,7 @@ const linkedArtworkError=ref(false)
 let searchTimer:ReturnType<typeof setTimeout>|undefined
 let searchVersion=0
 let artworkLinkVersion=0
-const lastRoom=computed(()=>Math.max(galleryFirstFrontRoom,...coreArtworks.value.map(item=>item.room>=6?(galleryBranch(item.room)?.parent??item.room):galleryFirstFrontRoom),...branchRooms.value.map(room=>galleryBranch(room)!.parent),...cmsArtworks.value.map((item,index)=>{
+const lastRoom=computed(()=>Math.max(galleryFirstFrontRoom,...coreArtworks.value.map(item=>item.room>=6?(galleryBranch(item.room)?.parent??item.room):galleryFirstFrontRoom),...branchRooms.value.map(room=>galleryBranch(room)!.parent),...galleryArtworks.value.map((item,index)=>{
   const room=item.room??galleryRoomForSlot(item.gallerySlot??index)
   return galleryBranch(room)?.parent??room
 })))
@@ -50,7 +56,7 @@ let previousRootOverflow=''
 let previousBodyOverflow=''
 const room=ref(0)
 const ready=ref(false)
-let galleryUnavailable=false
+const galleryFailed=ref(false)
 let pendingArtwork:GalleryArtwork|undefined
 const artistGroups=computed(()=>Array.from(allArtworks.value.reduce((groups,item)=>{
   const works=groups.get(item.creator)||[]
@@ -95,34 +101,39 @@ async function loadMore(){
     cmsTotal.value=page.total
     branchRooms.value=page.branches
     ready.value=false
-    galleryUnavailable=false
     cmsArtworks.value=[...cmsArtworks.value,...page.items]
   }finally{loadingMore.value=false}
 }
-function jumpToArtwork(item:GalleryArtwork){if(gallery.value?.focusArtwork(item.id))frame.value?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'});else open(item)}
+function jumpToArtwork(item:GalleryArtwork){
+  if(!gallery.value?.focusArtwork(item.id))linkedArtworkError.value=true
+}
 function open(item:GalleryArtwork){viewerOpen.value=false;previousFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;selected.value=item;nextTick(()=>closeButton.value?.focus())}
 function visitSearchResult(item:GalleryArtwork){
-  const loaded=loadedArtwork(item.id)
+  linkedArtworkError.value=false
   pendingArtwork=undefined
-  if(!loaded||galleryUnavailable){open(loaded??item);return}
-  if(ready.value)jumpToArtwork(loaded)
-  else pendingArtwork=loaded
+  if(galleryFailed.value){linkedArtworkError.value=true;return}
+  frame.value?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'})
+  if(!loadedArtwork(item.id)&&locatedArtwork.value?.id!==item.id){
+    ready.value=false
+    locatedArtwork.value=item
+  }
+  if(ready.value)jumpToArtwork(item)
+  else pendingArtwork=item
 }
 function galleryReady(){
+  galleryFailed.value=false
   ready.value=true
   if(!pendingArtwork)return
   const item=pendingArtwork
   pendingArtwork=undefined
   jumpToArtwork(item)
 }
-function galleryFailed(){
-  galleryUnavailable=true
-  if(!pendingArtwork)return
-  const item=pendingArtwork
+function galleryError(){
+  galleryFailed.value=true
+  if(pendingArtwork)linkedArtworkError.value=true
   pendingArtwork=undefined
-  open(item)
 }
-function select(id:string){const item=allArtworks.value.find(item=>item.id===id);if(item)open(item)}
+function select(id:string){const item=loadedArtwork(id)??(locatedArtwork.value?.id===id?locatedArtwork.value:undefined);if(item)open(item)}
 async function openLinkedArtwork(id:string){
   const version=++artworkLinkVersion
   linkedArtworkError.value=false
@@ -180,7 +191,7 @@ useHead({title:'Արվեստի վիրտուալ պատկերասրահ — COGNI
     </header>
     <p v-if="linkedArtworkError" class="art-search-status" role="status">Չհաջողվեց բացել պատկերասրահի այս գործը։</p>
     <section ref="frame" class="art-frame" aria-label="Եռաչափ արվեստի պատկերասրահ">
-      <ClientOnly><LazyArtVirtualGallery :key="`${coreArtworks.length}-${cmsArtworks.length}`" ref="gallery" :core-artworks="coreArtworks" :cms-artworks="cmsArtworks" :last-room="lastRoom" :branch-rooms="branchRooms" :detail-open="Boolean(selected)" @ready="galleryReady" @error="galleryFailed" @room="room=$event" @select="select" @fullscreen="modalTarget=$event||'body'"/><template #fallback><SiteLoader label="Բացվում են արվեստի սրահները…" /></template></ClientOnly>
+      <ClientOnly><LazyArtVirtualGallery :key="`${coreArtworks.length}-${cmsArtworks.length}-${extraArtwork?.id??''}`" ref="gallery" :core-artworks="coreArtworks" :cms-artworks="galleryArtworks" :last-room="lastRoom" :branch-rooms="branchRooms" :detail-open="Boolean(selected)" @ready="galleryReady" @error="galleryError" @room="room=$event" @select="select" @fullscreen="modalTarget=$event||'body'"/><template #fallback><SiteLoader label="Բացվում են արվեստի սրահները…" /></template></ClientOnly>
     </section>
     <div class="art-frame-caption"><span>Ընթացիկ սրահ՝ {{roomName(room)}}</span></div>
     <button v-if="cmsArtworks.length<cmsTotal" type="button" class="art-load-rooms" :disabled="loadingMore" @click="loadMore">{{loadingMore?'Բեռնվում են…':`Բացել հաջորդ սրահները (${cmsTotal-cmsArtworks.length} գործ)`}}</button>
@@ -194,7 +205,7 @@ useHead({title:'Արվեստի վիրտուալ պատկերասրահ — COGNI
         <div v-if="searchResults.length" class="artist-grid" aria-label="Որոնման արդյունքներ"><article v-for="[creator,works] in searchGroups" :key="creator" class="artist-card"><div class="artist-preview"><img v-if="portraitFor(creator,works)" :src="portraitFor(creator,works)" :alt="`${creator}՝ դիմանկար`" width="96" height="90" loading="lazy" decoding="async"/><div><small>{{works.length}} գտնված գործ</small><h3>{{creator}}</h3><p v-if="works.find(work=>work.creatorInfo)?.creatorInfo||artistPortraits[creator]?.bio" class="artist-bio">{{works.find(work=>work.creatorInfo)?.creatorInfo||artistPortraits[creator]?.bio}}</p></div></div><div class="artist-works"><button v-for="work in works" :key="work.id" type="button" @click="visitSearchResult(work)"><span>{{work.title}}</span><small>{{work.date}} ↗</small></button></div></article></div>
         <button v-if="searchHasMore" type="button" class="art-show-more" :disabled="searchLoading" @click="searchWorks(searchVersion,false)">{{searchLoading?'Բեռնվում է…':'Ցույց տալ ավելին'}}</button>
       </template>
-      <div v-else class="artist-grid"><article v-for="[creator,works] in artistGroups" :key="creator" class="artist-card"><div class="artist-preview"><img v-if="portraitFor(creator,works)" :src="portraitFor(creator,works)" :alt="`${creator}՝ դիմանկար`" width="96" height="90" loading="lazy" decoding="async"/><div><small>{{works.length}} գործ</small><h3>{{creator}}</h3><p v-if="works.find(work=>work.creatorInfo)?.creatorInfo||artistPortraits[creator]?.bio" class="artist-bio">{{works.find(work=>work.creatorInfo)?.creatorInfo||artistPortraits[creator]?.bio}}</p></div></div><div class="artist-works"><button v-for="work in works" :key="work.id" type="button" :disabled="!ready" @click="jumpToArtwork(work)"><span>{{work.title}}</span><small>{{work.date}} ↗</small></button></div></article></div>
+      <div v-else class="artist-grid"><article v-for="[creator,works] in artistGroups" :key="creator" class="artist-card"><div class="artist-preview"><img v-if="portraitFor(creator,works)" :src="portraitFor(creator,works)" :alt="`${creator}՝ դիմանկար`" width="96" height="90" loading="lazy" decoding="async"/><div><small>{{works.length}} գործ</small><h3>{{creator}}</h3><p v-if="works.find(work=>work.creatorInfo)?.creatorInfo||artistPortraits[creator]?.bio" class="artist-bio">{{works.find(work=>work.creatorInfo)?.creatorInfo||artistPortraits[creator]?.bio}}</p></div></div><div class="artist-works"><button v-for="work in works" :key="work.id" type="button" @click="visitSearchResult(work)"><span>{{work.title}}</span><small>{{work.date}} ↗</small></button></div></article></div>
     </section>
     <Teleport :to="modalTarget"><div v-if="selected" class="art-modal-backdrop" @click.self="close"><section class="art-detail" role="dialog" aria-modal="true" :aria-label="selected.title"><button ref="closeButton" type="button" class="art-detail-close" aria-label="Փակել" @click="close"><div aria-hidden="true"><X :size="20"/></div></button><div class="art-detail-image"><img :src="selected.image" :alt="selected.originalTitle || selected.title" width="600" height="500"/><button type="button" class="art-image-zoom" @click="viewerOpen=true"><ZoomIn :size="17" aria-hidden="true"/> Դիտել մանրամասն</button><p v-if="selected.imageCredit">{{selected.imageCredit}}</p></div><div class="art-detail-copy"><h2>{{selected.title}}</h2><p v-if="(selected.originalTitle && selected.originalTitle !== selected.title) || selected.englishTitle" class="original-title"><span v-if="selected.originalTitle !== selected.title">{{selected.originalTitle}}</span><span v-if="selected.originalTitle && selected.originalTitle !== selected.title && selected.englishTitle && selected.englishTitle !== selected.originalTitle"> · </span><span v-if="selected.englishTitle && (selected.englishTitle !== selected.originalTitle || selected.originalTitle === selected.title)" lang="en">{{selected.englishTitle}}</span></p><dl><div><dt>Հեղինակ</dt><dd>{{selected.creator}}</dd></div><div><dt>Թվագրում</dt><dd>{{selected.date}}</dd></div><div v-if="selected.medium"><dt>Նյութ և տեխնիկա</dt><dd>{{selected.medium}}</dd></div><div v-if="selected.location"><dt>Գտնվելու վայր</dt><dd>{{selected.location}}</dd></div><div v-if="selected.dimensions"><dt>Չափեր</dt><dd>{{selected.dimensions}}</dd></div></dl><h3>Գործի մասին</h3><p class="art-description">{{selected.description}}</p><p v-if="selected.context" class="art-description">{{selected.context}}</p><div v-if="selected.lookFor" class="art-look"><strong>Ինչ նկատել սրահում</strong><p>{{selected.lookFor}}</p></div><a v-if="selected.source" :href="selected.source" target="_blank" rel="noopener noreferrer"><ExternalLink :size="16"/> Թանգարանի կամ արխիվի գրառումը</a><p v-if="selected.imageSource||selected.imageLicense" class="image-credit">Պատկեր՝ <a v-if="selected.imageSource" :href="selected.imageSource" target="_blank" rel="noopener noreferrer">աղբյուր</a><template v-if="selected.imageLicense"><span v-if="selected.imageSource"> · </span><a :href="selected.imageLicense" target="_blank" rel="noopener noreferrer">արտոնագիր</a></template></p><p v-if="selected.modelSource" class="image-credit">3D մոդել՝ {{selected.modelCredit}} · <a :href="selected.modelSource" target="_blank" rel="noopener noreferrer">աղբյուր</a></p></div></section><LazyArtImageViewer v-if="viewerOpen" :src="selected.image" :title="selected.title" @close="viewerOpen=false"/></div></Teleport>
   </main>

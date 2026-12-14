@@ -16,10 +16,11 @@ function setup(t,deferred=false,options={}){
  const mounted=[],unmounted=[],plays=[]
  let observe
  globalThis.__cardVideo={mounted,unmounted}
- globalThis.window={IntersectionObserver:true,matchMedia:()=>({matches:!!options.reducedMotion,addEventListener(){},removeEventListener(){}})}
+ globalThis.window={IntersectionObserver:true,matchMedia:query=>({matches:query.includes('hover: hover')?!options.touch:!!options.reducedMotion,addEventListener(){},removeEventListener(){}})}
  globalThis.document={hidden:false,addEventListener(){},removeEventListener(){}}
  globalThis.IntersectionObserver=class{constructor(fn){observe=fn}observe(){}disconnect(){}}
- const card={matches:()=>!!options.initialHover,addEventListener(){},removeEventListener(){},contains(){return false}}
+ const listeners=new Map()
+ const card={matches:selector=>selector===':hover'?!!options.initialHover:!!options.keyboardFocus,addEventListener(name,fn){listeners.set(name,fn)},removeEventListener(){},contains(){return false}}
  const video={src:'',currentTime:0,closest:()=>card,getAttribute(){return this.src},removeAttribute(){this.src=''},load(){this.currentTime=0},paused:true,pause(){this.paused=true},play(){this.paused=false;
   let resolve,reject
   const promise=deferred?new Promise((yes,no)=>{resolve=yes;reject=no}):Promise.resolve()
@@ -30,7 +31,7 @@ function setup(t,deferred=false,options={}){
  mounted.forEach(fn=>fn())
  if (!options.deferObserver) observe([{isIntersecting:true,intersectionRatio:1}])
  t.after(()=>{unmounted.forEach(fn=>fn());Object.assign(globalThis,old);delete globalThis.__cardVideo})
- return {reader,video,plays}
+ return {reader,video,plays,listeners}
 }
 
 test('repeat hover resumes interrupted clips and loops previews while hovered',async t=>{
@@ -114,9 +115,25 @@ test('a card already hovered during hydration starts its preview', async t => {
  assert.equal(!video.paused,true)
 })
 
-test('native poster and video share one surface without a separate image or touch hint', () => {
- assert.match(descriptor.template.content, /<video[^>]*:poster="poster"/)
- assert.doesNotMatch(descriptor.template.content, /<img|card-video-hint/)
+test('the first touch can follow the card link without loading its video', async t => {
+ const {video,plays,listeners}=setup(t,false,{touch:true,initialHover:true,keyboardFocus:true})
+ listeners.get('pointerenter')({pointerType:'touch'})
+ listeners.get('focusin')()
+ await nextTick()
+ assert.equal(listeners.has('click'),false)
+ assert.equal(plays.length,0)
+ assert.equal(video.src,'')
+})
+
+test('desktop keyboard focus still starts the preview', async t => {
+ const {video,listeners}=setup(t,false,{keyboardFocus:true})
+ listeners.get('focusin')()
+ await nextTick()
+ assert.equal(video.src,'/videos/test.mp4')
+})
+
+test('the card shows a poster image before the video loads', () => {
+ assert.match(descriptor.template.content, /<img[^>]*:src="poster"/)
  assert.match(descriptor.template.content, /preload="none"/)
  assert.doesNotMatch(descriptor.template.content, /<video[^>]*\s:?(?:src)=/)
 })

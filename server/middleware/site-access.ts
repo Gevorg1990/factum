@@ -3,7 +3,7 @@ import { requireUser } from '../utils/auth'
 const developmentContentReads = new Set([
   '/api/art/gallery', '/api/art/search', '/api/articles', '/api/bible/chapter',
   '/api/category-counts', '/api/content', '/api/games-round', '/api/geography/editorial',
-  '/api/geography/search', '/api/home-content-stats', '/api/library', '/api/population',
+  '/api/geography/search', '/api/home-content-stats', '/api/home-questions', '/api/library', '/api/population',
   '/api/search',
 ])
 const developmentContentDetail = /^\/api\/(?:library\/[^/]+\/(?:text|speech)|people\/[^/]+\/catalog|portrait\/[^/]+)$/

@@ -38,6 +38,26 @@ function commonsImage(filename: string, alt: string, author: string, license = '
 
 export const monumentRecords: PersonMonument[] = [
   {
+    id: 'bierstadt-new-bedford-grave', personId: 'albert-bierstadt',
+    name: 'Ալբերտ Բիրշտադտի գերեզմանը', city: 'Նյու Բեդֆորդ',
+    location: 'Rural Cemetery, 149 Dartmouth Street, Մասաչուսեթս, ԱՄՆ',
+    source: { name: 'ԱՄՆ Ազգային պարկերի ծառայություն · Ալբերտ Բիրշտադտ', url: 'https://www.nps.gov/nebe/learn/historyculture/albertbierstadt.htm' },
+  },
+  {
+    id: 'botticelli-ognissanti-tomb', personId: 'sandro-botticelli',
+    name: 'Սանդրո Բոտիչելլիի ընտանեկան դամբարանը', city: 'Ֆլորենցիա',
+    location: 'Սան Սալվատորե ին Օնիսանտի եկեղեցի, Ֆիլիպեպի ընտանիքի տապանաքար',
+    image: { ...commonsImage('Lapide Sandro Botticelli (chiesa di Ognissanti).JPG', 'Ֆիլիպեպի ընտանիքի տապանաքարը Ֆլորենցիայի Օնիսանտի եկեղեցում', 'Sailko', 'CC BY-SA 3.0'), src: '/images/monuments/historical/botticelli-ognissanti-tomb.webp', credit: 'Sailko / Wikimedia Commons · չափափոխված լուսանկար' },
+    source: { name: 'Visit Tuscany · Օնիսանտի եկեղեցի', url: 'https://www.visittuscany.com/it/attrazioni/chiesa-di-san-salvatore-in-ognissanti/' },
+  },
+  {
+    id: 'botticelli-florence-home-plaque', personId: 'sandro-botticelli',
+    name: 'Բոտիչելլիի տան և արվեստանոցի հուշատախտակը', city: 'Ֆլորենցիա',
+    location: 'Via del Porcellana 2, Via di San Paolino-ի անկյուն',
+    installedYear: 2026,
+    source: { name: 'Ֆլորենցիայի քաղաքապետարան · հուշատախտակի տեղադրման արարողություն', url: 'https://www.comune.firenze.it/vivere-il-comune/eventi/cerimonia/cerimonia-di-apposizione-di-una-targa-ricordo-della-casa-cui' },
+  },
+  {
     id: 'mashtots-oshakan', personId: 'mashtots',
     name: 'Մեսրոպ Մաշտոցի դամբարան', city: 'Օշական',
     location: 'Սուրբ Մեսրոպ Մաշտոց եկեղեցու ներքևի սրահ, Արագածոտնի մարզ',

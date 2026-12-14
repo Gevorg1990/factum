@@ -2,13 +2,14 @@
 import { localPortraits } from '~/data/personPortraits'
 import { categoryMedia } from '~/utils/categoryMedia'
 import { optimizedImage } from '~/data/optimizedImages'
-import { subjects as legacySubjects, collectionSubjects, armenianPeople as legacyPeople, timeline as legacyTimeline, facts as legacyFacts, questions } from '~/data/content'
+import { subjects as legacySubjects, collectionSubjects, armenianPeople as legacyPeople, timeline as legacyTimeline, facts as legacyFacts } from '~/data/content'
 import { selectHomeFacts } from '~/utils/homeFacts'
 import { cardTheme, gameAccents } from '~/data/cardThemes'
 import { ArrowRight, Sparkles, BookOpen, CircleHelp, Brain, LibraryBig, Images, Users, Globe2, ChevronRight, ChevronLeft } from 'lucide-vue-next'
 import { homeStatsDefaults, type HomeContentStats } from '~/shared/homeContentStats'
 
 const { data: contentStats, status: statsStatus, refresh: refreshContentStats } = useLazyFetch<HomeContentStats>('/api/home-content-stats')
+const { data: homeQuestions, refresh: refreshHomeQuestions } = useLazyFetch<string[]>('/api/home-questions')
 const statsFormat = new Intl.NumberFormat('hy-AM')
 const statsItems = [
   { key: 'articles', label: 'հանրագիտարանի հոդված', icon: BookOpen },
@@ -36,15 +37,6 @@ function timelineYear(value: string) {
   return value.startsWith('մ.թ.ա.') ? -year : year
 }
 const homeTimeline = [...timeline].sort((a,b) => timelineYear(a.year) - timelineYear(b.year))
-const popularIndex=ref(0)
-// Use the same visible question catalog as site search.
-const suggestedQuestions = subjects.flatMap(subject => {
-  const question = questions.filter(item => item.subject === subject.slug)
-    .sort((a, b) => a.title.length - b.title.length)[0]
-  return question ? [question.title] : []
-}).slice(0, 12)
-const popularSets = Array.from({ length: Math.ceil(suggestedQuestions.length / 4) },
-  (_, index) => suggestedQuestions.slice(index * 4, index * 4 + 4))
 // Հետաքրքիր փաստերի ցուցադրություն։ Ընտրությունը կատարվում է միայն client-ում,
 // որպեսզի Nuxt SSR hydration-ի ժամանակ HTML-ը չտարբերվի։
 const homeFacts = ref(facts.slice(0, 5))
@@ -69,23 +61,22 @@ function nextFact(direction: number) {
   featuredFactIndex.value = (featuredFactIndex.value + direction + homeFacts.value.length) % homeFacts.value.length
 }
 
-const popularQuestions=computed(()=>popularSets[popularIndex.value])
 function rotateHighlights(){
   refreshHomeFacts()
-  popularIndex.value=(popularIndex.value+1)%popularSets.length
   void nextPerson(1)
 }
 let rotationTimer: ReturnType<typeof setInterval> | undefined
 onMounted(()=>{
   shuffleSubjects()
   refreshHomeFacts()
-  // Client-only random start avoids SSR hydration mismatch.
-  popularIndex.value=Math.floor(Math.random()*popularSets.length)
   refreshHomePeople()
   peopleReady.value = true
   rotationTimer=setInterval(()=>{
     rotateHighlights()
-    if (!document.hidden) void refreshContentStats()
+    if (!document.hidden) {
+      void refreshContentStats()
+      void refreshHomeQuestions()
+    }
   },60000)
 })
 onUnmounted(()=>{if(rotationTimer)clearInterval(rotationTimer)})
@@ -170,7 +161,7 @@ async function nextPerson(direction: number) {
 </script>
 <template><main class="factum-home cosmic-page">
 <div class="home-cosmic-backdrop" aria-hidden="true"><HomeCosmicMotion/></div>
-<section class="cosmic-hero"><div class="shell hero-content"><div class="hero-copy"><h1><span>Աշխարհն ավելի հետաքրքիր է,</span><br/>քան պատկերացնում ես</h1><p>Հարցրու, բացահայտիր, սովորիր և փորձիր քո գիտելիքները։</p><HomeSearch v-model="search" @submit="goSearch" /><div class="quick-queries"><span>Հանրաճանաչ հարցեր՝</span><button v-for="q in popularQuestions" :key="q" @click="search=q;goSearch()">{{q}}</button></div></div><blockquote class="hero-quote">«Գիտելիքը ճանապարհ է,<br/> որը երբեք չի ավարտվում»</blockquote></div></section>
+<section class="cosmic-hero"><div class="shell hero-content"><div class="hero-copy"><h1><span>Աշխարհն ավելի հետաքրքիր է,</span><br/>քան պատկերացնում ես</h1><p>Հարցրու, բացահայտիր, սովորիր և փորձիր քո գիտելիքները։</p><HomeSearch v-model="search" @submit="goSearch" /><div v-if="homeQuestions?.length" class="quick-queries"><span>Հարցեր</span><button v-for="q in homeQuestions" :key="q" @click="search=q;goSearch()">{{q}}</button></div></div><blockquote class="hero-quote">«Գիտելիքը ճանապարհ է,<br/> որը երբեք չի ավարտվում»</blockquote></div></section>
 <div class="shell home-content"><section class="subject-section" aria-labelledby="home-encyclopedia-title"><div class="section-title"><h2 id="home-encyclopedia-title"><NuxtLink prefetch-on="interaction" to="/subjects" class="encyclopedia-heading-link"><BookOpen :size="23" /> Հանրագիտարան <ArrowRight :size="19" /></NuxtLink></h2></div><div class="home-subject-grid"><NuxtLink prefetch-on="interaction" v-for="s in tiles" :key="s.slug" :to="'/subjects/'+s.slug" class="subject-tile" :style="{ '--card-accent': s.accent }"><CardVideo v-if="s.media.video" :src="s.media.video" :poster="s.media.poster" /><img v-else :src="s.img" :alt="s.name" loading="lazy" decoding="async"/><span class="subject-emblem" aria-hidden="true"><component :is="s.icon" :size="17" :stroke-width="1.9" /></span><strong :title="s.name">{{s.label}}</strong></NuxtLink></div></section>
 <section class="games-section"><div class="section-title"><h2><Sparkles :size="24"/> Փորձիր քո գիտելիքները</h2></div><div class="games-grid"><NuxtLink prefetch-on="interaction" v-for="g in games" :key="g.id" :to="'/games/'+g.id" class="game-card" :class="'game-'+g.tone" :style="{ '--card-accent': gameAccents[g.id] }"><img :src="optimizedImage('/images/'+g.id+'-art.jpg')" :alt="g.name"/><div class="game-copy"><h3>{{g.name}}</h3><p>{{g.desc}}</p><span class="game-play">{{g.button}} <ArrowRight :size="17"/></span></div></NuxtLink></div></section>
 <section class="discovery-grid"><div class="discovery-column">
