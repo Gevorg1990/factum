@@ -5,7 +5,7 @@ import {createShelfCovers, coverInView} from '../utils/library/shelfCovers'
 import {shelfBookMatrix} from '../utils/library/createRoom'
 import {createBookPullout} from '../utils/library/bookPullout'
 
-const book = {id:'example', cover:'/media/example.webp', color:'#553344'}
+const book = {id:'example', cover:'/media/example.webp', color:'#553344', shelfPreview:'data:image/webp;base64,test'}
 function fixture() {
  const faces = Array.from({length:6}, () => new THREE.MeshStandardMaterial({color:book.color}))
  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(),faces,1)
@@ -15,6 +15,7 @@ function fixture() {
  const loader = new THREE.TextureLoader()
  loader.load = (url, onLoad, _progress, onError) => {
   const texture = new THREE.Texture<HTMLImageElement>()
+  if(url===book.shelfPreview){onLoad?.(texture);return texture}
   requests.push({url,complete:()=>onLoad?.(texture),fail:()=>onError?.(new Error('Unavailable'))})
   return texture
  }
@@ -31,7 +32,10 @@ function fixture() {
 test('a nearby reader sees the right cover on one broad face without opening the book',()=>{
  const {mesh,view,requests,front,faces,covers} = fixture()
  mesh.setMatrixAt(0,new THREE.Matrix4().makeScale(.25,.75,.55))
+ const preview=front.map
+ assert.ok(preview)
  view(4,0,19)
+ assert.equal(front.map,preview,'a real cover is always present, even across the hall')
  view(0,0,4)
  view(-2,0,3)
  assert.equal(requests.length,0,'distance, spine and back views do not download covers')
@@ -39,10 +43,10 @@ test('a nearby reader sees the right cover on one broad face without opening the
  view(3,0,2)
  covers.select(mesh,book)
  assert.deepEqual(requests.map(r=>r.url),[book.cover])
- assert.equal(front.map,null,'the bound cloth remains visible until decoding completes')
+ assert.equal(front.map,preview,'the distant cover remains visible until decoding completes')
  requests[0]!.complete()
  const loaded=faces[0]!.map
- assert.ok(loaded && loaded.colorSpace===THREE.SRGBColorSpace)
+ assert.ok(loaded && loaded!==preview && loaded.colorSpace===THREE.SRGBColorSpace)
  assert.equal(faces.filter(face=>face.map).length,1)
  let released=false
  loaded.addEventListener('dispose',()=>{released=true})
@@ -70,12 +74,13 @@ test('the covered board turns toward the reader on all eight walls, including af
 
 test('a failed shelf image can retry on selection, and leaving the hall prevents a late attachment',()=>{
  const {mesh,front,requests,covers,view}=fixture()
+ const preview=front.map
  view(4,0,2)
  requests[0]!.fail()
  view(4,0,2)
  assert.equal(requests.length,1)
- assert.equal(front.map,null)
- assert.equal(front.color.getHexString(),'553344')
+ assert.ok(preview && front.map===preview)
+ assert.equal(front.color.getHexString(),'ffffff')
  covers.select(mesh,book)
  assert.equal(requests.length,2)
  covers.dispose()
@@ -91,6 +96,7 @@ test('shelf loads are bounded and an explicitly selected book gets priority',()=
   covers.attach(mesh,face,book)
   face.onBeforeRender(null!,null!,camera,mesh.geometry,mesh,null!)
  }
+ const previews=[front,...faces].map(f=>f.map)
  assert.equal(requests.length,3)
  requests.forEach(request=>request.complete())
  for(const face of faces.slice(2)){
@@ -98,8 +104,9 @@ test('shelf loads are bounded and an explicitly selected book gets priority',()=
   covers.select(mesh,book)
   requests.at(-1)!.complete()
  }
- assert.equal([front,...faces].filter(face=>face.map).length,20)
- assert.equal(front.map,null)
+ assert.equal([front,...faces].filter((face,i)=>face.map!==previews[i]).length,20)
+ assert.equal(front.map,previews[0])
+ assert.ok([front,...faces].every(face=>face.map))
  assert.ok(faces.at(-1)?.map)
  covers.dispose()
  assert.ok(faces.every(face=>!face.map))

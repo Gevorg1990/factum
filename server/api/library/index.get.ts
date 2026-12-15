@@ -1,6 +1,6 @@
 import {z} from 'zod'
 import {Prisma} from '@prisma/client'
-import {bookMetadata} from '../../utils/libraryMetadata'
+import {bookMetadata,hallBookMetadata} from '../../utils/libraryMetadata'
 import {libraryBooks,libraryTopics,type LibraryBook} from '../../../data/library/catalog'
 import {chamberBookIds} from '../../../shared/chamberProgress'
 import {db,databaseEnabled} from '../../utils/db'
@@ -19,7 +19,7 @@ export default defineEventHandler(async event=>{
  const page=parsed.data,limit=hall?128:48,offset=(page-1)*limit
  // The room needs the book cards, but not the full editorial and source records.
  const projection=hall
-  ? Prisma.sql`(${bookMetadata}) - ARRAY['source','edition','coverCredit','coverLicense','coverSource','textLicense','rightsConfirmed','creatorPersonId']::text[]`
+  ? Prisma.sql`(${hallBookMetadata}) - ARRAY['source','edition','coverCredit','coverLicense','coverSource','textLicense','rightsConfirmed','creatorPersonId']::text[]`
   : bookMetadata
  setHeader(event,'Cache-Control','private, no-store')
  if(!databaseEnabled()){

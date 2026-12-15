@@ -5,7 +5,7 @@ import { Prisma } from '@prisma/client'
 const hasMp3 = '$ ? (@.male like_regex "[.]mp3$" || @.female like_regex "[.]mp3$")'
 const recordedChapters = '$[*] ? (@.recordings.male like_regex "[.]mp3$" || @.recordings.female like_regex "[.]mp3$")'
 
-export const bookMetadata = Prisma.sql`
+export const hallBookMetadata = Prisma.sql`
   ("publishedData" - 'text' - 'audioRecordings' - 'audioChapters') ||
   jsonb_build_object('hasAudio', "publishedData" ? 'text' AND (
     COALESCE(jsonb_path_exists("publishedData"->'audioRecordings', ${hasMp3}::jsonpath), false) OR
@@ -16,3 +16,6 @@ export const bookMetadata = Prisma.sql`
       "publishedData"->'audioChapters', ${recordedChapters + '.title'}::jsonpath))
     ELSE '{}'::jsonb END
 `
+
+// Saved lists and individual cards do not need the hall texture.
+export const bookMetadata = Prisma.sql`(${hallBookMetadata}) - 'shelfPreview'`

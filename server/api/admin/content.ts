@@ -3,6 +3,7 @@ import { z } from 'zod'
 import {gunzipSync} from 'node:zlib'
 import {geographyAreaSchema} from '../../../shared/geographyCms'
 import { fieldLabels } from '../../../shared/cmsEditor'
+import {bookCoverPreview} from '../../utils/bookCoverPreview'
 import { parseContent, kindSchema } from '../../../shared/cms'
 import { db } from '../../utils/db'
 import { classifyContentImages } from '../../utils/cmsMedia'
@@ -106,6 +107,9 @@ export default defineEventHandler(async event => {
   for (const [id,kind] of [[fields.categoryId,'CATEGORY'],[fields.authorId,'AUTHOR']] as const) {
     if (id && !(await db.content.findFirst({where:{id,kind}}))) throw createError({statusCode:400,statusMessage:'Սխալ հեղինակ կամ կատեգորիա'})
   }
+  // Build the distant texture once, outside the transaction and only for the published snapshot.
+  const shelfPreview = input.kind==='BOOK' && action==='publish' && typeof data.cover==='string'
+    ? await bookCoverPreview(data.cover) : undefined
   const status = action === 'archive' ? 'ARCHIVED' : action === 'publish' ? 'PUBLISHED' : 'DRAFT'
   try {
     return await db.$transaction(async tx => {
@@ -123,7 +127,8 @@ export default defineEventHandler(async event => {
         if(taken.has(slot))throw createError({statusCode:409,statusMessage:'Այդ տեղն արդեն զբաղեցված է։ Ընտրիր ազատ տեղ և կրկին հրապարակի՛ր։'})
         contentData={...data,gallerySlot:slot}
       }
-      const publish=action==='publish'?{publishedData:contentData as Prisma.InputJsonValue,publishedAt:new Date()}:action==='archive'?{publishedData:Prisma.DbNull}:{}
+      const published=shelfPreview?{...contentData,shelfPreview}:contentData
+      const publish=action==='publish'?{publishedData:published as Prisma.InputJsonValue,publishedAt:new Date()}:action==='archive'?{publishedData:Prisma.DbNull}:{}
       let record
       if (event.method === 'POST') record = await tx.content.create({data:{...fields,data:contentData as Prisma.InputJsonValue,status,...publish,editorId:user.id}})
       else {
