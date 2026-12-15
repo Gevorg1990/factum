@@ -28,6 +28,8 @@ test('books stay inserted with their spines facing the room',()=>{
   assert.ok(spineNormal.dot(new THREE.Vector3(-position.x,0,-position.z).normalize())>.95)
   assert.ok(Math.abs(scale.x-.25)<1e-6)
   assert.ok(Math.abs(scale.z-.55)<1e-6)
+  // Front of the spine is flush with the leading edge of the horizontal board.
+  assert.ok(Math.abs(18.4+position.dot(spineNormal)+scale.z/2-1.15)<1e-6)
  }
 })
 

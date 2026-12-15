@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { shuffleByTopic } from '../utils/library/shuffle'
 import {libraryBooks,libraryTopics} from '../data/library/catalog'
-import {libraryShelfEntries,randomShelfPlacements,shelfSection} from '../utils/library/shelfCatalog'
+import {BOOK_WIDTH,DIVIDER_WIDTH,libraryShelfEntries,randomShelfPlacements,shelfDividers,shelfSection,shelfSlot} from '../utils/library/shelfCatalog'
 
 test('the draw swaps books only within their topic without changing the source or losing books', () => {
   const books = ['verse','fiction','verse','tales','fiction'].map((topic,id) => ({topic,id}))
@@ -60,4 +60,25 @@ test('the seven individually titled volumes stay together and neighbouring subje
   assert.equal(new Set(row.map(e=>e.level+':'+e.row)).size,1)
   assert.deepEqual(row.map(e=>e.book.id),ids)
   assert.deepEqual(shuffleByTopic(series).map(b=>b.id),ids)
+})
+
+test('all slots and drag targets clear the wood, including both layouts of the shared bays',()=>{
+  for(const biography of [false,true]){
+    const rows=new Map<string,number[]>()
+    for(const topic of libraryTopics){
+      if(!biography&&topic.id==='biography')continue
+      const {columns}=shelfSection(topic.shelf,biography)
+      for(let i=0;i<columns*9;i++){
+        const {bay,level,row,lateral}=shelfSlot(topic.id,i,biography)!
+        for(const board of shelfDividers(bay,biography)){
+          assert.ok(Math.abs(board-lateral)>(DIVIDER_WIDTH+BOOK_WIDTH)/2+.02,topic.id+' '+i)
+        }
+        const key=[bay,level,row].join('/')
+        const positions=rows.get(key)??[]
+        assert.ok(positions.every(p=>Math.abs(p-lateral)>BOOK_WIDTH+.02))
+        positions.push(lateral)
+        rows.set(key,positions)
+      }
+    }
+  }
 })

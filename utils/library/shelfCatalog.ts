@@ -5,6 +5,21 @@ export const STACK_BAYS=8
 export const STACK_LEVELS=3
 export const STACK_ROWS=3
 export const BOOKS_PER_ROW=36
+export const DIVIDER_WIDTH=.17
+export const BOOK_WIDTH=.25
+export const BOOK_DEPTH=.55
+export const SHELF_FRONT=1.15
+const FRAME_WIDTH=10.9
+const BOOK_PITCH=.28
+const columnsPerPanel=(columns:number)=>columns===BOOKS_PER_ROW?columns/3:columns
+
+// A two-subject bay has one partition down the middle. Other bays use thirds.
+export function shelfDividers(bay:number,showBiography=false){
+ const angle=-Math.PI/2+bay*Math.PI/4
+ const subjects=libraryTopics.filter(topic=>shelfAngle(topic.shelf)===angle&&(showBiography||topic.id!=='biography'))
+ const panels=subjects.length===2?2:3
+ return Array.from({length:panels+1},(_,i)=>(i/panels-.5)*FRAME_WIDTH)
+}
 export const SLOTS_PER_TOPIC=STACK_LEVELS*STACK_ROWS*BOOKS_PER_ROW
 export type ShelfPlacements=Record<string,number>
 // Start at eye height and use the nearest rows before filling the top shelves.
@@ -39,7 +54,12 @@ export function shelfSlot(topicId:string,index:number,showBiography=false){
  const {angle,center,columns:perRow}=shelfSection(topic.shelf,showBiography)
  const bay=Math.round((angle+Math.PI/2)/(Math.PI/4))
  if(index>=STACK_LEVELS*STACK_ROWS*perRow)return null
- return {bay,level:Math.floor(index/(STACK_ROWS*perRow)),row:Math.floor(index/perRow)%STACK_ROWS,lateral:center+(index%perRow-(perRow-1)/2)*.28}
+ // Centre a separate run inside each wooden panel, leaving the divider itself free.
+ const perPanel=columnsPerPanel(perRow),column=index%perRow
+ const panelOffset=Math.floor(column/perPanel)-(perRow/perPanel-1)/2
+ const panelCenter=center*FRAME_WIDTH/10.8+panelOffset*FRAME_WIDTH/3
+ const lateral=panelCenter+(column%perPanel-(perPanel-1)/2)*BOOK_PITCH
+ return {bay,level:Math.floor(index/(STACK_ROWS*perRow)),row:Math.floor(index/perRow)%STACK_ROWS,lateral}
 }
 /** One physical copy per catalogue record. Empty slots await real additions. */
 export function libraryShelfEntries(books:readonly typeof libraryBooks[number][]=libraryBooks,placements:ShelfPlacements={}){
@@ -83,9 +103,11 @@ export function randomShelfPlacements(books: readonly typeof libraryBooks[number
   // Reserve uninterrupted runs for volumes, starting near eye level.
   for (const series of bookGroups(subject)) {
    if (series.length === 1) continue
-   for (let i = 0; i < series.length; i += columns) {
-    const group = series.slice(i,i+columns)
+   const perPanel=columnsPerPanel(columns)
+   for (let i = 0; i < series.length; i += perPanel) {
+    const group = series.slice(i,i+perPanel)
     const starts = Array.from({length:columns-group.length+1},(_,n)=>n)
+     .filter(col=>col%perPanel+group.length<=perPanel)
     const center = (columns-group.length)/2
     starts.sort((a,b)=>Math.abs(a-center)-Math.abs(b-center))
     const candidates = defaultRowOrder.flatMap(row => starts.map(col => row*columns+col))

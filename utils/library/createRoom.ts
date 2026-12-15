@@ -1,14 +1,14 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {libraryBooks,libraryTopics} from '../../data/library/catalog'
-import {shelfSection,shelfSectionPoint,libraryShelfEntries,type ShelfPlacements} from './shelfCatalog'
+import {shelfDividers,DIVIDER_WIDTH,BOOK_WIDTH,BOOK_DEPTH,SHELF_FRONT,shelfSection,shelfSectionPoint,libraryShelfEntries,type ShelfPlacements} from './shelfCatalog'
 import {shelfPoint,shelfAngle,secretDoorPlacement,secretDoorTopics} from './navigation'
 export type BookObject={id:string;mesh:T.Mesh;rest:T.Vector3;normal:T.Vector3}
 export function shelfBookMatrix(entry:Pick<ReturnType<typeof libraryShelfEntries>[number],'bay'|'level'|'row'|'lateral'>){
  const a=-Math.PI/2+entry.bay*Math.PI/4,rot=-a-Math.PI/2
  const normal=new T.Vector3(-Math.cos(a),0,-Math.sin(a)),tangent=new T.Vector3(Math.cos(rot),0,-Math.sin(rot))
- const p=new T.Vector3(Math.cos(a)*18.4,.25+entry.level*3.25+.2+entry.row*.9,Math.sin(a)*18.4).addScaledVector(tangent,entry.lateral).addScaledVector(normal,.72)
- return new T.Matrix4().compose(new T.Vector3(p.x,p.y+.75/2,p.z),new T.Quaternion().setFromEuler(new T.Euler(0,rot,0)),new T.Vector3(.25,.75,.55))
+ const p=new T.Vector3(Math.cos(a)*18.4,.25+entry.level*3.25+.2+entry.row*.9,Math.sin(a)*18.4).addScaledVector(tangent,entry.lateral).addScaledVector(normal,SHELF_FRONT-BOOK_DEPTH/2)
+ return new T.Matrix4().compose(new T.Vector3(p.x,p.y+.75/2,p.z),new T.Quaternion().setFromEuler(new T.Euler(0,rot,0)),new T.Vector3(BOOK_WIDTH,.75,BOOK_DEPTH))
 }
 // Shelved books show only their spines. Request a cover on the first pullout.
 export function loadShelfCover(mesh:T.Mesh,book:typeof libraryBooks[number]){
@@ -98,12 +98,12 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
    local(width-.48,9.15-height,.13,wood,0,(9.75+height)/2,depth+.28)
   }else{
    box(14.5,13,.35,plaster,x,6.4,z,rot)
-   const dividers=i===7&&!showBiography?[-5.45,0,5.45]:[-5.45,-1.82,1.82,5.45]
+   const dividers=shelfDividers(i,showBiography)
    for(let level=0;level<3;level++){
     const y=.25+level*3.25
     local(10.8,2.95,.28,dark,0,y+1.48,.28)
-    for(const sx of dividers)local(.17,3.12,.95,wood,sx,y+1.5,.6)
-    for(let row=0;row<4;row++)local(11,.11,1,wood,0,y+.14+row*.9,.65)
+    for(const sx of dividers)local(DIVIDER_WIDTH,3.12,.95,wood,sx,y+1.5,.6)
+    for(let row=0;row<4;row++)local(11,.11,1,wood,0,y+.14+row*.9,SHELF_FRONT-.5)
     local(11.25,.19,1.12,gold,0,y+3,.6)
    }
   }
