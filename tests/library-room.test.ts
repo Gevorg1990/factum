@@ -47,7 +47,7 @@ test('the hall builds finite real geometry with exactly one physical copy per re
    assert.equal(room.stackMeshes.length,libraryBooks.length)
    for(const mesh of room.stackMeshes){
     assert.ok(Array.isArray(mesh.material)&&mesh.material[0] instanceof THREE.MeshStandardMaterial)
-    assert.equal(mesh.material[0].map,null,'the shelf must not load cover images before a book is selected')
+    assert.equal(mesh.material[0].map,null,'building the hall must not start any cover downloads')
     assert.ok(libraryBooks.some(book=>book.id===mesh.userData.bookId&&book.topic===mesh.userData.topic),'every shelf copy must resolve to a real catalogued book')
    }
    for(const mesh of meshes){
@@ -100,6 +100,7 @@ test('the hall builds finite real geometry with exactly one physical copy per re
    assert.equal(room.colliders.length,24)
    const materials=new Set<THREE.Material>()
    for(const mesh of meshes){mesh.geometry.dispose();for(const mat of Array.isArray(mesh.material)?mesh.material:[mesh.material])materials.add(mat)}
+   room.covers.dispose()
    materials.forEach(mat=>mat.dispose());room.textures.forEach(texture=>texture.dispose())
   }
  }finally{if(previous)Object.defineProperty(globalThis,'document',previous);else Reflect.deleteProperty(globalThis,'document')}

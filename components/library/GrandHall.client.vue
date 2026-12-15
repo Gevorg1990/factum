@@ -5,7 +5,7 @@ import {Expand,Move,RotateCcw,ArrowUp,ArrowDown,ArrowLeft,ArrowRight,Landmark,X,
 import {libraryTopics,type LibraryBook} from '~/data/library/catalog'
 import type {BookObject} from '~/utils/library/createRoom'
 import {createBookPullout} from '~/utils/library/bookPullout'
-import {createLibraryRoom,loadShelfCover,shelfBookMatrix} from '~/utils/library/createRoom'
+import {createLibraryRoom,shelfBookMatrix} from '~/utils/library/createRoom'
 import {randomShelfPlacements,libraryShelfEntries,shelfSection,shelfSectionPoint,shelfSlot,migrateLibraryShelfPlacement,type ShelfPlacements,SLOTS_PER_TOPIC} from '~/utils/library/shelfCatalog'
 import type {ChamberAnchor,ChamberInscription,ChamberReflectionSource,createChamberScene} from '~/utils/library/chamberScene'
 import {constrainPosition,EYE_HEIGHT,MAX_WALK_RADIUS,secretDoorPlacement,isWalkablePoint,findWalkPath,smoothJourneyProgress,walkJourneyDuration,CHAMBER_MIRROR_LAYER} from '~/utils/library/navigation'
@@ -171,6 +171,7 @@ const walkVelocity=new THREE.Vector2()
 let hoverMesh:THREE.Object3D|undefined
 const hoverTarget=new THREE.Vector3()
 const movementTarget=new THREE.Vector2()
+let shelfCovers:ReturnType<typeof createLibraryRoom>['covers']|undefined
 let bookObjects:BookObject[]=[],pickableBooks:THREE.Object3D[]=[],hoverPoint:THREE.Vector2|undefined,lastHover=0
 const placements=ref<ShelfPlacements>({})
 let roomPlacements:ShelfPlacements={}
@@ -594,7 +595,7 @@ function toggleBookCopy(hit:Pick<THREE.Intersection,'object'|'instanceId'>){
  const key=bookCopyKey(hit)
  if(selectedCopy===key){closeBook();return}
  closeBook();journey=undefined;touring.value=false;keys.clear();walkVelocity.set(0,0)
- loadShelfCover(mesh,book)
+ shelfCovers?.select(mesh,book)
  let animation=pullouts.get(key)
  if(!animation){
   // Remove the temporary hover offset before capturing the book's exact resting pose.
@@ -652,6 +653,7 @@ onMounted(async()=>{
   camera=new THREE.PerspectiveCamera(70,1,.12,80);camera.position.set(initialView.x,EYE_HEIGHT,initialView.z);camera.rotation.order='YXZ'
   roomPlacements=randomShelfPlacements(props.books,placements.value)
   const room=createLibraryRoom(scene,mobile.value,props.books,roomPlacements);secretDoors=room.secretDoors;secretTargets=secretDoors.map(door=>door.target);for(const texture of room.textures)texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),mobile.value?4:8);colliders=room.colliders;bookObjects=room.selectable;pickableBooks=[...room.selectable.map(book=>book.mesh),...room.stackMeshes]
+  shelfCovers=room.covers;cleanup.push(room.covers.dispose)
   keyFragment=room.keyFragment
   destinationMarker=new THREE.Mesh(new THREE.RingGeometry(.28,.4,32),new THREE.MeshBasicMaterial({color:'#ffe0a0',transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide}))
   destinationMarker.rotation.x=-Math.PI/2;destinationMarker.visible=false;scene.add(destinationMarker)

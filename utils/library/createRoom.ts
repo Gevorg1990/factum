@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {createShelfCovers} from './shelfCovers'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {libraryBooks,libraryTopics} from '../../data/library/catalog'
 import {shelfDividers,DIVIDER_WIDTH,BOOK_WIDTH,BOOK_DEPTH,SHELF_FRONT,shelfSection,shelfSectionPoint,libraryShelfEntries,type ShelfPlacements} from './shelfCatalog'
@@ -10,24 +11,6 @@ export function shelfBookMatrix(entry:Pick<ReturnType<typeof libraryShelfEntries
  const p=new T.Vector3(Math.cos(a)*18.4,.25+entry.level*3.25+.2+entry.row*.9,Math.sin(a)*18.4).addScaledVector(tangent,entry.lateral).addScaledVector(normal,SHELF_FRONT-BOOK_DEPTH/2)
  return new T.Matrix4().compose(new T.Vector3(p.x,p.y+.75/2,p.z),new T.Quaternion().setFromEuler(new T.Euler(0,rot,0)),new T.Vector3(BOOK_WIDTH,.75,BOOK_DEPTH))
 }
-// Shelved books show only their spines. Request a cover on the first pullout.
-export function loadShelfCover(mesh:T.Mesh,book:typeof libraryBooks[number]){
- const cover=Array.isArray(mesh.material)&&mesh.material[0]
- if(!(cover instanceof T.MeshStandardMaterial)||cover.map||!book.cover)return
- const texture=new T.TextureLoader().load(book.cover,()=>{
-  cover.color.set('#ffffff')
- },undefined,()=>{
-  texture.dispose()
-  cover.map=null
-  cover.needsUpdate=true
- })
- texture.colorSpace=T.SRGBColorSpace
- texture.anisotropy=4
- if(book.id==='origin-species'){texture.repeat.x=.5;texture.offset.x=.5}
- cover.map=texture
- cover.needsUpdate=true
-}
-
 export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly typeof libraryBooks[number][]=libraryBooks,placements:ShelfPlacements={}){
  const batches=new Map<T.Material,T.BufferGeometry[]>(),textures:T.Texture[]=[],materials:T.Material[]=[],selectable:BookObject[]=[],stackMeshes:T.InstancedMesh[]=[],colliders:{x:number;z:number;r:number}[]=[]
  const mat=(color:string,metalness=0,roughness=.8)=>{const m=new T.MeshStandardMaterial({color,metalness,roughness});materials.push(m);return m}
@@ -124,6 +107,7 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
  const oculus=new T.MeshBasicMaterial({color:'#fff1c8',side:T.DoubleSide});materials.push(oculus)
  add(new T.CircleGeometry(2.15,48),oculus,0,21.3,0,Math.PI/2);torus(2.2,.16,gold,0,21.2,0)
  // Every physical copy has a real catalogue identity; editions reuse materials/textures.
+ const covers=createShelfCovers(mobile)
  const spineCache=new Map<string,T.Texture>()
  function spineTexture(book:typeof libraryBooks[number]){
   const cached=spineCache.get(book.id);if(cached)return cached
@@ -158,6 +142,7 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
   const spine=new T.MeshBasicMaterial({color:'#ffffff',map:spineTexture(book),toneMapped:false});materials.push(spine)
   const back=mat(book.color,.06,.7),paper=mat('#dfd0ad')
   const copies=new T.InstancedMesh(new T.BoxGeometry(1,1,1),[cover,back,paper,paper,spine,spine],1)
+  covers.attach(copies,cover,book)
   copies.userData.bookId=book.id;copies.userData.topic=book.topic
   copies.setMatrixAt(0,shelfBookMatrix(entry))
   copies.instanceMatrix.needsUpdate=true;copies.computeBoundingSphere();scene.add(copies);stackMeshes.push(copies)
@@ -409,5 +394,5 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
  const sun=new T.DirectionalLight('#fff1dc',2.6);sun.position.set(-8,19,4);scene.add(sun)
  const fill=new T.DirectionalLight('#d4e4f1',.65);fill.position.set(10,11,-10);scene.add(fill)
  for(const [x,z] of [[0,0],[-10,-8],[10,8]]){const light=new T.PointLight('#ffe3ba',mobile?60:80,30,2);light.position.set(x!,8,z!);scene.add(light)}
- return {selectable,stackMeshes,colliders,textures,materials,secretDoors,keyFragment}
+ return {covers,selectable,stackMeshes,colliders,textures,materials,secretDoors,keyFragment}
 }
