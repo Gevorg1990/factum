@@ -207,9 +207,9 @@ useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
 .edition-card .edition-cover{display:block;position:relative;z-index:0;flex:0 0 108px;width:108px;height:154px;overflow:hidden;border:2px solid color-mix(in srgb,var(--book-accent) 60%,#152234);border-left-width:9px;border-radius:3px 6px 6px 3px;background:#142231;box-shadow:-3px 0 0 #091522,-5px 12px 12px #000a,inset -2px 0 #ffffff22}
 .edition-card .edition-cover::before{content:'';position:absolute;z-index:2;top:0;bottom:0;left:0;width:7px;background:linear-gradient(90deg,#000a,color-mix(in srgb,var(--book-accent) 48%,#152234) 55%,#ffffff36 85%,transparent);box-shadow:1px 0 2px #0009;pointer-events:none}
 .edition-card .edition-cover img{display:block;width:100%;max-width:100%;height:100%;object-fit:contain;object-position:center;border-radius:0 2px 2px 0;box-shadow:none;background:#142231}
-.edition-card .edition-details{position:relative;z-index:1;display:flex;flex:1;flex-direction:column;align-self:stretch;gap:9px;min-width:0;min-height:154px;padding:11px 12px;border:1px solid #ffffff19;border-radius:9px;background:#061421;box-shadow:inset 0 1px #ffffff0c}
+.edition-card .edition-details{position:relative;overflow-wrap:anywhere;z-index:1;display:flex;flex:1;flex-direction:column;align-self:stretch;gap:9px;min-width:0;min-height:154px;padding:11px 12px;border:1px solid #ffffff19;border-radius:9px;background:#061421;box-shadow:inset 0 1px #ffffff0c}
 .edition-card .edition-details small{align-self:flex-start;padding:0;color:#c8d5df;font-size:11px;font-weight:650;line-height:1.5}
-.edition-card .edition-details strong{font-size:clamp(16px,1.35vw,19px);line-height:1.5;font-weight:800;color:#fff;overflow-wrap:anywhere;text-shadow:0 1px 2px #000}
+.edition-card .edition-details strong{font-size:clamp(16px,1.35vw,19px);line-height:1.5;font-weight:800;color:#fff;text-shadow:0 1px 2px #000}
 .edition-card .edition-details>span{font-size:13px;line-height:1.65;font-weight:650;color:#f1f5f8}
 .edition-card .edition-details b{display:inline-flex;align-items:center;gap:5px;margin-top:auto;padding-top:8px;border-top:1px solid #ffffff22;font-size:11px;font-weight:700;color:#ffe0a2}
 
