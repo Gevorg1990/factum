@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import * as THREE from 'three'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
-import {Expand,Move,Heart,RotateCcw,ArrowUp,ArrowDown,ArrowLeft,ArrowRight,Landmark,X,Volume2,DoorClosed,KeyRound} from 'lucide-vue-next'
+import {Expand,Move,RotateCcw,ArrowUp,ArrowDown,ArrowLeft,ArrowRight,Landmark,X,DoorClosed,KeyRound} from 'lucide-vue-next'
 import {libraryTopics,type LibraryBook} from '~/data/library/catalog'
 import type {BookObject} from '~/utils/library/createRoom'
 import {createBookPullout} from '~/utils/library/bookPullout'
@@ -800,7 +800,8 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
     </header>
     <div class="book-panel-summary"><div class="book-cover-frame"><img :src="selectedBook.cover" :alt="selectedBook.title"/></div><div class="book-panel-title"><small>{{libraryTopics.find(topic=>topic.id===selectedBook?.topic)?.short}}</small><h2>{{selectedBook.title}}</h2><p>{{selectedBook.author}}</p><span class="book-language">Հայերեն</span></div></div>
     <p class="book-panel-description">{{selectedBook.description}}</p>
-    <div class="book-panel-actions"><a v-if="selectedBook.editionUrl" :href="selectedBook.editionUrl" class="book-read-action" target="_blank" rel="noopener noreferrer">Կարդալ թվային հրատարակությունը <ArrowRight :size="16"/></a><button v-else-if="selectedBook.file" type="button" class="book-read-action" @click="emit('read',selectedBook.id)">Կարդալ գիրքը <ArrowRight :size="16"/></button><button v-if="selectedBook.file&&selectedBook.hasAudio" type="button" class="book-listen-action" @click="emit('listen',selectedBook.id)"><Volume2 :size="16"/>Լսել</button><button type="button" class="book-save-action save-control" :aria-pressed="library.includes(selectedBook.id)" @click="toggleBook(selectedBook.id)"><Heart :size="16" :fill="library.includes(selectedBook.id)?'currentColor':'none'"/>{{library.includes(selectedBook.id)?'Պահպանված է':'Պահպանել'}}</button></div>
+    <LibraryBookActions panel :book="selectedBook" :saved="library.includes(selectedBook.id)"
+      @read="emit('read',selectedBook.id)" @listen="emit('listen',selectedBook.id)" @save="toggleBook(selectedBook.id)"/>
     <button type="button" class="book-return-action" @click="closeBook"><ArrowLeft :size="16" aria-hidden="true"/>Գիրքը դնել դարակում</button>
    </aside>
    <aside v-if="hovered&&!selectedBook" class="book-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><img :src="hovered.cover" :alt="hovered.title"/><div><small>{{libraryTopics.find(topic=>topic.id===hovered?.topic)?.short}}</small><strong>{{hovered.title}}</strong><span>{{hovered.author}}</span></div></aside>
@@ -842,7 +843,7 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
 .selected-book-panel{position:absolute;z-index:5;right:22px;top:76px;width:min(390px,calc(100% - 32px));max-height:calc(100% - 100px);overflow:auto;padding:22px;border:1px solid #bca16b66;background:radial-gradient(ellipse at 100% 0,#b99b5c16,transparent 65%),linear-gradient(145deg,#17283bf5,#091626fa);backdrop-filter:blur(22px);border-radius:20px;box-shadow:0 24px 70px #0008,inset 0 1px #f5ddaa12;color:#eee3cf;font-family:'Noto Sans Armenian',sans-serif;animation:book-panel-enter .25s ease-out}
 .book-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:17px;margin-bottom:21px;border-bottom:1px solid #c4a56826}.book-panel-heading>span{font-size:9px;letter-spacing:1.8px;color:#bca576}.return-book{display:grid;place-items:center;width:32px;height:32px;border:1px solid #bca16b30;border-radius:50%;background:#ffffff04;color:#b8c4cd;transition:background .2s,color .2s}.return-book:hover{background:#ffffff0d;color:#f1d7a3}
 .book-panel-summary{display:flex;gap:21px;align-items:center}.book-cover-frame{display:grid;place-items:center;flex-shrink:0;width:100px;height:145px;padding:0;overflow:hidden;background:linear-gradient(135deg,#d5b27312,#020b1466);border:1px solid #c8ad7426;border-radius:9px}.book-cover-frame img{width:100%;height:100%;object-fit:cover;filter:drop-shadow(4px 7px 5px #0008)}.book-panel-title{min-width:0}.book-panel-title small{font-size:10px;color:#c5a86f}.book-panel-title h2{font-size:21px;font-weight:500;line-height:1.5;margin:9px 0 8px;color:#f1e5ca}.book-panel-title p{font-size:12px;color:#acbdcc;line-height:1.8}.book-language{display:inline-block;margin-top:12px;padding:4px 9px;border:1px solid #b89c5f30;border-radius:20px;color:#c6b58f;font-size:9px}
-.book-panel-description{margin:21px 0 23px;font-size:12px;line-height:1.95;color:#aebdca}.book-panel-actions{display:flex;gap:10px}.book-panel-actions button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:11px 14px;border-radius:10px;font-size:11px;transition:background .2s,box-shadow .2s}.book-read-action{flex:1;border:1px solid #dec28a;background:linear-gradient(135deg,#e2c58c,#bfa069);color:#142235;font-weight:600;box-shadow:0 4px 15px #b99b5c15}.book-read-action:hover{box-shadow:0 5px 20px #b99b5c40}.book-save-action{border:1px solid #bba16b55;color:#d3bd91;background:#c3a46d08}.book-save-action:hover,.book-save-action[aria-pressed=true]{background:#c3a46d20;color:#f0d49c}.book-return-action{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:42px;margin-top:16px;padding:9px 14px;border:1px solid #bca16b80;border-radius:10px;background:#bca16b16;color:#f0d49c;font-size:12px;font-weight:650;cursor:pointer;transition:background .2s,border-color .2s}.book-return-action:hover{border-color:#e4c78f;background:#bca16b30}.selected-book-panel button:focus-visible{outline:2px solid #f1d6a0;outline-offset:3px}
+.book-panel-description{margin:21px 0 23px;font-size:12px;line-height:1.95;color:#aebdca}.book-return-action{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:42px;margin-top:16px;padding:9px 14px;border:1px solid #bca16b80;border-radius:10px;background:#bca16b16;color:#f0d49c;font-size:12px;font-weight:650;cursor:pointer;transition:background .2s,border-color .2s}.book-return-action:hover{border-color:#e4c78f;background:#bca16b30}.selected-book-panel button:focus-visible{outline:2px solid #f1d6a0;outline-offset:3px}
 @keyframes book-panel-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}@media(max-width:600px){.selected-book-panel{right:10px;top:62px;width:calc(100% - 20px);max-height:calc(100% - 80px);padding:18px;border-radius:16px}.book-cover-frame{width:85px;height:125px}.book-panel-title h2{font-size:19px}.book-panel-summary{gap:16px}}@media(prefers-reduced-motion:reduce){.selected-book-panel{animation:none}}
 
 
@@ -861,14 +862,6 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
 .book-hover{background:#061421f7}
 .book-hover strong{font-weight:800;color:#fff;text-shadow:0 1px 2px #000}
 .book-hover span{font-weight:650;color:#f1f5f8}
-.book-panel-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.book-panel-actions button{min-width:0;font-size:12px;font-weight:650;line-height:1.5}
-.book-panel-actions .book-read-action{grid-column:1/-1;min-height:50px;justify-content:space-between;padding-inline:18px;background:linear-gradient(115deg,#f3dba8,#d2ad6e);box-shadow:0 6px 20px #b99b5c29}
-.book-read-action:hover{background:linear-gradient(115deg,#ffe8b8,#dec083);transform:translateY(-1px)}
-.book-listen-action{border:1px solid #c5a8749c;background:#bda16d1b;color:#f3ddb0}
-.book-listen-action:hover{border-color:#f1d6a0;background:#ba9b5d35}
-.book-save-action{width:100%}
-@media(max-width:380px){.book-panel-actions{grid-template-columns:1fr}.book-read-action{grid-column:auto}}
 .book-panel-heading-actions{display:flex;flex:none;gap:8px}
 .hall-top-actions .shelf-key-button{color:#e8cc8c}
 </style>
