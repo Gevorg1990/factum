@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import {ArrowLeft,ArrowUpRight,Columns3,Landmark,Move3D,Search,Heart,Bookmark,Clock3,DoorClosed} from 'lucide-vue-next'
+import {ArrowLeft,ArrowUpRight,Columns3,Landmark,Search,Heart,Bookmark,Clock3,DoorClosed} from 'lucide-vue-next'
 import {normalizeBookSearch,secretDoorTopics} from '~/utils/library/navigation'
-import {shuffleByTopic} from '~/utils/library/shuffle'
+import {shuffleByTopic,orderByTopic} from '~/utils/library/shuffle'
 import {latestReadingBookmark} from '~/utils/library/reading'
 import {libraryTopics,type LibraryBook} from '~/data/library/catalog'
 import {useChamberProgress} from '~/utils/library/chamberProgress'
@@ -10,6 +10,7 @@ const route=useRoute()
 const router=useRouter()
 // Serialize the first draw in Nuxt's payload so hydration and filtering keep the same order.
 const {data:catalog}=await useFetch('/api/library',{
+ query:{view:'hall'},
  transform: page=>({...page,items:shuffleByTopic(page.items)})
 })
 const libraryBooks=shallowRef<readonly LibraryBook[]>(catalog.value?.items||[])
@@ -29,8 +30,35 @@ const hallBooks=computed(()=>{
  const book=shelfKeyBook.value
  return book&&!libraryBooks.value.some(item=>item.id===book.id)?[...libraryBooks.value,book]:libraryBooks.value
 })
-const catalogPage=ref(1),moreCatalog=ref(Boolean(catalog.value?.hasMore)),loadingCatalog=ref(false)
-async function loadMoreCatalog(){loadingCatalog.value=true;try{const next=await $fetch('/api/library',{query:{page:catalogPage.value+1}});const known=new Set(libraryBooks.value.map(book=>book.id));libraryBooks.value=[...libraryBooks.value,...shuffleByTopic(next.items.filter(book=>!known.has(book.id)))];catalogPage.value++;moreCatalog.value=Boolean(next.hasMore)}finally{loadingCatalog.value=false}}
+// Load remaining card metadata in bounded pages and rebuild the 3D room just once.
+// The visible grid and cover downloads are still progressive.
+const catalogIncomplete=ref(Boolean(catalog.value?.hasMore)),loadingCatalog=ref(false),catalogError=ref(false)
+async function finishCatalog(){
+ if(loadingCatalog.value||!catalogIncomplete.value)return
+ loadingCatalog.value=true
+ catalogError.value=false
+ try{
+  const additions:LibraryBook[]=[]
+  const pageCount=Math.ceil((catalog.value?.total||0)/(catalog.value?.items.length||1))
+  for(let page=2;page<=pageCount;page++){
+   const next=await $fetch('/api/library',{query:{view:'hall',page}})
+   additions.push(...next.items)
+   if(!next.hasMore)break
+  }
+  const known=new Set(libraryBooks.value.map(book=>book.id))
+  const fresh=additions.filter(book=>{
+   if(known.has(book.id))return false
+   known.add(book.id)
+   return true
+  })
+  fresh.forEach(book=>load(book.id))
+  // Preserve the first draw, joining volumes split across page boundaries.
+  libraryBooks.value=orderByTopic([...libraryBooks.value,...shuffleByTopic(fresh)])
+  catalogIncomplete.value=false
+ }catch{
+  catalogError.value=true
+ }finally{loadingCatalog.value=false}
+}
 const hall=ref<{visit:(index:number)=>void;reset:()=>void;focusBook:(id:string)=>boolean;findSecretEntry:(shelf:number)=>boolean;leaveSecretRoom:()=>void}>(),active=ref<number|null>(null),ready=ref(false)
 const {has,grant,ready:chamberProgressReady,error:chamberProgressError,sync:syncChamberProgress}=useChamberProgress()
 const secretOpen=ref(false),secretVisited=ref(false)
@@ -74,7 +102,14 @@ const availableTopics=computed(()=>{
  }).filter(topic=>topic.count>0||topic.door||!secretDoorTopics.some(id=>id===topic.id))
 })
 const visibleBooks=computed(()=>filteredBooks.value.slice(0,limit.value))
-onMounted(()=>libraryBooks.value.forEach(book=>load(book.id)))
+onMounted(()=>{
+ libraryBooks.value.forEach(book=>load(book.id))
+ void finishCatalog()
+})
+async function showNextBooks(){
+ if(visibleBooks.value.length===filteredBooks.value.length)await finishCatalog()
+ limit.value+=12
+}
 watch([query,active,personal],()=>{limit.value=12})
 function visit(index:number){active.value=index;hall.value?.visit(index)}
 function findBook(book:LibraryBook){active.value=book.shelf;hall.value?.focusBook(book.id);roomFrame.value?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'})}
@@ -135,10 +170,8 @@ useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
     <LibraryBookActions :book="book" :saved="library.includes(book.id)" :bookmark="resumeBookmarks[book.id]"
       @read="readBook(book.id,'beginning')" @listen="readBook(book.id,'resume',true)"
       @save="toggleBook(book.id)" @resume="readBook(book.id,'bookmark')"/>
-   </article></div><div v-if="!filteredBooks.length" class="catalog-empty">{{active!==null&&!query.trim() ? moreCatalog ? 'Այս բաժնի գրքերը կարող են լինել հաջորդ էջերում․ բեռնիր ևս գրքեր։' : 'Այս բաժնում դեռ գրքեր չկան։' : 'Գիրք չի գտնվել։ Փոխիր որոնումը կամ ընտրիր «Ամբողջ սրահը»։'}}</div><button v-if="visibleBooks.length<filteredBooks.length" class="catalog-more" @click="limit+=12">Ցույց տալ հաջորդ գրքերը</button></section>
+   </article></div><p v-if="catalogError" role="status">Բոլոր գրքերը բեռնել չհաջողվեց։ Փորձիր կրկին։</p><div v-else-if="!filteredBooks.length" class="catalog-empty">{{active!==null&&!query.trim() ? catalogIncomplete ? 'Բաժնի գրքերը բեռնվում են…' : 'Այս բաժնում դեռ գրքեր չկան։' : 'Գիրք չի գտնվել։ Փոխիր որոնումը կամ ընտրիր «Ամբողջ սրահը»։'}}</div><button v-if="visibleBooks.length<filteredBooks.length||catalogIncomplete" class="catalog-more" :disabled="loadingCatalog&&visibleBooks.length===filteredBooks.length" @click="showNextBooks">Ցույց տալ հաջորդ գրքերը</button></section>
   <LazyLibraryBookReader v-if="reader" :key="reader.id+':'+readerStart+':'+readerListen" :book="reader" :start="readerStart" :listen="readerListen" :has-hidden-key="reader.id===hiddenKeyBook?.id" @close="reader=null"/>
-  <button v-if="moreCatalog" class="catalog-more" :disabled="loadingCatalog" @click="loadMoreCatalog">{{loadingCatalog?'Բեռնվում է…':'Բեռնել ևս գրքեր'}}</button>
-  <footer class="library-room-note"><span><Move3D :size="15"/>Քայլիր սրահում և բացահայտիր տարածքը։</span><p>Ոգեշնչված ԱՄՆ Կոնգրեսի գրադարանի շքեղ ընթերցասրահից։ <a href="https://www.loc.gov/about/online-tours/thomas-jefferson-building/main-reading-room/" target="_blank" rel="noopener noreferrer">Տես ոգեշնչման աղբյուրը ↗</a></p></footer>
  </main>
 </template>
 <style scoped>
@@ -151,7 +184,7 @@ useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
 
 .library-editions{margin-top:32px}.library-editions>header{display:flex;align-items:baseline;justify-content:space-between;gap:15px;margin-bottom:17px}.library-editions h2{font-size:19px;color:#e3d4b6;font-weight:500}.library-editions header p{font-size:10px;color:#91a3b2}.edition-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.edition-card{padding:15px;border:1px solid #bda16a30;border-radius:12px;background:linear-gradient(145deg,#172638,#0b1829)}.edition-card>button{display:flex;width:100%;gap:13px;text-align:left}.edition-card img{width:66px;height:103px;object-fit:cover;flex-shrink:0;background:#091321;box-shadow:4px 5px 12px #0006;border-radius:2px}.edition-card button>span{display:flex;flex-direction:column;gap:7px}.edition-card small{color:#baa16f;font-size:8px}.edition-card strong{color:#f0e4cc;font-size:12px;line-height:1.6;font-weight:500}.edition-card span span{font-size:9px;color:#a1b2bf;line-height:1.6}.edition-card em{font-style:normal;font-size:8px;color:#7e94a7}.edition-card b{font-size:9px;font-weight:400;color:#d5b879;margin-top:4px}.edition-card>a{display:block;margin-top:12px;font-size:7px;color:#8b9aab}.edition-card button:disabled{opacity:.5}@media(max-width:1100px){.edition-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.library-editions>header{align-items:flex-start;flex-direction:column;gap:9px}.edition-grid{grid-template-columns:1fr}.edition-card img{width:59px;height:90px}}
 
-.grand-library-page{max-width:1500px;margin:auto;padding:25px 35px 55px;color:#eae6dc}.library-path{display:flex;justify-content:space-between;align-items:center;gap:15px;font-size:9px;letter-spacing:1.7px;color:#8f9faa}.library-path>a{display:flex;align-items:center;gap:8px;letter-spacing:0;font-size:11px}.room-number{border:1px solid #c4a66d40;border-radius:20px;padding:7px 11px;font-size:8px;letter-spacing:1px;color:#c4ac81}.library-title{display:flex;align-items:center;justify-content:space-between;padding:32px 0 27px}.library-kicker{font-size:9px;letter-spacing:2.6px;color:#b99b67;margin-bottom:10px}.library-title h1{font-size:clamp(27px,3vw,43px);font-weight:500;line-height:1.3;letter-spacing:-.8px}.library-title h1 em{color:#e0c797;font-style:normal}.library-subtitle{font-size:12px;color:#9cabb6;margin-top:13px;line-height:1.8}.library-seal{width:78px;height:78px;display:flex;flex-direction:column;gap:7px;align-items:center;justify-content:center;border:1px solid #b99b6740;border-radius:50%;color:#c5aa78}.library-seal span{font-size:7px;letter-spacing:2px}.grand-library-frame{height:min(72vh,790px);min-height:580px;border:1px solid #b3935c65;border-radius:17px;overflow:hidden;box-shadow:0 22px 65px #0004;background:#17212c}.library-placeholder{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(ellipse,#344042,#111c28);font-size:12px;color:#d5bc8e}.library-room-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid #baa16c30;border-radius:12px;margin-top:15px;background:linear-gradient(100deg,#12212f,#0b192a)}.library-room-nav button{display:flex;align-items:center;justify-content:center;gap:10px;padding:19px 12px;font-size:11px;color:#a6b4bc;position:relative;transition:background .25s,color .25s}.library-room-nav button+button{border-left:1px solid #baa16c25}.library-room-nav small{font-size:9px;color:#b09769}.library-room-nav button>svg:last-child{color:#a99571}.library-room-nav button.active,.library-room-nav button:hover{color:#f1dfb7;background:#ba9b5d12}.library-room-nav button.active::after{content:'';position:absolute;left:25%;right:25%;bottom:0;height:2px;background:#ccb079}.library-room-nav button:disabled{opacity:.4}.library-room-nav button:focus-visible{outline:2px solid #d9bd87;outline-offset:3px}.library-room-note{display:flex;justify-content:space-between;align-items:flex-start;gap:25px;padding-top:20px;color:#7f93a4;font-size:9px;line-height:1.8}.library-room-note>span{display:flex;align-items:center;gap:8px;flex-shrink:0;color:#b5aa94}.library-room-note>p{text-align:right;max-width:520px}.library-room-note a{color:#b6a482;white-space:nowrap}@media(max-width:900px){.grand-library-page{padding:20px 18px 40px}.library-room-nav button{font-size:10px;gap:6px;padding:16px 7px}.library-room-nav button>svg:last-child{display:none}.library-room-note{flex-direction:column;gap:10px}.library-room-note>p{text-align:left;max-width:none}}@media(max-width:600px){.grand-library-page{padding:18px 10px 35px}.library-path>span:nth-child(2){display:none}.library-title{padding:25px 4px}.library-seal{display:none}.library-title h1{font-size:28px}.library-subtitle{font-size:10px;max-width:310px}.grand-library-frame{height:70svh;min-height:580px;border-radius:12px}.library-room-nav{display:flex;overflow-x:auto;scrollbar-width:thin}.library-room-nav button{flex:0 0 auto;min-width:115px;font-size:10px}.library-kicker{font-size:8px}.library-room-note{font-size:8px;padding:17px 4px}.library-room-note>span{font-size:9px}}@media(prefers-reduced-motion:reduce){.library-room-nav button{transition:none}}
+.grand-library-page{max-width:1500px;margin:auto;padding:25px 35px 55px;color:#eae6dc}.library-path{display:flex;justify-content:space-between;align-items:center;gap:15px;font-size:9px;letter-spacing:1.7px;color:#8f9faa}.library-path>a{display:flex;align-items:center;gap:8px;letter-spacing:0;font-size:11px}.room-number{border:1px solid #c4a66d40;border-radius:20px;padding:7px 11px;font-size:8px;letter-spacing:1px;color:#c4ac81}.library-title{display:flex;align-items:center;justify-content:space-between;padding:32px 0 27px}.library-kicker{font-size:9px;letter-spacing:2.6px;color:#b99b67;margin-bottom:10px}.library-title h1{font-size:clamp(27px,3vw,43px);font-weight:500;line-height:1.3;letter-spacing:-.8px}.library-title h1 em{color:#e0c797;font-style:normal}.library-subtitle{font-size:12px;color:#9cabb6;margin-top:13px;line-height:1.8}.library-seal{width:78px;height:78px;display:flex;flex-direction:column;gap:7px;align-items:center;justify-content:center;border:1px solid #b99b6740;border-radius:50%;color:#c5aa78}.library-seal span{font-size:7px;letter-spacing:2px}.grand-library-frame{height:min(72vh,790px);min-height:580px;border:1px solid #b3935c65;border-radius:17px;overflow:hidden;box-shadow:0 22px 65px #0004;background:#17212c}.library-placeholder{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(ellipse,#344042,#111c28);font-size:12px;color:#d5bc8e}.library-room-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid #baa16c30;border-radius:12px;margin-top:15px;background:linear-gradient(100deg,#12212f,#0b192a)}.library-room-nav button{display:flex;align-items:center;justify-content:center;gap:10px;padding:19px 12px;font-size:11px;color:#a6b4bc;position:relative;transition:background .25s,color .25s}.library-room-nav button+button{border-left:1px solid #baa16c25}.library-room-nav small{font-size:9px;color:#b09769}.library-room-nav button>svg:last-child{color:#a99571}.library-room-nav button.active,.library-room-nav button:hover{color:#f1dfb7;background:#ba9b5d12}.library-room-nav button.active::after{content:'';position:absolute;left:25%;right:25%;bottom:0;height:2px;background:#ccb079}.library-room-nav button:disabled{opacity:.4}.library-room-nav button:focus-visible{outline:2px solid #d9bd87;outline-offset:3px}@media(max-width:900px){.grand-library-page{padding:20px 18px 40px}.library-room-nav button{font-size:10px;gap:6px;padding:16px 7px}.library-room-nav button>svg:last-child{display:none}}@media(max-width:600px){.grand-library-page{padding:18px 10px 35px}.library-path>span:nth-child(2){display:none}.library-title{padding:25px 4px}.library-seal{display:none}.library-title h1{font-size:28px}.library-subtitle{font-size:10px;max-width:310px}.grand-library-frame{height:70svh;min-height:580px;border-radius:12px}.library-room-nav{display:flex;overflow-x:auto;scrollbar-width:thin}.library-room-nav button{flex:0 0 auto;min-width:115px;font-size:10px}.library-kicker{font-size:8px}}@media(prefers-reduced-motion:reduce){.library-room-nav button{transition:none}}
 @media(hover:hover) and (pointer:fine){.library-room-nav>button:not(:focus-visible):hover{outline:none}}
 
 /* Each card borrows its light and trim from the book's catalog cover color. */

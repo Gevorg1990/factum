@@ -1,3 +1,4 @@
+import {bookGroups,shuffle} from './shuffle'
 import {shelfAngle} from './navigation'
 import {libraryBooks,libraryTopics} from '../../data/library/catalog'
 export const STACK_BAYS=8
@@ -60,4 +61,51 @@ export function libraryShelfEntries(books:readonly typeof libraryBooks[number][]
    return [{...shelfSlot(topic.id,index,showBiography)!,book,slot:index}]
   })
  })
+}
+
+/** Draw once per hall visit. Rendering and drag targets share this snapshot. */
+export function randomShelfPlacements(books: readonly typeof libraryBooks[number][], manual: ShelfPlacements = {}, random = Math.random) {
+ const result: ShelfPlacements = Object.create(null)
+ const showBiography = books.some(book => book.topic === 'biography')
+ for (const topic of libraryTopics) {
+  const subject = books.filter(book => book.topic === topic.id)
+  if (!subject.length) continue
+  const {columns} = shelfSection(topic.shelf, showBiography)
+  const used = new Set<number>()
+  function assign(id: string, slot: number) {
+   used.add(slot)
+   result[id] = slot
+  }
+  for (const book of subject) {
+   const slot = manual[book.id]
+   if (slot !== undefined && shelfSlot(topic.id, slot, showBiography) && !used.has(slot)) assign(book.id,slot)
+  }
+  // Reserve uninterrupted runs for volumes, starting near eye level.
+  for (const series of bookGroups(subject)) {
+   if (series.length === 1) continue
+   for (let i = 0; i < series.length; i += columns) {
+    const group = series.slice(i,i+columns)
+    const starts = Array.from({length:columns-group.length+1},(_,n)=>n)
+    const center = (columns-group.length)/2
+    starts.sort((a,b)=>Math.abs(a-center)-Math.abs(b-center))
+    const candidates = defaultRowOrder.flatMap(row => starts.map(col => row*columns+col))
+    const start = candidates.find(index => group.every(({id},offset) =>
+     result[id] === undefined ? !used.has(index+offset) : result[id] === index+offset))
+    if (start !== undefined) group.forEach(({id},offset) => assign(id,start+offset))
+   }
+  }
+  // Draw without replacement from each row before repeating a row.
+  const rows = defaultRowOrder.map(row => shuffle(Array.from({length:columns},(_,col)=>row*columns+col)
+   .filter(slot=>!used.has(slot)),random))
+  const free = subject.filter(book=>result[book.id]===undefined)
+  let next = 0
+  while (next < free.length && rows.some(row=>row.length)) {
+   for (const row of shuffle(rows,random)) {
+    const slot = row.pop()
+    if (slot !== undefined) assign(free[next++]!.id,slot)
+    if (next === free.length) break
+   }
+  }
+ }
+ return result
 }

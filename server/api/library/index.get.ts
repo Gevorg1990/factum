@@ -15,7 +15,12 @@ export default defineEventHandler(async event=>{
  if(!parsed.success)throw createError({statusCode:400,statusMessage:'Էջավորման սխալ տվյալներ'})
  const selectedId=query.book===undefined?undefined:z.string().min(1).max(160).safeParse(query.book)
  if(selectedId&&!selectedId.success)throw createError({statusCode:400,statusMessage:'Գրքի սխալ հասցե'})
- const page=parsed.data,limit=48,offset=(page-1)*limit
+ const hall=query.view==='hall'&&!selectedId
+ const page=parsed.data,limit=hall?128:48,offset=(page-1)*limit
+ // The room needs the book cards, but not the full editorial and source records.
+ const projection=hall
+  ? Prisma.sql`(${bookMetadata}) - ARRAY['source','edition','coverCredit','coverLicense','coverSource','textLicense','rightsConfirmed','creatorPersonId']::text[]`
+  : bookMetadata
  setHeader(event,'Cache-Control','private, no-store')
  if(!databaseEnabled()){
   if(selectedId){
@@ -28,17 +33,17 @@ export default defineEventHandler(async event=>{
  // The reader retrieves the text and audio metadata separately.
  const [rows,count]=selectedId
   ? [await db.$queryRaw<BookRow[]>`
-      SELECT key,${bookMetadata} AS metadata FROM "Content"
+      SELECT key,${projection} AS metadata FROM "Content"
       WHERE ${publishedBooks} AND key = ${selectedId.data} LIMIT 1
     `,undefined] as const
   : await Promise.all([
      db.$queryRaw<BookRow[]>`
       WITH priority AS (
-        SELECT key,${bookMetadata} AS metadata FROM "Content"
+        SELECT key,${projection} AS metadata FROM "Content"
         WHERE ${publishedBooks} AND key IN (${Prisma.join(chamberBookIds)})
       ),
       regular_page AS (
-        SELECT key,${bookMetadata} AS metadata FROM "Content"
+        SELECT key,${projection} AS metadata FROM "Content"
         WHERE ${publishedBooks} AND key NOT IN (${Prisma.join(chamberBookIds)})
         ORDER BY key
         LIMIT ${limit} - CASE WHEN ${page} = 1 THEN (SELECT count(*) FROM priority) ELSE 0 END

@@ -6,7 +6,7 @@ import {libraryTopics,type LibraryBook} from '~/data/library/catalog'
 import type {BookObject} from '~/utils/library/createRoom'
 import {createBookPullout} from '~/utils/library/bookPullout'
 import {createLibraryRoom,loadShelfCover,shelfBookMatrix} from '~/utils/library/createRoom'
-import {libraryShelfEntries,shelfSectionPoint,shelfSlot,migrateLibraryShelfPlacement,type ShelfPlacements,SLOTS_PER_TOPIC} from '~/utils/library/shelfCatalog'
+import {randomShelfPlacements,libraryShelfEntries,shelfSection,shelfSectionPoint,shelfSlot,migrateLibraryShelfPlacement,type ShelfPlacements,SLOTS_PER_TOPIC} from '~/utils/library/shelfCatalog'
 import type {ChamberAnchor,ChamberInscription,ChamberReflectionSource,createChamberScene} from '~/utils/library/chamberScene'
 import {constrainPosition,EYE_HEIGHT,MAX_WALK_RADIUS,secretDoorPlacement,isWalkablePoint,findWalkPath,smoothJourneyProgress,walkJourneyDuration,CHAMBER_MIRROR_LAYER} from '~/utils/library/navigation'
 import {entrancePuzzles,hiddenBookKey,hiddenHallKey,useChamberProgress} from '~/utils/library/chamberProgress'
@@ -173,6 +173,7 @@ const hoverTarget=new THREE.Vector3()
 const movementTarget=new THREE.Vector2()
 let bookObjects:BookObject[]=[],pickableBooks:THREE.Object3D[]=[],hoverPoint:THREE.Vector2|undefined,lastHover=0
 const placements=ref<ShelfPlacements>({})
+let roomPlacements:ShelfPlacements={}
 let shelfDrag:{mesh:THREE.InstancedMesh;id:string;topic:string;original:THREE.Matrix4;markers?:THREE.InstancedMesh;slots:number[];target:number|null;travel:number;activated:boolean}|undefined
 let colliders:{x:number;z:number;r:number}[]=[],down:{x:number;y:number;id:number;travel:number;dragging:boolean}|undefined,joyId:number|undefined,joyOrigin={x:0,y:0},cleanup:(()=>void)[]=[]
 function enter(){walking.value=true;targetHeight=EYE_HEIGHT;host.value?.focus({preventScroll:true})}
@@ -324,11 +325,13 @@ function explorePassage(){
 }
 function visit(shelf:number){
  if(!camera)return
- const sharedReadingBay=shelf===9||shelf===12
- const radius=sharedReadingBay?8.5:11.1
- const point=shelfSectionPoint(shelf,radius,radius/17,showBiography.value)
- const target=shelfSectionPoint(shelf,17,1,showBiography.value)
- if(beginJourney(point.x,point.z))lookAt=new THREE.Vector3(target.x,sharedReadingBay?5.55:2.5,target.z)
+ // Frame the full height and width now that any row can contain a book.
+ const width=shelfSection(shelf,showBiography.value).width
+ const distance=Math.max(7.9,(width+.5)/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect))
+ const radius=Math.max(4,17.4-distance)
+ const point=shelfSectionPoint(shelf,radius,radius/17.4,showBiography.value)
+ const target=shelfSectionPoint(shelf,17.4,1,showBiography.value)
+ if(beginJourney(point.x,point.z))lookAt=new THREE.Vector3(target.x,4.85,target.z)
  host.value?.focus({preventScroll:true})
 }
 function keyDown(e:KeyboardEvent){if(props.paused||chamberPosition.value!=='hall')return;if(e.code==='Escape'&&selectedBook.value){closeBook();return}if(!host.value?.contains(document.activeElement)&&!locked.value)return;const key=e.code;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)){e.preventDefault();atSecretDoor.value=false;if(!walking.value)enter();keys.add(key);journey=undefined;touring.value=false;lookAt=undefined}}
@@ -375,7 +378,7 @@ function activateShelfDrag(){
 }
 function showShelfTargets(){
  if(!shelfDrag||shelfDrag.markers)return
- const entries=libraryShelfEntries(props.books,placements.value),used=new Set(entries.filter(item=>item.book.topic===shelfDrag!.topic).map(item=>item.slot))
+ const entries=libraryShelfEntries(props.books,roomPlacements),used=new Set(entries.filter(item=>item.book.topic===shelfDrag!.topic).map(item=>item.slot))
  const slots:number[]=[],matrices:THREE.Matrix4[]=[]
  for(let index=0;index<SLOTS_PER_TOPIC;index++){
   const slot=shelfSlot(shelfDrag.topic,index,showBiography.value);if(!slot||used.has(index))continue
@@ -448,7 +451,9 @@ function pointerUp(event:PointerEvent){
   if(drag.travel>=6){
    const target=drag.target
    if(target!==null){
-    drag.mesh.setMatrixAt(0,shelfBookMatrix(shelfSlot(drag.topic,target,showBiography.value)!));placements.value={...placements.value,[drag.id]:target}
+    drag.mesh.setMatrixAt(0,shelfBookMatrix(shelfSlot(drag.topic,target,showBiography.value)!))
+    roomPlacements[drag.id]=target
+    placements.value={...placements.value,[drag.id]:target}
     try{window.localStorage.setItem('factum-library-placements-v2',JSON.stringify(placements.value))}catch{}
     tip.value='Գիրքը տեղափոխվեց ազատ դարակ։'
    }else{drag.mesh.setMatrixAt(0,drag.original);tip.value='Գիրքը դիր ոսկեգույն ազատ տեղում։'}
@@ -645,7 +650,8 @@ onMounted(async()=>{
   const environment=new RoomEnvironment(),pmrem=new THREE.PMREMGenerator(renderer)
   try{environmentTarget=pmrem.fromScene(environment,.06,.1,100,{size:256});scene.environment=environmentTarget.texture;scene.environmentIntensity=.38}finally{environment.dispose();pmrem.dispose()}
   camera=new THREE.PerspectiveCamera(70,1,.12,80);camera.position.set(initialView.x,EYE_HEIGHT,initialView.z);camera.rotation.order='YXZ'
-  const room=createLibraryRoom(scene,mobile.value,props.books,placements.value);secretDoors=room.secretDoors;secretTargets=secretDoors.map(door=>door.target);for(const texture of room.textures)texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),mobile.value?4:8);colliders=room.colliders;bookObjects=room.selectable;pickableBooks=[...room.selectable.map(book=>book.mesh),...room.stackMeshes]
+  roomPlacements=randomShelfPlacements(props.books,placements.value)
+  const room=createLibraryRoom(scene,mobile.value,props.books,roomPlacements);secretDoors=room.secretDoors;secretTargets=secretDoors.map(door=>door.target);for(const texture of room.textures)texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),mobile.value?4:8);colliders=room.colliders;bookObjects=room.selectable;pickableBooks=[...room.selectable.map(book=>book.mesh),...room.stackMeshes]
   keyFragment=room.keyFragment
   destinationMarker=new THREE.Mesh(new THREE.RingGeometry(.28,.4,32),new THREE.MeshBasicMaterial({color:'#ffe0a0',transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide}))
   destinationMarker.rotation.x=-Math.PI/2;destinationMarker.visible=false;scene.add(destinationMarker)

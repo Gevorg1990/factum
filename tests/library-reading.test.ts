@@ -17,7 +17,7 @@ test('reading position and notes round-trip without mixing books or retaining ma
 test('every active book has a real matching cover, a complete Armenian text, and bounded reader pages',()=>{
  assert.equal(new Set(libraryBooks.map(book=>book.id)).size,libraryBooks.length)
  for(const book of libraryBooks){
-  assert.equal(book.language,'Հայերեն');assert.ok(book.file.endsWith('-hy.txt'));assert.ok(existsSync('public'+book.cover));assert.ok(book.coverSource.startsWith('https://'))
+  assert.equal(book.language,'Հայերեն');assert.ok(book.file.endsWith('-hy.txt'));assert.ok(existsSync('public'+book.cover));assert.ok(book.coverSource?.startsWith('https://'))
   const text=readFileSync('public'+book.file,'utf8')
   assert.ok(text.length>4000);assert.ok((text.match(/[Ա-Ֆա-ֆև]/g)?.length||0)>text.length*.4)
   assert.doesNotMatch(text,/mw-parser-output|JavaScript seems|Wikipedia|Հիմնական ընտրացանկ/)
