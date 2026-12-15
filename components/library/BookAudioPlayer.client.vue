@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import {Volume2,Play,Pause,RotateCcw,LocateFixed} from 'lucide-vue-next'
-import {audioTime,parseBookAudioPosition} from '~/utils/library/audio'
+import {audioTime,parseBookAudioPosition,poemAudioTitle} from '~/utils/library/audio'
 import type {BiographyVoice} from '~/utils/biographySpeech'
 import type {BookAudioChapter,BookRecordings} from '~/shared/bookRecordings'
 
-const props=defineProps<{bookId:string}>()
+const props=defineProps<{bookId:string;poemTitle?:string}>()
 const emit=defineEmits<{locate:[part:number,fraction:number,wholeBook?:boolean]}>()
 const player=shallowRef<HTMLAudioElement>()
 const voice=ref<BiographyVoice>('male'),speed=ref(1)
@@ -25,7 +25,7 @@ const playbackCount=computed(()=>hasChapters.value?audioChapters.value.length:re
 const displayedTotal=computed(()=>state.value==='finished'?elapsed.value:recordingUrl.value&&duration.value?duration.value:Math.max(estimatedSeconds.value,Math.ceil(elapsed.value)+1))
 const completion=computed(()=>state.value==='finished'?100:Math.min(99,displayedTotal.value?elapsed.value/displayedTotal.value*100:0))
 const endpoint=computed(()=>`/api/library/${encodeURIComponent(props.bookId)}/speech`)
-const storageKey=computed(()=>`factum-library-audio:${props.bookId}${hasChapters.value?':chapters':recordingVoices.value.length?':recording':''}`)
+const storageKey=computed(()=>`factum-library-audio:${props.bookId}${hasChapters.value?':chapters'+(props.poemTitle?':'+currentChapter.value?.id:''):recordingVoices.value.length?':recording':''}`)
 let baseElapsed=0,generation=0,lastSaved=0,audioUrl=''
 let request:AbortController|undefined
 let prepared:{part:number;controller:AbortController;audio:Promise<Blob|null>}|undefined
@@ -90,8 +90,10 @@ function restorePosition(){
 function status(){
  if(!statusRequest)statusRequest=$fetch<{available:boolean;streaming?:boolean;chunks:number;estimatedSeconds:number;recordings?:BookRecordings;audioChapters?:BookAudioChapter[]}>(endpoint.value).then(result=>{
   const previousKey=storageKey.value
-  recordings.value=result.recordings||{}
-  audioChapters.value=result.audioChapters||[]
+  const poem=props.poemTitle&&poemAudioTitle(props.poemTitle)
+  recordings.value=poem?{}:result.recordings||{}
+  audioChapters.value=(result.audioChapters||[]).filter(chapter=>!poem||poemAudioTitle(chapter.title)===poem)
+  if(poem&&!hasChapters.value){available.value=false;return false}
   if(previousKey!==storageKey.value&&hasChapters.value){
    if(!restorePosition()){part.value=0;seconds.value=0;elapsed.value=0;baseElapsed=0;hasPosition.value=false}
   }else if(previousKey!==storageKey.value&&recordingVoices.value.length){
@@ -112,7 +114,7 @@ function streamUrl(index:number){
  return `${endpoint.value}-stream?${new URLSearchParams({part:String(index),voice:voice.value})}`
 }
 function prepareNext(token:number){
- if(token!==generation||hasChapters.value||part.value+1>=playbackCount.value||prepared||preparedStream)return
+ if(token!==generation||recordingUrl.value||hasChapters.value||part.value+1>=playbackCount.value||prepared||preparedStream)return
  if(streaming.value){
   const next=part.value+1,audio=new Audio()
   preparedStream={part:next,audio}
@@ -243,13 +245,13 @@ onBeforeUnmount(()=>{window.removeEventListener('pagehide',onPageHide);stop()})
 <template>
  <section class="book-audio" aria-label="Գրքի ձայնային ընթերցում">
   <div class="audio-heading"><Volume2 :size="18" aria-hidden="true"/><strong>Լսել գիրքը</strong></div>
-  <div class="audio-settings"><VoiceChoice :model-value="activeVoice" :name="`book-audio-${bookId}`" :voices="recordingVoices.length?recordingVoices:undefined" @update:model-value="changeVoice"/><label>Արագություն <select v-model.number="speed" aria-label="Լսելու արագություն"><option v-for="value in [0.8,1,1.25,1.5,1.75,2]" :key="value" :value="value">{{value}}×</option></select></label></div>
-  <label v-if="hasChapters" class="audio-chapter">Գլուխ
+  <div v-if="recordingVoices.length" class="audio-settings"><VoiceChoice :model-value="activeVoice" :name="`book-audio-${bookId}`" :voices="recordingVoices" @update:model-value="changeVoice"/><label>Արագություն <select v-model.number="speed" aria-label="Լսելու արագություն"><option v-for="value in [0.8,1,1.25,1.5,1.75,2]" :key="value" :value="value">{{value}}×</option></select></label></div>
+  <label v-if="hasChapters&&!poemTitle" class="audio-chapter">Գլուխ
    <select :value="currentChapter?.id" aria-label="Ընտրել գլուխ" @change="changeChapter">
     <option v-for="(chapter,index) in audioChapters" :key="chapter.id" :value="chapter.id">{{index+1}}. {{chapter.title}}</option>
    </select>
   </label>
-  <div class="audio-actions"><button type="button" :disabled="state==='loading'||available===false" @click="state==='reading'?pause():play()"><Pause v-if="state==='reading'" :size="16"/><Play v-else :size="16"/>{{state==='loading'?'Պատրաստվում է…':state==='reading'?'Դադար տալ':state==='paused'?'Շարունակել':state==='finished'?'Կրկին լսել':hasPosition?'Շարունակել լսումը':'Սկսել լսել'}}</button><button v-if="!hasChapters" type="button" :disabled="!hasPosition&&state!=='reading'&&state!=='paused'&&state!=='finished'" title="Տեղը մոտավոր է․ ձայնը բառերի ժամանակները չի փոխանցում" @click="locate"><LocateFixed :size="15"/>Տեսնել լսած հատվածը</button><button type="button" :disabled="state==='loading'" @click="restart"><RotateCcw :size="15"/>Սկզբից</button></div>
+  <div v-if="recordingVoices.length" class="audio-actions"><button type="button" :disabled="state==='loading'||available===false" @click="state==='reading'?pause():play()"><Pause v-if="state==='reading'" :size="16"/><Play v-else :size="16"/>{{state==='loading'?'Պատրաստվում է…':state==='reading'?'Դադար տալ':state==='paused'?'Շարունակել':state==='finished'?'Կրկին լսել':hasPosition?'Շարունակել լսումը':'Սկսել լսել'}}</button><button v-if="!hasChapters" type="button" :disabled="!hasPosition&&state!=='reading'&&state!=='paused'&&state!=='finished'" title="Տեղը մոտավոր է․ ձայնը բառերի ժամանակները չի փոխանցում" @click="locate"><LocateFixed :size="15"/>Տեսնել լսած հատվածը</button><button type="button" :disabled="state==='loading'" @click="restart"><RotateCcw :size="15"/>Սկզբից</button></div>
   <div v-if="hasChapters" class="audio-clock"><span>{{state==='finished'?'Վերջին գլուխ':'Ընթացիկ գլուխ'}}</span><strong role="timer">{{audioTime(seconds)}}</strong><span v-if="duration">/ {{audioTime(duration)}}</span></div>
   <template v-else>
   <div class="audio-clock"><span>Լսված է</span><strong role="timer">{{audioTime(elapsed)}}</strong><span v-if="estimatedSeconds">/ {{state==='finished'||(recordingUrl&&duration)?'Ընդհանուր՝ ':'Մոտավոր ամբողջ տևողությունը՝ '}}{{audioTime(displayedTotal)}}</span></div>

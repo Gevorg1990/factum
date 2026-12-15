@@ -20,6 +20,13 @@ test('chapter export selects only the matching Armenian or Markdown chapter', ()
   assert.equal(bookChapterSpeechText(book, 'Առաջին հատվածը'), '')
 })
 
+test('plain section titles with narration pauses delimit chapters without splitting prose', () => {
+  const text = 'Բնաբան...\n\nՍկիզբ։\n\nԱռաջին մաս · Գլուխ 1...\n\nՆա լռեց...\n\nՀետո խոսեց։\n\nՎերջաբան...\n\nԱվարտ։'
+  assert.equal(bookChapterSpeechText(text, 'Բնաբան'), 'Բնաբան...\n\nՍկիզբ։')
+  assert.equal(bookChapterSpeechText(text, 'Առաջին մաս · Գլուխ 1'), 'Առաջին մաս · Գլուխ 1...\n\nՆա լռեց...\n\nՀետո խոսեց։')
+  assert.equal(bookChapterSpeechText(text, 'Վերջաբան...'), 'Վերջաբան...\n\nԱվարտ։')
+})
+
 test('chapter export fills numbered poems from Ծիածան. ընտիր by title', () => {
   const book = '1. Կայծեր\r\n\r\nՀոգւոյս դափ ու թմբուկի\r\n\r\n2. Ցայգանվագ\r\n\r\nՄյուս բանաստեղծության տողը։'
   assert.equal(bookChapterSpeechText(book, 'Կայծեր'), 'Կայծեր\n\nՀոգւոյս դափ ու թմբուկի')

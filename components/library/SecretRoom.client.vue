@@ -327,7 +327,7 @@ onBeforeUnmount(stopListening)
       <img :src="reward.cover" :alt="`${reward.title} գրքի շապիկ`" width="54" height="78" loading="lazy"/>
       <div><strong>{{reward.title}}</strong><p>{{reward.author}}</p><div class="reward-actions">
        <button type="button" @click="emit('book',reward.id,false)"><BookOpen :size="16"/>Կարդալ</button>
-       <button type="button" @click="emit('book',reward.id,true)"><Volume2 :size="16"/>Լսել</button>
+       <button v-if="reward.hasAudio" type="button" @click="emit('book',reward.id,true)"><Volume2 :size="16"/>Լսել</button>
       </div></div>
      </div>
     </section>

@@ -44,6 +44,8 @@ test('the hall builds finite real geometry with exactly one physical copy per re
    assert.equal(room.stackMeshes.reduce((count,mesh)=>count+mesh.count,0),libraryBooks.length)
    assert.equal(room.stackMeshes.length,libraryBooks.length)
    for(const mesh of room.stackMeshes){
+    assert.ok(Array.isArray(mesh.material)&&mesh.material[0] instanceof THREE.MeshStandardMaterial)
+    assert.equal(mesh.material[0].map,null,'the shelf must not load cover images before a book is selected')
     assert.ok(libraryBooks.some(book=>book.id===mesh.userData.bookId&&book.topic===mesh.userData.topic),'every shelf copy must resolve to a real catalogued book')
    }
    for(const mesh of meshes){

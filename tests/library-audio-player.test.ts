@@ -21,7 +21,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve))
 const femaleRecording = 'https://example.public.blob.vercel-storage.com/factum/book-audio/11111111-1111-1111-1111-111111111111.mp3'
 const maleRecording = 'https://example.public.blob.vercel-storage.com/factum/book-audio/22222222-2222-2222-2222-222222222222.mp3'
 
-function setup(duration = 40, recordings?: { male?: string; female?: string }, audioChapters?: BookAudioChapter[], chapterPosition?: object) {
+function setup(duration = 40, recordings?: { male?: string; female?: string }, audioChapters?: BookAudioChapter[], chapterPosition?: object, poemTitle?: string) {
   const storage = new Map([[storageKey, JSON.stringify({ part: 2, seconds: 0, elapsed: 90, voice: 'male', updatedAt: 1 })]])
   if (chapterPosition) storage.set(`${storageKey}:chapters`, JSON.stringify(chapterPosition))
   const mounted: (() => void)[] = [], unmounted: (() => void)[] = []
@@ -51,7 +51,7 @@ function setup(duration = 40, recordings?: { male?: string; female?: string }, a
     onMounted: (fn: () => void) => mounted.push(fn),
     onBeforeUnmount: (fn: () => void) => unmounted.push(fn),
   })
-  const player = exports.default.setup({ bookId: 'hansel-gretel' }, { expose() {}, emit: (...args: unknown[]) => events.push(args) })
+  const player = exports.default.setup({ bookId: 'hansel-gretel', poemTitle }, { expose() {}, emit: (...args: unknown[]) => events.push(args) })
   mounted.forEach(fn => fn())
   const positionKey = audioChapters ? `${storageKey}:chapters` : recordings ? `${storageKey}:recording` : storageKey
   return { player, events, loadedAudio, saved: () => JSON.parse(storage.get(positionKey)!), dispose: () => unmounted.forEach(fn => fn()) }
@@ -149,6 +149,25 @@ const chapters: BookAudioChapter[] = [
   { id: 'second', title: 'Գլուխ երկրորդ', recordings: { female: femaleRecording } },
 ]
 
+test('only voices recorded for the selected poem are offered, ignoring the live speech service', async () => {
+  const { player, loadedAudio, dispose } = setup(40, { male: maleRecording }, chapters, undefined, '2. ԳԼՈՒԽ ԵՐԿՐՈՐԴ...')
+  await tick()
+  assert.deepEqual([...player.recordingVoices.value], ['female'])
+  assert.equal(player.activeVoice.value, 'female')
+  assert.equal(player.audioChapters.value.length, 1)
+  assert.equal(loadedAudio.length, 0)
+  await player.play()
+  assert.equal(player.player.value.src, femaleRecording)
+  dispose()
+  const missing = setup(40, undefined, chapters, undefined, 'Առանց ձայնագրության')
+  await tick()
+  assert.equal(missing.player.available.value, false)
+  assert.equal(missing.player.recordingVoices.value.length, 0)
+  await missing.player.play()
+  assert.equal(missing.loadedAudio.length, 0)
+  missing.dispose()
+})
+
 test('chapter recordings take priority, load individually and play in order', async () => {
   const { player, loadedAudio, saved, dispose } = setup(40, { male: femaleRecording }, chapters)
   await tick()
@@ -156,12 +175,14 @@ test('chapter recordings take priority, load individually and play in order', as
   await player.play()
   assert.equal(loadedAudio.length, 1)
   assert.equal(player.player.value.src, maleRecording)
+  assert.deepEqual([...player.recordingVoices.value], ['male'])
   player.player.value.onended()
   await tick()
   assert.equal(loadedAudio.length, 2)
   assert.equal(player.player.value.src, femaleRecording)
   assert.equal(player.activeVoice.value, 'female')
   assert.equal(saved().chapterId, 'second')
+  assert.deepEqual([...player.recordingVoices.value], ['female'])
   player.player.value.onended()
   assert.equal(player.state.value, 'finished')
   dispose()

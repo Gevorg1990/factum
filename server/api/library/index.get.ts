@@ -1,12 +1,12 @@
 import {z} from 'zod'
 import {Prisma} from '@prisma/client'
+import {bookMetadata} from '../../utils/libraryMetadata'
 import {libraryBooks,libraryTopics,type LibraryBook} from '../../../data/library/catalog'
 import {chamberBookIds} from '../../../shared/chamberProgress'
 import {db,databaseEnabled} from '../../utils/db'
 const knownCoverAccents:Record<string,string>={cinderella:'#9b8a72','hansel-gretel':'#c95778','little-match-girl':'#8e8175'}
 const priorityBookIds=new Set<string>(chamberBookIds)
 const publishedBooks=Prisma.sql`kind = 'BOOK' AND "publishedData" IS NOT NULL AND "publishedData" <> 'null'::jsonb`
-const bookMetadata=Prisma.sql`"publishedData" - 'text' - 'audioRecordings' - 'audioChapters'`
 type BookRow={key:string;metadata:Record<string,unknown>}
 
 export default defineEventHandler(async event=>{

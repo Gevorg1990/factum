@@ -5,7 +5,7 @@ import {Expand,Move,Heart,RotateCcw,ArrowUp,ArrowDown,ArrowLeft,ArrowRight,Landm
 import {libraryTopics,type LibraryBook} from '~/data/library/catalog'
 import type {BookObject} from '~/utils/library/createRoom'
 import {createBookPullout} from '~/utils/library/bookPullout'
-import {createLibraryRoom,shelfBookMatrix} from '~/utils/library/createRoom'
+import {createLibraryRoom,loadShelfCover,shelfBookMatrix} from '~/utils/library/createRoom'
 import {libraryShelfEntries,shelfSectionPoint,shelfSlot,migrateLibraryShelfPlacement,type ShelfPlacements,SLOTS_PER_TOPIC} from '~/utils/library/shelfCatalog'
 import type {ChamberAnchor,ChamberInscription,ChamberReflectionSource,createChamberScene} from '~/utils/library/chamberScene'
 import {constrainPosition,EYE_HEIGHT,MAX_WALK_RADIUS,secretDoorPlacement,isWalkablePoint,findWalkPath,smoothJourneyProgress,walkJourneyDuration,CHAMBER_MIRROR_LAYER} from '~/utils/library/navigation'
@@ -589,6 +589,7 @@ function toggleBookCopy(hit:Pick<THREE.Intersection,'object'|'instanceId'>){
  const key=bookCopyKey(hit)
  if(selectedCopy===key){closeBook();return}
  closeBook();journey=undefined;touring.value=false;keys.clear();walkVelocity.set(0,0)
+ loadShelfCover(mesh,book)
  let animation=pullouts.get(key)
  if(!animation){
   // Remove the temporary hover offset before capturing the book's exact resting pose.
@@ -799,7 +800,7 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
     </header>
     <div class="book-panel-summary"><div class="book-cover-frame"><img :src="selectedBook.cover" :alt="selectedBook.title"/></div><div class="book-panel-title"><small>{{libraryTopics.find(topic=>topic.id===selectedBook?.topic)?.short}}</small><h2>{{selectedBook.title}}</h2><p>{{selectedBook.author}}</p><span class="book-language">Հայերեն</span></div></div>
     <p class="book-panel-description">{{selectedBook.description}}</p>
-    <div class="book-panel-actions"><a v-if="selectedBook.editionUrl" :href="selectedBook.editionUrl" class="book-read-action" target="_blank" rel="noopener noreferrer">Կարդալ թվային հրատարակությունը <ArrowRight :size="16"/></a><button v-else-if="selectedBook.file" type="button" class="book-read-action" @click="emit('read',selectedBook.id)">Կարդալ գիրքը <ArrowRight :size="16"/></button><button v-if="selectedBook.file" type="button" class="book-listen-action" @click="emit('listen',selectedBook.id)"><Volume2 :size="16"/>Լսել</button><button type="button" class="book-save-action save-control" :aria-pressed="library.includes(selectedBook.id)" @click="toggleBook(selectedBook.id)"><Heart :size="16" :fill="library.includes(selectedBook.id)?'currentColor':'none'"/>{{library.includes(selectedBook.id)?'Պահպանված է':'Պահպանել'}}</button></div>
+    <div class="book-panel-actions"><a v-if="selectedBook.editionUrl" :href="selectedBook.editionUrl" class="book-read-action" target="_blank" rel="noopener noreferrer">Կարդալ թվային հրատարակությունը <ArrowRight :size="16"/></a><button v-else-if="selectedBook.file" type="button" class="book-read-action" @click="emit('read',selectedBook.id)">Կարդալ գիրքը <ArrowRight :size="16"/></button><button v-if="selectedBook.file&&selectedBook.hasAudio" type="button" class="book-listen-action" @click="emit('listen',selectedBook.id)"><Volume2 :size="16"/>Լսել</button><button type="button" class="book-save-action save-control" :aria-pressed="library.includes(selectedBook.id)" @click="toggleBook(selectedBook.id)"><Heart :size="16" :fill="library.includes(selectedBook.id)?'currentColor':'none'"/>{{library.includes(selectedBook.id)?'Պահպանված է':'Պահպանել'}}</button></div>
     <button type="button" class="book-return-action" @click="closeBook"><ArrowLeft :size="16" aria-hidden="true"/>Գիրքը դնել դարակում</button>
    </aside>
    <aside v-if="hovered&&!selectedBook" class="book-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><img :src="hovered.cover" :alt="hovered.title"/><div><small>{{libraryTopics.find(topic=>topic.id===hovered?.topic)?.short}}</small><strong>{{hovered.title}}</strong><span>{{hovered.author}}</span></div></aside>

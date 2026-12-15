@@ -27,7 +27,17 @@ export function bookChapterSpeechText(bookText: string, title: string) {
   const titleKey = key(title)
   if (!titleKey) return ''
   const lines = bookText.split(/\r?\n/)
-  const explicitHeading = (line: string) => markdownHeading.test(line.trim()) || /^գլուխ\s+\S/u.test(key(line))
+  // The three dots mark a narration pause. Prose can end in the same
+  // punctuation, so only treat structural labels as chapter boundaries.
+  const section = /^(?:\S+ (?:մաս|գիրք) [·—] .+|բնաբան|ընծայագիր|առաջաբան|վերջաբան|միջանկյալ պատմություն|\S+ \S+ նամակը .+)$/u
+  const explicitHeading = (line: string) => {
+    const trimmed = line.trim()
+    if (!trimmed) return false
+    if (markdownHeading.test(trimmed)) return true
+    const label = key(trimmed)
+    return /^գլուխ\s+\S/u.test(label) ||
+      (trimmed.endsWith('...') && (line === lines[0] || section.test(label)))
+  }
   const isNumberedHeading = (line: string) => numberedHeading.test(line.trim())
   const matches = lines.flatMap((line, index) => key(line) === titleKey ? [index] : [])
   if (matches.length !== 1) return ''

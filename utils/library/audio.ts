@@ -5,6 +5,12 @@ export type BookAudioPosition={part:number;seconds:number;elapsed:number;voice:B
 // CMS authors can use three dots as a speech pause without showing them in the reader.
 export function bookDisplayText(text:string):string{return text.replace(/\.{3}/g,'')}
 
+// Numbered and Markdown headings use the same spoken title in the CMS.
+export function poemAudioTitle(title:string){
+ return title.normalize('NFC').trim().replace(/^(?:#{1,6}|\d+[.)։․])\s+/u,'')
+  .replace(/[։.!?…]+$/u,'').trim().replace(/\s+/gu,' ').toLocaleLowerCase('hy')
+}
+
 // The Armenian voice skips the ligature in some books but pronounces its spelling.
 export function bookSpeechText(text:string):string{return text.replace(/և/g,'եվ')}
 
