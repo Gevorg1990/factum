@@ -30,9 +30,10 @@ const hallBooks=computed(()=>{
  const book=shelfKeyBook.value
  return book&&!libraryBooks.value.some(item=>item.id===book.id)?[...libraryBooks.value,book]:libraryBooks.value
 })
-// Load remaining card metadata in bounded pages and rebuild the 3D room just once.
+// Finish the shelf list before creating WebGL textures. The first cards stay usable.
 // The visible grid and cover downloads are still progressive.
 const catalogIncomplete=ref(Boolean(catalog.value?.hasMore)),loadingCatalog=ref(false),catalogError=ref(false)
+const waitingForCatalog=computed(()=>catalogIncomplete.value&&!catalogError.value)
 async function finishCatalog(){
  if(loadingCatalog.value||!catalogIncomplete.value)return
  loadingCatalog.value=true
@@ -41,7 +42,7 @@ async function finishCatalog(){
   const additions:LibraryBook[]=[]
   const pageCount=Math.ceil((catalog.value?.total||0)/(catalog.value?.items.length||1))
   for(let page=2;page<=pageCount;page++){
-   const next=await $fetch('/api/library',{query:{view:'hall',page}})
+   const next=await $fetch('/api/library',{query:{view:'hall',page},timeout:12000})
    additions.push(...next.items)
    if(!next.hasMore)break
   }
@@ -104,6 +105,8 @@ const availableTopics=computed(()=>{
 const visibleBooks=computed(()=>filteredBooks.value.slice(0,limit.value))
 onMounted(()=>{
  libraryBooks.value.forEach(book=>load(book.id))
+ // Download the 3D code in parallel with the next metadata page.
+ if(waitingForCatalog.value)void import('~/components/library/GrandHall.client.vue').catch(()=>{})
  void finishCatalog()
 })
 async function showNextBooks(){
@@ -153,7 +156,7 @@ useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
  <main class="grand-library-page">
   <div class="library-path"><NuxtLink to="/"><ArrowLeft :size="14"/>Գլխավոր</NuxtLink><span>COGNITIO · ՎԻՐՏՈՒԱԼ ԳՐԱԴԱՐԱՆ</span><span class="room-number">ԱՌԱՋԻՆ ՍՐԱՀ</span></div>
   <header class="library-title"><div><p class="library-kicker">ՄԻ ՏԱՐԱԾՔ, ՀԱԶԱՐ ԱՇԽԱՐՀ</p><h1>Գիտելիքի <em>մեծ սրահը</em></h1><p class="library-subtitle">Մարմարե սյուների ու ոսկեգույն գմբեթի ներքո՝ քո հաջորդ բացահայտումը։</p></div><div class="library-seal" aria-hidden="true"><Landmark :size="32" :stroke-width="1"/><span>COGNITIO</span></div></header>
-  <section ref="roomFrame" class="grand-library-frame" aria-label="Գրադարանի ինտերակտիվ 3D միջավայր"><ClientOnly><LazyLibraryGrandHall :key="hallBooks.length" ref="hall" :books="hallBooks" :shelf-key-book-id="shelfKeyBook?.id" :paused="Boolean(reader)" :secret-open="secretOpen" :door-unlocked="doorUnlocked" :has-hidden-key="Boolean(hiddenKeyBook)" @legacy="openSecretRoom" @ready="onHallReady" @error="hallUnavailable=true" @door="openSecretRoom" @read="readBook" @listen="id=>readBook(id,'resume',true)"/><template #fallback><SiteLoader label="Բացվում է գրադարանը…" /></template></ClientOnly></section>
+  <section ref="roomFrame" class="grand-library-frame" aria-label="Գրադարանի ինտերակտիվ 3D միջավայր"><ClientOnly><SiteLoader v-if="waitingForCatalog" label="Բացվում է գրադարանը…" /><LazyLibraryGrandHall v-else :key="hallBooks.length" ref="hall" :books="hallBooks" :shelf-key-book-id="shelfKeyBook?.id" :paused="Boolean(reader)" :secret-open="secretOpen" :door-unlocked="doorUnlocked" :has-hidden-key="Boolean(hiddenKeyBook)" @legacy="openSecretRoom" @ready="onHallReady" @error="hallUnavailable=true" @door="openSecretRoom" @read="readBook" @listen="id=>readBook(id,'resume',true)"/><template #fallback><SiteLoader label="Բացվում է գրադարանը…" /></template></ClientOnly></section>
   <LazyLibrarySecretRoom v-if="secretVisited" :open="secretOpen" :unlocked="doorUnlocked" :books="libraryBooks" :key-book="hiddenKeyBook" :shelf-key-book="shelfKeyBook" :hall-unavailable="hallUnavailable" @close="closeSecretRoom" @unlock="unlockSecretRoom" @book="readDiscoveredBook"/>
   <p v-if="chamberProgressError" role="status">Չհաջողվեց համաժամացնել գաղտնի սենյակի առաջընթացը։ <button type="button" @click="syncChamberProgress">Կրկին փորձել</button></p>
   <p v-if="targetNotice" role="status">{{targetNotice}}</p>
@@ -162,7 +165,7 @@ useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
    <div class="library-topic-grid">
     <template v-for="topic in availableTopics" :key="topic.id">
      <button v-if="topic.door" class="library-door-link" type="button" @click="findSecretEntry(topic.shelf)"><DoorClosed :size="17"/><span>Գաղտնի դուռ</span><ArrowUpRight :size="15"/></button>
-     <button v-else type="button" :disabled="!ready" :class="{active:active===topic.shelf}" :aria-pressed="active===topic.shelf" @click="visit(topic.shelf)"><small>{{topic.count ? `${topic.count} գիրք` : 'Բաժին'}}</small><span>{{topic.short}}</span><ArrowUpRight :size="15"/></button>
+     <button v-else type="button" :disabled="!ready" :class="{active:active===topic.shelf}" :aria-pressed="active===topic.shelf" @click="visit(topic.shelf)"><small>{{waitingForCatalog ? '…' : topic.count ? `${topic.count} գիրք` : 'Բաժին'}}</small><span>{{topic.short}}</span><ArrowUpRight :size="15"/></button>
     </template>
    </div>
   </nav>
@@ -176,6 +179,7 @@ useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
 </template>
 <style scoped>
 .grand-library-frame{position:relative}
+.grand-library-frame>.site-loader{height:100%}
 .library-topic-grid .library-door-link{color:#f1d5a0;background:#39291b66}
 
 .personal-library-tabs{display:flex;flex-wrap:wrap;gap:9px;margin:0 0 24px}.personal-library-tabs button{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #b49a633f;border-radius:20px;background:#101e31;font-size:10px;color:#aebdcb}.personal-library-tabs button[aria-pressed=true]{color:#e4c58a;border-color:#c5a267aa;background:#b7975c16}
