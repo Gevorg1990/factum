@@ -147,7 +147,7 @@ import { biography as voskanYerevantsi } from './Voskan_Yerevantsi_Biography'
 import { biography as levonOrbeli } from './Levon_Orbeli_Biography'
 import { biography as ghevondAlishan } from './Ghevond_Alishan_Biography'
 import { biography as idaKar } from './Ida_Kar_Biography'
-import { biography as armenOhanian } from './Armen_Ohanian_Biography'
+import { biography as sofyaPirbudaghyan } from './Sofya_Pirbudaghyan_Biography'
 import { biography as torosToramanyan } from './Toros_Toramanyan_Biography'
 import { biography as harutyunShmavonyan } from './Harutyun_Shmavonyan_Biography'
 
@@ -187,7 +187,7 @@ export const directoryBiographies = [
   levonOrbeli,
   ghevondAlishan,
   idaKar,
-  armenOhanian,
+  sofyaPirbudaghyan,
   torosToramanyan,
   harutyunShmavonyan,
 ]

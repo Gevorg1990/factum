@@ -55,3 +55,13 @@ test('Armenian people span 15 fields, with full works and a separate page for Mo
   assert.equal(extraMonuments.filter(m => m.personId === monte?.id).length, 2)
   assert.ok(!all.some(p => p.id === 'einstein'))
 })
+
+test('stage names remain searchable in the biography and monument photos are kept separate from portraits', () => {
+  const dancer = directoryPeople.find(p => p.id === 'armen-ohanian')
+  assert.equal(dancer?.name, 'Սոֆյա Փիրբուդաղյան')
+  assert.match(dancer.bio, /Արմեն Օհանյան/)
+  assert.match(dancer.bio, /Արմենուհի/)
+  const scholar = directoryPeople.find(p => p.id === 'manuk-abeghyan')
+  assert.match(scholar?.portraitCredit?.url || '', /fundamentalarmenology.am/)
+  assert.ok(extraMonuments.some(m => m.personId === scholar?.id && m.image?.src !== scholar?.portrait))
+})

@@ -611,8 +611,8 @@ export const directoryPortraits: Record<string, Required<Pick<Person, 'portrait'
   "manuk-abeghyan": {
     portrait: "/images/armenian-people/directory/manuk-abeghyan.webp",
     portraitCredit: {
-      label: "Armineaghayan · Տարիել Հակոբյանի քանդակ · CC BY-SA 3.0",
-      url: "https://commons.wikimedia.org/wiki/File:%C2%AB%D5%84%D5%A1%D5%B6%D5%B8%D6%82%D5%AF_%D4%B1%D5%A2%D5%A5%D5%B2%D5%B5%D5%A1%D5%B6%C2%BB.JPG"
+      label: "ՀՀ ԳԱԱ · Fundamental Armenology, «Manuk Abeghyan» · CC BY-NC",
+      url: "https://fundamentalarmenology.am/datas/pdfs/634.pdf#page=1"
     }
   },
   "yousuf-karsh": {

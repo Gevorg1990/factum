@@ -41,12 +41,12 @@ const workInformation: Record<string, PersonWork> = {
 
 export const biography: Person = {
   id: "armen-ohanian",
-  name: "Արմեն Օհանյան",
+  name: "Սոֆյա Փիրբուդաղյան",
   years: "1887–1976",
   role: "Պարուհի, դերասանուհի, գրող և թարգմանիչ",
   category: "Պարարվեստ",
   isArmenian: true,
-  bio: "Արմեն Օհանյանի բեմական անունով հանդես եկող Սոֆյա Փիրբուդաղյանը պարում էր իր ընտրած երաժշտության ներքո և գրքեր գրում ֆրանսերենով։ Միևնույն մանկության աշխարհը՝ Շամախին, հայտնվում է և՛ նրա պարային համարների վերնագրերում, և՛ ինքնակենսագրական արձակում։",
+  bio: "Սոֆյա Էմանուելի Փիրբուդաղյանը հայտնի է «Արմեն Օհանյան» բեմական անունով։ Բաքվի հայկական թատրոնում նա նախ հանդես էր գալիս «Արմենուհի» անունով, որը հետագայում կրճատեց՝ դարձնելով «Արմեն»։ «Օհանյան» ազգանունը պահել էր առաջին ամուսնությունից։ Նրա ծննդավայր Շամախին դարձավ թե՛ պարային ներկայացումների, թե՛ ֆրանսերենով գրված ինքնակենսագրական գրքի թեմա։",
   biographySections: [
     {
       title: "Կովկասի թատերաբեմերը",
@@ -78,5 +78,9 @@ export const biography: Person = {
   works: Object.keys(workInformation),
   workInformation,
   source: workSources[0],
-  sources: workSources.slice(1),
+  sources: [
+    { name: "Armenian Women · Բեմական անվան պատմությունը", url: "https://armenianwomen.wordpress.com/2012/04/04/armen-ohanian-1887-1976-2/" },
+    { name: "Լոնդոնի Դիմանկարների ազգային պատկերասրահ · Սոֆյա Փիրբուդաղյան", url: "https://www.npg.org.uk/collections/search/person/mp123364/armen-ohanian-nee-sophia-pirboudaghian" },
+    ...workSources.slice(1),
+  ],
 }

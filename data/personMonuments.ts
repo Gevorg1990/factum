@@ -1781,4 +1781,24 @@ export const directoryMonuments: PersonMonument[] = [
       url: "https://hy.wikipedia.org/wiki/Հարություն_Շմավոնյանի_հուշարձան_(Երևան)"
     }
   },
+  {
+    id: "manuk-abeghyan-ysu",
+    personId: "manuk-abeghyan",
+    name: "Մանուկ Աբեղյանի բրոնզե կիսանդրին",
+    city: "Երևան",
+    location: "Ալեք Մանուկյան 1, ԵՊՀ կենտրոնական մասնաշենքի նախասրահ",
+    installedPeriod: "Կիսանդրին ԵՊՀ նախասրահում արդեն կար 2026 թ. դեկտեմբերին՝ ըստ համալսարանի հրապարակման։",
+    image: {
+      src: "/images/monuments/people/manuk-abeghyan-ysu.webp",
+      alt: "Մանուկ Աբեղյանի բրոնզե կիսանդրին ԵՊՀ կենտրոնական մասնաշենքի նախասրահում",
+      credit: "Երևանի պետական համալսարան",
+      sourceUrl: "https://www.ysu.am/news/121622",
+      license: "© ԵՊՀ · ազատ արտոնագիր նշված չէ",
+      licenseUrl: "https://www.ysu.am/news/121622"
+    },
+    source: {
+      name: "ԵՊՀ · Մանուկ Աբեղյանի համալսարանական ուղին",
+      url: "https://www.ysu.am/news/121622"
+    }
+  },
 ]
