@@ -130,7 +130,10 @@ for (const person of catalogPeople) {
 catalogPeople.push(...additionalArmenianPeople)
 catalogPeople.push(...artistPeople)
 for (const person of catalogPeople) Object.assign(person, biographies[person.id])
-export const people = catalogPeople.filter(person => !person.isArmenian || Boolean(armenianPortraits[person.id]))
+// Keep withdrawn profiles out of file-backed lists, pages and search.
+const withdrawnPeople = new Set(['mkhitaryan'])
+export const people = catalogPeople.filter(person => !withdrawnPeople.has(person.id)
+  && (!person.isArmenian || Boolean(armenianPortraits[person.id])))
 export const armenianPeople = people.filter(person => person.isArmenian)
 export const timeline = [
   {

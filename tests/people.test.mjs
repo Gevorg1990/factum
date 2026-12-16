@@ -15,7 +15,8 @@ const vueUrl = new URL('file://' + require.resolve('vue')).href
 const encodeModule = source => 'data:text/javascript;base64,' + Buffer.from(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64')
 
 test('Armenian biographies have distinct identities and substantive work pages', () => {
-  assert.equal(armenianPeople.length, 38)
+  assert.equal(armenianPeople.length, Object.keys(armenianPortraits).length - 1)
+  assert.ok(!people.some(person => person.id === 'mkhitaryan'))
   assert.equal(new Set(people.map(person => person.id)).size, people.length)
   assert.equal(new Set(armenianPeople.map(person => person.name)).size, armenianPeople.length)
   assert.ok(new Set(armenianPeople.map(person => person.category)).size >= 4)
@@ -66,7 +67,7 @@ test('people search covers the full catalog, combines with categories, and reset
     assert.deepEqual(page.visible.value.map(person => person.id), ['hambardzumyan'])
     page.resetFilters()
     page.search.value = 'ՀԵՆՐԻԽ ՄԽԻԹԱՐՅԱՆ'
-    assert.deepEqual(page.visible.value.map(person => person.id), ['mkhitaryan'])
+    assert.deepEqual(page.visible.value.map(person => person.id), [])
     page.resetFilters()
     page.category.value = 'Գրականություն'
     page.search.value = 'Մթնաձոր'
@@ -321,7 +322,7 @@ test('Alikhanov scientific work entries preserve all six requested periods', () 
 test('published Armenian profiles match every actual local portrait and share one image map', () => {
   const files = readdirSync(new URL('../public/images/armenian-people/', import.meta.url)).filter(name => /\.(?:jpe?g|png|webp|avif)$/i.test(name)).sort()
   assert.deepEqual(Object.values(armenianPortraits).map(path => path.split('/').at(-1)).sort(), files)
-  assert.deepEqual(armenianPeople.map(person => person.id).sort(), Object.keys(armenianPortraits).sort())
+  assert.deepEqual(armenianPeople.map(person => person.id).sort(), Object.keys(armenianPortraits).filter(id => id !== 'mkhitaryan').sort())
   for (const person of armenianPeople) assert.ok(existsSync(new URL('../public' + armenianPortraits[person.id], import.meta.url)), person.id)
   assert.ok(!people.some(person => person.isArmenian && !armenianPortraits[person.id]))
   const portrait = readFileSync(new URL('../components/PersonPortrait.vue', import.meta.url), 'utf8')

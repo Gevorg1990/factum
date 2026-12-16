@@ -258,14 +258,33 @@ test('enriched encyclopedia lessons cover every subject and their examples are s
 })
 
 
-test('search indexes retained biographies and excludes people without local portraits', async () => {
+test('a CMS withdrawal suppresses stale local profile hits before counting and paging',async()=>{
+ globalThis.__searchTest.databaseEnabled=true
+ let published=true
+ globalThis.__searchTest.queryRaw=async strings=>{
+  const query=(strings.strings??strings).join('?')
+  return published&&query.includes("SELECT key FROM")&&query.includes("kind = 'PERSON'")?[{key:'babajanyan'}]:[]
+ }
+ try{
+  const q='Առնո Բաբաջանյան'
+  const before=await handler({q,limit:50})
+  assert.ok(before.items.some(item=>item.url==='/people/babajanyan'))
+  published=false
+  const after=await handler({q,limit:50})
+  assert.ok(!after.items.some(item=>item.url==='/people/babajanyan'))
+  assert.ok(after.total<before.total)
+ }finally{globalThis.__searchTest.databaseEnabled=false;delete globalThis.__searchTest.queryRaw}
+})
+
+test('search indexes retained biographies and excludes withdrawn profiles', async () => {
  const {items}=await handler({q:'Բյուրականի աստղադիտարան'})
  assert.ok(items.some(item=>item.url==='/people/hambardzumyan'))
  const babajanyan=await handler({q:'Առնո Բաբաջանյան'})
  assert.ok(babajanyan.items.some(item=>item.url==='/people/babajanyan'&&item.kind==='Կենսագրություն'))
  for(const q of ['Վազգեն Սարգսյան','Մխիթարյան']) {
   const result=await handler({q})
-  assert.ok(!result.items.some(item=>item.kind==='Կենսագրություն'))
+  // Other people's work, such as the Mekhitarist order, can legitimately match.
+  if(q==='Մխիթարյան')assert.ok(result.items.some(item=>item.url==='/people/sebastatsi'))
   assert.ok(!result.items.some(item=>['/people/vazgen-sargsyan','/people/mkhitaryan'].includes(item.url)))
  }
 })
