@@ -39,7 +39,7 @@ export const kirkKerkorianWorks: Record<string, PersonWork> = {
 export const biography: Person = {
   id: 'kirk-kerkorian', name: 'Քըրք Քըրքորյան', years: '1917–2015',
   role: 'Ամերիկահայ գործարար, ներդրող և բարերար',
-  category: 'Մշակույթ և պատմություն', isArmenian: true, works: Object.keys(kirkKerkorianWorks), workInformation: kirkKerkorianWorks,
+  category: 'Գործարարներ և բարերարներ', isArmenian: true, works: Object.keys(kirkKerkorianWorks), workInformation: kirkKerkorianWorks,
   portrait: 'https://upload.wikimedia.org/wikipedia/commons/0/0a/Kirk_Kerkorian_2017_stamp_of_Armenia.jpg',
   source: { name: 'ՀՀ պաշտպանության նախարարություն · Քըրք Քըրքորյան', url: 'https://www.mil.am/index.php/hy/persons/67' },
   bio: 'Քըրք Քըրքորյանը ամերիկահայ գործարար, ներդրող և բարերար էր, Հայաստանի ազգային հերոս։ Նրա գործունեությունն ընդգրկել է հյուրանոցային բիզնեսը, ավիացիան և կինոարդյունաբերությունը։ «Լինսի» հիմնադրամի միջոցով աջակցել է Հայաստանի՝ երկրաշարժից տուժած բնակավայրերի վերականգնմանը, ճանապարհաշինությանը, մշակույթին ու կրթությանը։',
@@ -51,6 +51,9 @@ export const biography: Person = {
     { date: '1989', text: 'Հիմնել է «Լինսի» հիմնադրամը։' },
     { date: '2004', text: 'Մայիսի 27-ին արժանացել է Հայաստանի ազգային հերոսի կոչմանը։' },
     { date: '2015', text: 'Հունիսի 15-ին մահացել է Լոս Անջելեսում։' },
+  ],
+  sources: [
+    { name: "Հայերեն Վիքիպեդիա · Քըրք Քըրքորյան", url: "https://hy.wikipedia.org/wiki/Քըրք_Քըրքորյան" },
   ],
   biographySections: [{
     title: 'Կյանքը, գործարար գործունեությունը և բարեգործությունը',
@@ -69,5 +72,14 @@ export const biography: Person = {
 Աղբյուրներ՝ ՀՀ պաշտպանության նախարարություն՝ https://www.mil.am/index.php/hy/persons/67 ; Հայաստանի ամերիկյան համալսարան՝ https://newsroomold.aua.am/2015/06/23/aua-honors-kirk-kerkorian/ ; Արմենպրես՝ https://armenpress.am/hy/article/120949 , https://armenpress.am/hy/article/938713 , https://armenpress.am/hy/article/998064 ։
 
 Դիմանկարը՝ «Հայփոստ»-ի 2017 թվականի նամականիշը։ Wikimedia Commons՝ https://commons.wikimedia.org/wiki/File:Kirk_Kerkorian_2017_stamp_of_Armenia.jpg ; հանրային սեփականություն (PD-AM-exempt)։`,
-  }],
+  },
+    {
+      title: "Ավիացիայի դպրոցը",
+      text: "Կալիֆոռնիայում Քըրքորյանը թռիչք վարել սովորեց օդաչու Փանչո Բարնսի մոտ։ Պատերազմի տարիներին Ատլանտյան օվկիանոսը հատող նրա թռիչքներն առանձնահատուկ նախապատրաստություն էին պահանջում։ Եղանակը, երթուղու երկարությունն ու վառելիքի պաշարը միասին էին որոշում ճանապարհի ընտրությունը։ Հետագայում որպես ձեռնարկատեր նա արդեն ինքն էր կազմակերպում օդային փոխադրումները։"
+    },
+    {
+      title: "Լոս Անջելեսի և Լաս Վեգասի միջև",
+      text: "1947 թվականին նրա գնած «Los Angeles Air Service» ընկերությունն ուներ երեք ինքնաթիռ։ Փոքր պատվերներից ընկերությունն անցավ զբոսաշրջային ուղևորափոխադրումների։ Լոս Անջելեսից Լաս Վեգաս ուղևորներ տեղափոխող Քըրքորյանը ծանոթացավ նաև նրանց ընդունող հյուրանոցների աշխատանքին։ Այդ երկու քաղաքների միջև էր ծավալվելու նրա գործարար կյանքի զգալի մասը։"
+    }
+  ],
 }

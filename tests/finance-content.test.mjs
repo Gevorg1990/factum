@@ -44,7 +44,12 @@ test('the finance list selects ten detailed articles and searches examples with 
  assert.equal(content.questions.filter(q=>q.subject==='literature').length,10)
 })
 test('the real search endpoint indexes the new finance expansions and preserves existing finance articles',async()=>{
- const modules={'~/data/content':content}
+ const modules={
+  '~/data/content':content, '~/data/library/catalog':{libraryBooks:[]}, '~/data/bible':{bibleBooks:[]},
+  '~/data/personMonuments':{personMonuments:[]}, '~/data/geography/places':{geographicPlaces:[]},
+  '~/data/geography/records':{worldRecords:[]}, '~/data/geography/armeniaRegions':{armeniaRegions:[]},
+  '../utils/gallerySearch':{localGallerySearchRecords:[]}
+ }
  for(const [key,file] of [['~/utils/searchTerms','utils/searchTerms.ts'],['~/utils/searchSubjects','utils/searchSubjects.ts'],['~/utils/searchRecords','utils/searchRecords.ts'],['~/data/atomArticle','data/atomArticle.ts']])modules[key]=await load(file)
  const scope={exports:{},defineEventHandler:fn=>fn,getQuery:event=>event,useRuntimeConfig:()=>({public:{directusUrl:''}}),require:name=>name==='../utils/db'?{databaseEnabled:()=>false}:modules[name]||(()=>{throw Error(name)})()}
  const js=ts.transpileModule(read('server/api/search.get.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText

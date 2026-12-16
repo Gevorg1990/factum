@@ -756,6 +756,27 @@ export const monumentRecords: PersonMonument[] = [
       url: "https://arlis.am/hy/acts/210717/print/act_changes"
     }
   },
+  {
+    id: "sayat-nova-tbilisi-old-town",
+    personId: "sayat-nova",
+    name: "Սայաթ-Նովայի հուշարձան",
+    city: "Թբիլիսի",
+    location: "Հին Թբիլիսի, Սուրբ Գևորգ եկեղեցու հյուսիսային պատի մոտ",
+    openedYear: 2009,
+    openedDate: "2009 թ. հունիսի 7",
+    image: {
+      src: "/images/monuments/people/sayat-nova-tbilisi-old-town.webp",
+      alt: "Սայաթ-Նովայի հուշարձան · Թբիլիսի · Հին Թբիլիսի, Սուրբ Գևորգ եկեղեցու հյուսիսային պատի մոտ",
+      credit: "Valen1988 · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D5%8D%D5%A1%D5%B5%D5%A1%D5%A9-%D5%86%D5%B8%D5%BE%D5%A1%D5%B5%D5%AB_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6%D5%A8.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Հետք · Բացումը Թբիլիսիում",
+      url: "https://hetq.am/hy/article/37451"
+    }
+  },
 ]
 
 export const personMonuments = monumentRecords.filter(monument => Boolean(armenianPortraits[monument.personId]))
@@ -1239,6 +1260,525 @@ export const directoryMonuments: PersonMonument[] = [
     source: {
       name: "ԱՐԼԻՍ · Շիրակի մարզի անշարժ հուշարձանների պետական ցուցակ",
       url: "https://www.arlis.am/hy/acts/12877"
+    }
+  },
+  {
+    id: "demirchyan-abovyan",
+    personId: "demirchyan",
+    name: "Դերենիկ Դեմիրճյանի հուշակոթող",
+    city: "Երևան",
+    location: "Աբովյան փողոց 29, տուն-թանգարան տանող ճանապարհին",
+    installedYear: 1977,
+    architect: "Ռազմիկ Ալավերդյան",
+    image: {
+      src: "/images/monuments/people/demirchyan-abovyan.webp",
+      alt: "Դերենիկ Դեմիրճյանի հուշակոթող · Երևան · Աբովյան փողոց 29, տուն-թանգարան տանող ճանապարհին",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D5%80%D5%B8%D6%82%D5%B7%D5%A1%D5%AF%D5%B8%D5%A9%D5%B8%D5%B2%60_%D4%B4%D5%A5%D6%80%D5%A5%D5%B6%D5%AB%D5%AF_%D4%B4%D5%A5%D5%B4%D5%AB%D6%80%D5%B3%D5%B5%D5%A1%D5%B6%D5%AB.JPG",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "ԱՐԼԻՍ · Երևան, 1.6/17.2",
+      url: "https://www.arlis.am/hy/acts/154750"
+    }
+  },
+  {
+    id: "aram-manukyan-yerevan",
+    personId: "aram-manukyan",
+    name: "Արամ Մանուկյանի արձան",
+    city: "Երևան",
+    location: "Արամի և Նալբանդյան փողոցների խաչմերուկի մոտ",
+    openedYear: 2018,
+    openedDate: "2018 թ. հուլիսի 17",
+    sculptor: "Դավիթ Մինասյան",
+    image: {
+      src: "/images/monuments/people/aram-manukyan-yerevan.webp",
+      alt: "Արամ Մանուկյանի արձան · Երևան · Արամի և Նալբանդյան փողոցների խաչմերուկի մոտ",
+      credit: "Ben Men Lyun · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Statue_of_Aram_Manukyan_in_Yerevan_002.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "ՀՀ վարչապետի աշխատակազմ · Արձանի բացումը",
+      url: "https://www.primeminister.am/hy/statements-and-messages/item/2018/07/17/Nikol-Pashinyan-opening-the-monument-to-Aram-Manukyan/"
+    }
+  },
+  {
+    id: "aram-manukyan-kapan",
+    personId: "aram-manukyan",
+    name: "Արամ Մանուկյանի կիսանդրի",
+    city: "Կապան",
+    location: "Քաղաքապետարանի մերձակա պուրակ",
+    installedYear: 2009,
+    sculptor: "Լևոն Թոքմաջյան",
+    image: {
+      src: "/images/monuments/people/aram-manukyan-kapan.webp",
+      alt: "Արամ Մանուկյանի կիսանդրի · Կապան · Քաղաքապետարանի մերձակա պուրակ",
+      credit: "Արարատ Թրվանց · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D4%B1%D6%80%D5%A1%D5%B4_%D5%84%D5%A1%D5%B6%D5%B8%D6%82%D5%AF%D5%B5%D5%A1%D5%B6%D5%AB_%D5%A1%D5%B6%D5%BE%D5%A1%D5%B6_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_%D4%BF%D5%A1%D5%BA%D5%A1%D5%B6%D5%B8%D6%82%D5%B4.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Սյունյաց երկիր · Արամ Մանուկյան",
+      url: "https://syuniacyerkir.am/hayots-mets-aramy-kapana-tnits"
+    }
+  },
+  {
+    id: "andranik-ozanyan-malatia",
+    personId: "andranik-ozanyan",
+    name: "Զորավար Անդրանիկի արձան",
+    city: "Երևան",
+    location: "Մալաթիա-Սեբաստիա, Վահան Զատիկյանի անվան զբոսայգի",
+    installedPeriod: "1999 թ. աշուն։ Բացմանը ցուցադրվել է գիպսե տարբերակը, իսկ աշնանը տեղադրվել է քարե արձանը։",
+    openedYear: 1999,
+    openedDate: "1999 թ. փետրվարի 25",
+    installedYear: 1999,
+    sculptor: "Ռաֆիկ Սարգսյան",
+    architect: "Աշոտ Սմբատյան",
+    image: {
+      src: "/images/monuments/people/andranik-ozanyan-malatia.webp",
+      alt: "Զորավար Անդրանիկի արձան · Երևան · Մալաթիա-Սեբաստիա, Վահան Զատիկյանի անվան զբոսայգի",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D4%B6%D5%B8%D6%80%D5%A1%D5%BE%D5%A1%D6%80_%D4%B1%D5%B6%D5%A4%D6%80%D5%A1%D5%B6%D5%AB%D5%AF12.JPG",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Այցելեք Երևան · Անդրանիկի արձան",
+      url: "https://visityerevan.am/places/details/136/am/"
+    }
+  },
+  {
+    id: "andranik-ozanyan-kentron",
+    personId: "andranik-ozanyan",
+    name: "Զորավար Անդրանիկի հուշարձան",
+    city: "Երևան",
+    location: "Տիգրան Մեծի պողոտա, Սուրբ Գրիգոր Լուսավորիչ մայր եկեղեցու մոտ",
+    openedYear: 2002,
+    openedDate: "2002 թ. դեկտեմբերի 25",
+    sculptor: "Արա Շիրազ",
+    architect: "Ասլան Մխիթարյան",
+    image: {
+      src: "/images/monuments/people/andranik-ozanyan-kentron.webp",
+      alt: "Զորավար Անդրանիկի հուշարձան · Երևան · Տիգրան Մեծի պողոտա, Սուրբ Գրիգոր Լուսավորիչ մայր եկեղեցու մոտ",
+      credit: "Marcin Konsek · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:2014_Erywa%C5%84%2C_Pomnik_genera%C5%82a_Andranika_Ozaniana.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Զորավար Անդրանիկի հուշարձան",
+      url: "https://hy.wikipedia.org/wiki/Անդրանիկ_Օզանյանի_հուշարձան_(Երևան,_Կենտրոն)"
+    }
+  },
+  {
+    id: "andranik-ozanyan-gyumri",
+    personId: "andranik-ozanyan",
+    name: "Անդրանիկ Օզանյանի հուշարձան",
+    city: "Գյումրի",
+    location: "Հաղթանակի պողոտա",
+    installedYear: 1989,
+    image: {
+      src: "/images/monuments/people/andranik-ozanyan-gyumri.webp",
+      alt: "Անդրանիկ Օզանյանի հուշարձան · Գյումրի · Հաղթանակի պողոտա",
+      credit: "Arman musikyan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D4%B1%D5%B6%D5%A4%D6%80%D5%A1%D5%B6%D5%AB%D5%AF%D5%AB_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6%D5%A8_%D4%B3%D5%B5%D5%B8%D6%82%D5%B4%D6%80%D5%AB%D5%B8%D6%82%D5%B4_02.jpg",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Անդրանիկ Օզանյանի հուշարձան",
+      url: "https://hy.wikipedia.org/wiki/Անդրանիկ_Օզանյանի_հուշարձան_(Գյումրի)"
+    }
+  },
+  {
+    id: "garegin-nzhdeh-yerevan",
+    personId: "garegin-nzhdeh",
+    name: "Գարեգին Նժդեհի արձան",
+    city: "Երևան",
+    location: "Արամի, Բուզանդի, Նալբանդյան և Հանրապետության փողոցների միջև գտնվող պուրակ",
+    openedYear: 2016,
+    openedDate: "2016 թ. մայիսի 28",
+    sculptor: "Գագիկ Ստեփանյան",
+    architect: "Ասլան Մխիթարյան",
+    image: {
+      src: "/images/monuments/people/garegin-nzhdeh-yerevan.webp",
+      alt: "Գարեգին Նժդեհի արձան · Երևան · Արամի, Բուզանդի, Նալբանդյան և Հանրապետության փողոցների միջև գտնվող պուրակ",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Garegin_Nzhdeh_monument%2C_Yerevan%2C_ArmAg_%284%29.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Արմենպրես · Բացման արարողությունը",
+      url: "https://armenpress.am/hy/article/848927"
+    }
+  },
+  {
+    id: "garegin-nzhdeh-kapan",
+    personId: "garegin-nzhdeh",
+    name: "Գարեգին Նժդեհի հուշարձան",
+    city: "Կապան",
+    location: "Քաղաքի սարալանջին, անտառի բացատում",
+    installedYear: 2001,
+    sculptor: "Գևորգ Գևորգյան, Ռոբերտ Բալայան",
+    image: {
+      src: "/images/monuments/people/garegin-nzhdeh-kapan.webp",
+      alt: "Գարեգին Նժդեհի հուշարձան · Կապան · Քաղաքի սարալանջին, անտառի բացատում",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D4%B3%D4%B1%D5%90%D4%B5%D4%B3%D4%BB%D5%86_%D5%86%D4%BA%D4%B4%D4%B5%D5%80%2C_%D4%BF%D5%A1%D5%BA%D5%A1%D5%B6.JPG",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Գարեգին Նժդեհի հուշարձան",
+      url: "https://hy.wikipedia.org/wiki/Գարեգին_Նժդեհի_հուշարձան_(Կապան)"
+    }
+  },
+  {
+    id: "hovhannes-bagramyan-yerevan",
+    personId: "hovhannes-bagramyan",
+    name: "Մարշալ Հովհաննես Բաղրամյանի ձիարձան",
+    city: "Երևան",
+    location: "Մարշալ Բաղրամյանի պողոտա, Հայաստանի ամերիկյան համալսարանի դիմաց",
+    installedYear: 2003,
+    sculptor: "Նորայր Կարգանյան",
+    architect: "Էդուարդ Արևշատյան",
+    image: {
+      src: "/images/monuments/people/hovhannes-bagramyan-yerevan.webp",
+      alt: "Մարշալ Հովհաննես Բաղրամյանի ձիարձան · Երևան · Մարշալ Բաղրամյանի պողոտա, Հայաստանի ամերիկյան համալսարանի դիմաց",
+      credit: "Marshal Bagramyan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Bagramyan_equestrian_statue.JPG",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Այցելեք Երևան · Մարշալ Բաղրամյանի հուշարձանը",
+      url: "https://visityerevan.am/places/details/100/am/"
+    }
+  },
+  {
+    id: "monte-melkonian-victory-park",
+    personId: "monte-melkonian",
+    name: "Մոնթե Մելքոնյանի կիսանդրի",
+    city: "Երևան",
+    location: "Հաղթանակ զբոսայգի",
+    openedYear: 2007,
+    openedDate: "2007 թ. նոյեմբերի 25",
+    sculptor: "Գևորգ Գևորգյան, Սեյրան Ալոյան",
+    architect: "Ասլան Մխիթարյան",
+    image: {
+      src: "/images/monuments/people/monte-melkonian-victory-park.webp",
+      alt: "Մոնթե Մելքոնյանի կիսանդրի · Երևան · Հաղթանակ զբոսայգի",
+      credit: "Yerevantsi · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Monte_Melkonian_bust_Victory_Park%2C_Yerevan2.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Արմենպրես · Մոնթե Մելքոնյանի կիսանդրու բացումը",
+      url: "https://armenpress.am/hy/article/440643/amp"
+    }
+  },
+  {
+    id: "monte-melkonian-mashtots",
+    personId: "monte-melkonian",
+    name: "Մոնթե Մելքոնյանի հուշակոթող",
+    city: "Երևան",
+    location: "Մեսրոպ Մաշտոցի պողոտա",
+    installedPeriod: "Ոչ ուշ, քան 2017 թ. հուլիսը՝ ըստ լուսանկարի",
+    image: {
+      src: "/images/monuments/people/monte-melkonian-mashtots.webp",
+      alt: "Մոնթե Մելքոնյանի հուշակոթող · Երևան · Մեսրոպ Մաշտոցի պողոտա",
+      credit: "Benoît Prieur · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Monte_Melkonian_Monument%2C_Mashtots_Avenue_%28Yerevan%29_July_2017.jpg",
+      license: "CC0",
+      licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    source: {
+      name: "Wikimedia Commons · լուսանկարի նկարագրություն",
+      url: "https://commons.wikimedia.org/wiki/File:Monte_Melkonian_Monument%2C_Mashtots_Avenue_%28Yerevan%29_July_2017.jpg"
+    }
+  },
+  {
+    id: "alexander-mantashyants-abovyan",
+    personId: "alexander-mantashyants",
+    name: "Ալեքսանդր Մանթաշյանցի հուշարձան",
+    city: "Երևան",
+    location: "Աբովյան փողոց, Կաթողիկե և Սուրբ Աննա եկեղեցիների հարևանությամբ",
+    openedYear: 2012,
+    openedDate: "2012 թ. ապրիլի 18",
+    sculptor: "Տիգրան Արզումանյան",
+    image: {
+      src: "/images/monuments/people/alexander-mantashyants-abovyan.webp",
+      alt: "Ալեքսանդր Մանթաշյանցի հուշարձան · Երևան · Աբովյան փողոց, Կաթողիկե և Սուրբ Աննա եկեղեցիների հարևանությամբ",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D4%B1%D5%AC%D5%A5%D6%84%D5%BD%D5%A1%D5%B6%D5%A4%D6%80_%D5%84%D5%A1%D5%B6%D5%A9%D5%A1%D5%B7%D5%B5%D5%A1%D5%B6_%282%29.JPG",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "ՀՀ կառավարություն · Հուշարձանի բացումը",
+      url: "https://www.gov.am/am/news/item/9564/"
+    }
+  },
+  {
+    id: "calouste-gulbenkian-lisbon",
+    personId: "calouste-gulbenkian",
+    name: "Գալուստ Գյուլբենկյանի հուշարձան",
+    city: "Լիսաբոն",
+    location: "Գալուստ Գյուլբենկյան հիմնադրամի պարտեզ",
+    openedYear: 1965,
+    openedDate: "1965 թ. հուլիսի 20",
+    sculptor: "Լեոպոլդու դե Ալմեյդա",
+    image: {
+      src: "/images/monuments/people/calouste-gulbenkian-lisbon.webp",
+      alt: "Գալուստ Գյուլբենկյանի հուշարձան · Լիսաբոն · Գալուստ Գյուլբենկյան հիմնադրամի պարտեզ",
+      credit: "OsvaldoGago · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Fundacao_Calouste_Gulbenkian_Lisboa.JPG",
+      license: "CC BY-SA 2.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0/"
+    },
+    source: {
+      name: "Գալուստ Գյուլբենկյան հիմնադրամ · Հանդիսավոր բացումը",
+      url: "https://gulbenkian.pt/jardim/documents/vista-de-frente-para-a-multidao-e-sobre-o-lago/"
+    }
+  },
+  {
+    id: "mkhitar-heratsi-yerevan",
+    personId: "mkhitar-heratsi",
+    name: "Մխիթար Հերացու կիսանդրի",
+    city: "Երևան",
+    location: "Մխիթար Հերացու հրապարակ",
+    openedYear: 2010,
+    openedDate: "2010 թ. հունիսի 25",
+    sculptor: "Յուրի Պետրոսյան",
+    architect: "Ասլան Մխիթարյան",
+    image: {
+      src: "/images/monuments/people/mkhitar-heratsi-yerevan.webp",
+      alt: "Մխիթար Հերացու կիսանդրի · Երևան · Մխիթար Հերացու հրապարակ",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D5%84%D5%AD%D5%AB%D5%A9%D5%A1%D6%80_%D5%80%D5%A5%D6%80%D5%A1%D6%81%D5%B8%D6%82_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB.jpg",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Մխիթար Հերացու կիսանդրի",
+      url: "https://hy.wikipedia.org/wiki/Մխիթար_Հերացու_կիսանդրի_(Երևան)"
+    }
+  },
+  {
+    id: "hrachya-acharyan-avan",
+    personId: "hrachya-acharyan",
+    name: "Հրաչյա Աճառյանի կիսանդրի",
+    city: "Երևան",
+    location: "Ավան, Աճառյան փողոց, թիվ 16 շենքի բակի մոտ",
+    openedYear: 2015,
+    openedDate: "2015 թ. նոյեմբերի 19",
+    image: {
+      src: "/images/monuments/people/hrachya-acharyan-avan.webp",
+      alt: "Հրաչյա Աճառյանի կիսանդրի · Երևան · Ավան, Աճառյան փողոց, թիվ 16 շենքի բակի մոտ",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Hrachya_Acharyan%27s_bust_%28Avan%29_%287%29.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Արմենպրես · Աճառյանի կիսանդրու բացումը",
+      url: "https://armenpress.am/hy/article/826354"
+    }
+  },
+  {
+    id: "hrachya-acharyan-mashtots",
+    personId: "hrachya-acharyan",
+    name: "Հրաչյա Աճառյանի հուշակոթող",
+    city: "Երևան",
+    location: "Մեսրոպ Մաշտոցի պողոտա 45",
+    installedYear: 1982,
+    sculptor: "Ա. Հովնաթանյան",
+    image: {
+      src: "/images/monuments/people/hrachya-acharyan-mashtots.webp",
+      alt: "Հրաչյա Աճառյանի հուշակոթող · Երևան · Մեսրոպ Մաշտոցի պողոտա 45",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D5%80%D5%B8%D6%82%D5%B7%D5%A1%D5%AF%D5%B8%D5%A9%D5%B8%D5%B2%D5%9D_%D5%80%D6%80%D5%A1%D5%B9%D5%B5%D5%A1_%D4%B1%D5%B3%D5%A1%D5%BC%D5%B5%D5%A1%D5%B6%D5%AB%2C_ArmAg.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "ԱՐԼԻՍ · Երևան, 1.6/104",
+      url: "https://www.arlis.am/en/acts/198065/download/act_changes#page=21"
+    }
+  },
+  {
+    id: "yousuf-karsh-ottawa",
+    personId: "yousuf-karsh",
+    name: "Յուսուֆ Քարշի կիսանդրի",
+    city: "Օտտավա",
+    location: "Ռիդո փողոցի և Մաքենզի պողոտայի խաչմերուկ",
+    openedYear: 2017,
+    openedDate: "2017 թ. հունիսի 9",
+    sculptor: "Մկրտիչ Թարաքճյան",
+    image: {
+      src: "/images/monuments/people/yousuf-karsh-ottawa.webp",
+      alt: "Յուսուֆ Քարշի կիսանդրի · Օտտավա · Ռիդո փողոցի և Մաքենզի պողոտայի խաչմերուկ",
+      credit: "Arm Photographer · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Bust_of_Yousuf_Karsh_in_Ottawa_%281%29.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Կանադայի կառավարություն · Յուսուֆ Քարշի կիսանդրին",
+      url: "https://www.canada.ca/en/canadian-heritage/services/art-monuments/monuments/yousuf-karsh.html"
+    }
+  },
+  {
+    id: "babken-arakelyan-yerevan",
+    personId: "babken-arakelyan",
+    name: "Բաբկեն Առաքելյանի դիմաքանդակով հուշատախտակ",
+    city: "Երևան",
+    location: "Մեսրոպ Մաշտոցի պողոտա 16, գիտնականի բնակելի տան պատին",
+    installedPeriod: "Ոչ ուշ, քան 2025 թ. դեկտեմբերը՝ ըստ լուսանկարի",
+    image: {
+      src: "/images/monuments/people/babken-arakelyan-yerevan.webp",
+      alt: "Բաբկեն Առաքելյանի դիմաքանդակով հուշատախտակ · Երևան · Մեսրոպ Մաշտոցի պողոտա 16, գիտնականի բնակելի տան պատին",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Bust_of_Babken_Arakelyan_on_Mashtots_Avenue_Yerevan.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Երևանի քաղաքապետարան · Հուշատախտակի տեղադրման հասցեն",
+      url: "https://www.yerevan.am/uploads/media/default/0002/04/9cef53db9d86f27112935b092eaeeb3f592d5c00.pdf#page=1"
+    }
+  },
+  {
+    id: "hakob-meghapart-yerevan",
+    personId: "hakob-meghapart",
+    name: "Հակոբ Մեղապարտի հուշարձան",
+    city: "Երևան",
+    location: "Իսահակյան փողոց, Գրքի պալատի շենքի դիմաց",
+    installedYear: 1987,
+    sculptor: "Խաչատուր Իսկանդարյան",
+    architect: "Մ. Ավագյան",
+    image: {
+      src: "/images/monuments/people/hakob-meghapart-yerevan.webp",
+      alt: "Հակոբ Մեղապարտի հուշարձան · Երևան · Իսահակյան փողոց, Գրքի պալատի շենքի դիմաց",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:H._Meghapart.JPG",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Հակոբ Մեղապարտի հուշարձան",
+      url: "https://hy.wikipedia.org/wiki/Հակոբ_Մեղապարտի_հուշարձան_(Երևան)"
+    }
+  },
+  {
+    id: "levon-orbeli-yerevan",
+    personId: "levon-orbeli",
+    name: "Լևոն Օրբելու հուշարձան",
+    city: "Երևան",
+    location: "Օրբելի եղբայրների փողոց 22, Ֆիզիոլոգիայի ինստիտուտի շենքի առջև",
+    installedYear: 1973,
+    image: {
+      src: "/images/monuments/people/levon-orbeli-yerevan.webp",
+      alt: "Լևոն Օրբելու հուշարձան · Երևան · Օրբելի եղբայրների փողոց 22, Ֆիզիոլոգիայի ինստիտուտի շենքի առջև",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D4%BC%D6%87%D5%B8%D5%B6_%D5%95%D6%80%D5%A2%D5%A5%D5%AC%D5%B8%D6%82_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6%D5%A8.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "ԱՐԼԻՍ · Երևան, 1.3/17",
+      url: "https://www.arlis.am/hy/acts/210714/download/act_changes#page=7"
+    }
+  },
+  {
+    id: "levon-orbeli-tsaghkadzor",
+    personId: "levon-orbeli",
+    name: "Լևոն, Հովսեփ և Ռուբեն Օրբելիների հուշարձան",
+    city: "Ծաղկաձոր",
+    location: "Օրբելի եղբայրների տուն-թանգարանի հարևանությամբ",
+    installedYear: 1997,
+    sculptor: "Արտաշես Հովսեփյան",
+    architect: "Ռոմեո Ջուլհակյան",
+    image: {
+      src: "/images/monuments/people/levon-orbeli-tsaghkadzor.webp",
+      alt: "Լևոն, Հովսեփ և Ռուբեն Օրբելիների հուշարձան · Ծաղկաձոր · Օրբելի եղբայրների տուն-թանգարանի հարևանությամբ",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D5%80%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_%D4%BC%D6%87%D5%B8%D5%B6%2C_%D5%80%D5%B8%D5%BE%D5%BD%D5%A5%D6%83_%D6%87_%D5%8C%D5%B8%D6%82%D5%A2%D5%A5%D5%B6_%D5%95%D6%80%D5%A2%D5%A5%D5%AC%D5%AB_%D5%A5%D5%B2%D5%A2%D5%A1%D5%B5%D6%80%D5%B6%D5%A5%D6%80%D5%AB%D5%B6.JPG",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Լևոն, Հովսեփ և Ռուբեն Օրբելիների հուշարձան",
+      url: "https://hy.wikipedia.org/wiki/Օրբելի_եղբայրների_հուշարձան_(Ծաղկաձոր)"
+    }
+  },
+  {
+    id: "toros-toramanyan-zvartnots",
+    personId: "toros-toramanyan",
+    name: "Թորոս Թորամանյանի կիսանդրի",
+    city: "Վաղարշապատ",
+    location: "«Զվարթնոց» պատմամշակութային արգելոց-թանգարանի տարածքում",
+    installedPeriod: "Ոչ ուշ, քան 2015 թ. հունիսը՝ ըստ լուսանկարի",
+    image: {
+      src: "/images/monuments/people/toros-toramanyan-zvartnots.webp",
+      alt: "Թորոս Թորամանյանի կիսանդրի · Վաղարշապատ · «Զվարթնոց» պատմամշակութային արգելոց-թանգարանի տարածքում",
+      credit: "Arman musikyan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Toros_Toramanyan_monument_2015_jun_pic_01.JPG",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Wikimedia Commons · լուսանկարի նկարագրություն",
+      url: "https://commons.wikimedia.org/wiki/File:Toros_Toramanyan_monument_2015_jun_pic_01.JPG"
+    }
+  },
+  {
+    id: "harutyun-shmavonyan-yerevan",
+    personId: "harutyun-shmavonyan",
+    name: "Հարություն Շմավոնյանի հուշարձան",
+    city: "Երևան",
+    location: "Մամուլի շենքի առջև",
+    installedYear: 2004,
+    sculptor: "Լևոն Թոքմաջյան",
+    image: {
+      src: "/images/monuments/people/harutyun-shmavonyan-yerevan.webp",
+      alt: "Հարություն Շմավոնյանի հուշարձան · Երևան · Մամուլի շենքի առջև",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D5%80%D5%A1%D6%80%D5%B8%D6%82%D5%A9%D5%B5%D5%B8%D6%82%D5%B6_%D5%87%D5%B4%D5%A1%D5%BE%D5%B8%D5%B6%D5%B5%D5%A1%D5%B6.JPG",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Հարություն Շմավոնյանի հուշարձան",
+      url: "https://hy.wikipedia.org/wiki/Հարություն_Շմավոնյանի_հուշարձան_(Երևան)"
+    }
+  },
+  {
+    id: "harutyun-shmavonyan-kolkata",
+    personId: "harutyun-shmavonyan",
+    name: "Հարություն Շմավոնյանի կիսանդրի",
+    city: "Կալկաթա",
+    location: "Սուրբ Նազարեթ հայկական եկեղեցու տարածքում",
+    openedYear: 2005,
+    openedDate: "2005 թ. դեկտեմբեր",
+    sculptor: "Լևոն Թոքմաջյան",
+    image: {
+      src: "/images/monuments/people/harutyun-shmavonyan-kolkata.webp",
+      alt: "Հարություն Շմավոնյանի կիսանդրի · Կալկաթա · Սուրբ Նազարեթ հայկական եկեղեցու տարածքում",
+      credit: "Rangan Datta Wiki · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Harutyun_Shmavonyan.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Հարություն Շմավոնյանի կիսանդրի",
+      url: "https://hy.wikipedia.org/wiki/Հարություն_Շմավոնյանի_հուշարձան_(Երևան)"
     }
   },
 ]

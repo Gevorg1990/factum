@@ -112,7 +112,88 @@ import { komitasBiography } from './Komitas_Biography'
 import { hambardzumyanBiography } from './Viktor_Hambardzumyan_Biography'
 import { vazgenSargsyan } from './Vazgen_Sargsyan_Biography'
 
+import { biography as hovhannesKajaznuni } from './Hovhannes_Kajaznuni_Biography'
+import { biography as alexanderKhatisyan } from './Alexander_Khatisyan_Biography'
+import { biography as hamoOhanjanyan } from './Hamo_Ohanjanyan_Biography'
+import { biography as simonVratsyan } from './Simon_Vratsyan_Biography'
+import { biography as aramManukyan } from './Aram_Manukyan_Biography'
+import { biography as andranikOzanyan } from './Andranik_Ozanyan_Biography'
+import { biography as gareginNzhdeh } from './Garegin_Nzhdeh_Biography'
+import { biography as hovhannesBagramyan } from './Hovhannes_Bagramyan_Biography'
+import { biography as avetisAharonyan } from './Avetis_Aharonyan_Biography'
+import { biography as monteMelkonian } from './Monte_Melkonian_Biography'
+import { biography as alexanderMantashyants } from './Alexander_Mantashyants_Biography'
+import { biography as mikaelAramyants } from './Mikael_Aramyants_Biography'
+import { biography as calousteGulbenkian } from './Calouste_Gulbenkian_Biography'
+import { biography as poghosNubar } from './Poghos_Nubar_Biography'
+import { biography as gerardCafesjian } from './Gerard_Cafesjian_Biography'
+import { biography as hovhannesLazaryan } from './Hovhannes_Lazaryan_Biography'
+import { biography as mkrtichSanasaryan } from './Mkrtich_Sanasaryan_Biography'
+import { biography as noubarAfeyan } from './Noubar_Afeyan_Biography'
+import { biography as eduardoEurnekian } from './Eduardo_Eurnekian_Biography'
+import { biography as rubenVardanyan } from './Ruben_Vardanyan_Biography'
+import { biography as mkhitarHeratsi } from './Mkhitar_Heratsi_Biography'
+import { biography as varazdatKazanjian } from './Varazdat_Kazanjian_Biography'
+import { biography as hrachyaAcharyan } from './Hrachya_Acharyan_Biography'
+import { biography as manukAbeghyan } from './Manuk_Abeghyan_Biography'
+import { biography as yousufKarsh } from './Yousuf_Karsh_Biography'
+import { biography as araGuler } from './Ara_Guler_Biography'
+import { biography as vanushKhanamiryan } from './Vanush_Khanamiryan_Biography'
+import { biography as vilenGalstyan } from './Vilen_Galstyan_Biography'
+import { biography as harutyunMartirosyan } from './Harutyun_Martirosyan_Biography'
+import { biography as babkenArakelyan } from './Babken_Arakelyan_Biography'
+import { biography as hakobMeghapart } from './Hakob_Meghapart_Biography'
+import { biography as voskanYerevantsi } from './Voskan_Yerevantsi_Biography'
+import { biography as levonOrbeli } from './Levon_Orbeli_Biography'
+import { biography as ghevondAlishan } from './Ghevond_Alishan_Biography'
+import { biography as idaKar } from './Ida_Kar_Biography'
+import { biography as armenOhanian } from './Armen_Ohanian_Biography'
+import { biography as torosToramanyan } from './Toros_Toramanyan_Biography'
+import { biography as harutyunShmavonyan } from './Harutyun_Shmavonyan_Biography'
+
+export const directoryBiographies = [
+  hovhannesKajaznuni,
+  alexanderKhatisyan,
+  hamoOhanjanyan,
+  simonVratsyan,
+  aramManukyan,
+  andranikOzanyan,
+  gareginNzhdeh,
+  hovhannesBagramyan,
+  avetisAharonyan,
+  monteMelkonian,
+  alexanderMantashyants,
+  mikaelAramyants,
+  calousteGulbenkian,
+  poghosNubar,
+  gerardCafesjian,
+  hovhannesLazaryan,
+  mkrtichSanasaryan,
+  noubarAfeyan,
+  eduardoEurnekian,
+  rubenVardanyan,
+  mkhitarHeratsi,
+  varazdatKazanjian,
+  hrachyaAcharyan,
+  manukAbeghyan,
+  yousufKarsh,
+  araGuler,
+  vanushKhanamiryan,
+  vilenGalstyan,
+  harutyunMartirosyan,
+  babkenArakelyan,
+  hakobMeghapart,
+  voskanYerevantsi,
+  levonOrbeli,
+  ghevondAlishan,
+  idaKar,
+  armenOhanian,
+  torosToramanyan,
+  harutyunShmavonyan,
+]
+
 export const biographies: Record<string, Partial<Person>> = {
+  ...Object.fromEntries(directoryBiographies.map(person => [person.id, person])),
   "einstein": biography0,
   "mashtots": biography1,
   "abovyan": biography2,

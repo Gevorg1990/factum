@@ -1,13 +1,13 @@
 // Server-side publication records. Avoid importing the biography archive in views.
 import { additionalArmenianPeople } from './armenianPeople'
-import { biographies } from './biographies/index'
+import { biographies, directoryBiographies } from './biographies/index'
 import { biography as karen } from './biographies/Karen_Demirchyan_Biography'
 import { biography as nikol } from './biographies/Nikol_Pashinyan_Biography'
 import { directoryPortraits } from './directoryPortraits'
 import { directoryMonuments, monumentRecords } from './personMonuments'
 import type { Person } from './personTypes'
 
-export const directoryPeople: Person[] = [...additionalArmenianPeople, karen, nikol]
+export const directoryPeople: Person[] = [...additionalArmenianPeople, karen, nikol, ...directoryBiographies]
   .filter(person => Object.hasOwn(directoryPortraits, person.id))
   .map(person => {
     const profile = biographies[person.id]

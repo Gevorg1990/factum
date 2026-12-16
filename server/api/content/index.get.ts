@@ -2,6 +2,18 @@ import { z } from 'zod'
 import { Prisma } from '@prisma/client'
 import { kindSchema } from '../../../shared/cms'
 import { db, databaseEnabled } from '../../utils/db'
+// A circular sample includes new additions without fetching the catalog or sorting by random().
+async function carouselSample(fields: Prisma.Sql, where: Prisma.Sql, limit: number) {
+  const pivot = Math.random()
+  return db.$queryRaw<Prisma.JsonObject[]>`WITH sampled AS (
+    SELECT ${fields} FROM "Content" WHERE ${where} AND "sampleKey" >= ${pivot}
+    ORDER BY "sampleKey" LIMIT ${limit}
+  ) SELECT * FROM sampled UNION ALL (
+    SELECT ${fields} FROM "Content" WHERE ${where} AND "sampleKey" < ${pivot}
+    ORDER BY "sampleKey" LIMIT (${limit} - (SELECT count(*) FROM sampled))
+  )`
+}
+
 function publicProfile(data: Prisma.JsonValue) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return data
   const profile = { ...data }
@@ -25,32 +37,71 @@ export default defineEventHandler(async event=>{
   if(!pagination.success)throw createError({statusCode:400,statusMessage:'Էջավորման սխալ տվյալներ'})
   const {page,limit}=pagination.data
   setHeader(event,'cache-control','private, no-store')
+  const directory = armenian && !key && query.view === 'directory'
+  const sampleFacts = kind === 'FACT' && !key && !subject && !q && query.view === 'carousel'
+  const carousel = armenian && !key && query.view === 'carousel'
+  const category = directory && typeof query.category === 'string' ? query.category.trim().slice(0,160) : ''
+  const term = q.normalize('NFC').toLocaleLowerCase('hy-AM').trim()
   if(!databaseEnabled()) {
     const {getLegacyContent}=await import('../../utils/legacyContent')
-    const rows=getLegacyContent().filter(x=>x.kind===kind&&(!armenian||x.data.isArmenian===true)&&(!key||x.key===key)&&(!(kind==='ARTICLE'&&subject)||x.data.listed!==false)&&(!subject||!field||x.data[field]===subject)&&(!q||x.title.toLowerCase().includes(q.toLowerCase())))
+    const local = getLegacyContent()
+    if (sampleFacts) {
+      const rows = local.filter(x => x.kind === 'FACT')
+      const start = Math.floor(Math.random() * rows.length)
+      return {items: rows.slice(start).concat(rows.slice(0,start)).slice(0,limit).map(x => x.data), source:'files'}
+    }
+    if (directory || carousel) {
+      const all = local.filter(x => x.kind === 'PERSON' && x.data.isArmenian === true)
+      const categories = [...new Set(all.map(x => x.data.category).filter(Boolean))]
+      const matches = all.filter(({data}) =>
+        (!category || data.category === category) &&
+        (!term || [data.name, data.role, data.bio, ...(data.works || []),
+          ...(data.biographySections || []).flatMap((s:{title:string;text:string}) => [s.title,s.text]),
+        ].join(' ').normalize('NFC').toLocaleLowerCase('hy-AM').includes(term)))
+      const start = carousel && matches.length ? Math.floor(Math.random() * matches.length) : (page-1)*limit
+      const rows = carousel ? matches.slice(start).concat(matches.slice(0,start)) : matches.slice(start)
+      const items = rows.slice(0,limit).map(({data:{id,name,role,portrait,portraitFrame,years,category,bio}}) =>
+        ({id,name,role,portrait,portraitFrame,years,category,bio:carousel ? bio : ''}))
+      return {items, categories, total:matches.length, page, limit, source:'files'}
+    }
+    const rows=local.filter(x=>x.kind===kind&&(!armenian||x.data.isArmenian===true)&&(!key||x.key===key)&&(!(kind==='ARTICLE'&&subject)||x.data.listed!==false)&&(!subject||!field||x.data[field]===subject)&&(!q||x.title.toLowerCase().includes(q.toLowerCase())))
     return {items:rows.slice((page-1)*limit,page*limit).map(x=>kind==='PERSON'?publicProfile(x.data):x.data),total:rows.length,page,limit,source:'files'}
   }
+  if (sampleFacts) {
+    const rows = await carouselSample(Prisma.sql`"publishedData" AS data`,
+      Prisma.sql`kind = 'FACT' AND "publishedData" IS NOT NULL AND "publishedData" <> 'null'::jsonb`, limit)
+    return {items: rows.map(row => row.data), source:'database'}
+  }
   // Once configured, the database is authoritative; an outage must not silently restore deleted content.
-  if (armenian && !key && (query.view === 'directory' || query.view === 'featured')) {
+  if (directory || carousel || (armenian && !key && query.view === 'featured')) {
     // Avoid moving the complete biography archive (including works and document metadata)
     // through the application for a grid of names and portraits.
     const featured = query.view === 'featured'
-    const term = q.normalize('NFC').toLocaleLowerCase('hy-AM').trim()
     const where = Prisma.sql`kind = 'PERSON' AND "publishedData" @> '{"isArmenian":true}'::jsonb
+      ${category ? Prisma.sql`AND "publishedData"->>'category' = ${category}` : Prisma.empty}
       ${term ? Prisma.sql`AND strpos(translate(lower(concat_ws(' ',
         "publishedData"->>'name', "publishedData"->>'role', "publishedData"->>'bio',
         "publishedData"->>'works', "publishedData"->>'biographySections')),
         'ԱԲԳԴԵԶԷԸԹԺԻԼԽԾԿՀՁՂՃՄՅՆՇՈՉՊՋՌՍՎՏՐՑՒՓՔՕՖ',
         'աբգդեզէըթժիլխծկհձղճմյնշոչպջռսվտրցւփքօֆ'), ${term}) > 0` : Prisma.empty}`
-    const [items, counts] = await db.$transaction([
-      db.$queryRaw<{id:string;name:string}[]>`SELECT key AS id, "publishedData"->>'name' AS name,
+    const fields = Prisma.sql`key AS id, "publishedData"->>'name' AS name,
         "publishedData"->>'portrait' AS portrait, "publishedData"->'portraitFrame' AS "portraitFrame", "publishedData"->>'years' AS years,
         "publishedData"->>'role' AS role, "publishedData"->>'category' AS category,
-        ${featured ? Prisma.sql`"publishedData"->>'bio'` : Prisma.sql`''`} AS bio
-        FROM "Content" WHERE ${where} ORDER BY key LIMIT ${limit} OFFSET ${(page-1)*limit}`,
-      db.$queryRaw<{total:number}[]>`SELECT count(*)::int AS total FROM "Content" WHERE ${where}`,
+        ${featured || carousel ? Prisma.sql`"publishedData"->>'bio'` : Prisma.sql`''`} AS bio`
+    if (carousel) {
+      const items = await carouselSample(fields, where, limit)
+      return {items, source:'database'}
+    }
+    const includeCategories = directory && !category && !term && page === 1
+    const facets = includeCategories
+      ? Prisma.sql`, array_remove(array_agg(DISTINCT "publishedData"->>'category'),NULL) AS categories`
+      : Prisma.empty
+    const [items, counts] = await db.$transaction([
+      db.$queryRaw<Prisma.JsonObject[]>`SELECT ${fields} FROM "Content" WHERE ${where}
+        ORDER BY key LIMIT ${limit} OFFSET ${(page-1)*limit}`,
+      db.$queryRaw<{total:number;categories?:string[]}[]>`SELECT count(*)::int AS total ${facets} FROM "Content" WHERE ${where}`,
     ])
-    return { items, total: counts[0]?.total ?? 0, page, limit, source:'database' }
+    return { items, total: counts[0]?.total ?? 0, categories:counts[0]?.categories, page, limit, source:'database' }
   }
   const where:Prisma.ContentWhereInput={...(kind==='ARTICLE'&&subject?{NOT:{publishedData:{path:['listed'],equals:false}}}:{}),...(armenian?{AND:[{publishedData:{path:['isArmenian'],equals:true}}]}:{}),kind,publishedData:{not:Prisma.DbNull},...(key?{key}:{}),...(subject&&field?{AND:[{publishedData:{path:[field],equals:subject}}]}:{}),...(q?{publishedData:{path:[kind==='PERSON'?'name':'title'],string_contains:q}}:{})}
   const [rows,total]=await db.$transaction([db.content.findMany({where,orderBy:{key:'asc'},take:limit,skip:(page-1)*limit,select:{key:true,publishedData:true}}),db.content.count({where})])

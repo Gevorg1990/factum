@@ -2,14 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { armenianPeople } from '../data/content'
+import { biography as kirk } from '../data/biographies/Kirk_Kerkorian_Biography'
 import { directoryPeople, extraMonuments } from '../data/directoryPeople'
 import { personMonuments } from '../data/personMonuments'
 
-test('Armenian directory has exactly 100 distinct profiles, including both Demirchyans', () => {
+test('Armenian directory has exactly 138 distinct profiles, including both Demirchyans', () => {
   const all = [...armenianPeople, ...directoryPeople]
-  assert.equal(all.length, 100)
-  assert.equal(new Set(all.map(p => p.id)).size, 100)
-  assert.equal(new Set(all.map(p => p.name)).size, 100)
+  assert.equal(all.length, 138)
+  assert.equal(new Set(all.map(p => p.id)).size, 138)
+  assert.equal(new Set(all.map(p => p.name)).size, 138)
   assert.ok(!all.some(p => p.id === 'mkhitaryan'))
   for (const [id, name] of [['demirchyan','Դերենիկ Դեմիրճյան'], ['karen-demirchyan','Կարեն Դեմիրճյան'], ['nikol-pashinyan','Նիկոլ Փաշինյան']]) {
     assert.equal(all.find(p => p.id === id)?.name, name)
@@ -36,4 +37,21 @@ test('Each new monument has an attributed site photograph, date and existing pro
   const sites = extraMonuments.filter(m => m.personId === 'karen-demirchyan')
   assert.equal(sites.length, 2)
   assert.deepEqual(sites.map(m=>m.openedYear ?? m.installedYear).sort(),[2003,2023])
+})
+
+test('Armenian people span 15 fields, with full works and a separate page for Monte Melkonian', () => {
+  const all = [...armenianPeople, ...directoryPeople]
+  // Kerkorian has a CMS-only portrait, so his record is outside the static portrait list.
+  const count = (category:string) => [...all, kirk].filter(person => person.category === category).length
+  assert.equal(new Set(all.map(p => p.category)).size, 15)
+  assert.equal(count('Պետական և ռազմական գործիչներ'), 13)
+  assert.equal(count('Գործարարներ և բարերարներ'), 11)
+  for (const field of ['Բժշկություն','Լեզվաբանություն','Լուսանկարչություն','Պարարվեստ','Հնագիտություն','Տպագրություն']) {
+    assert.equal(count(field), 3, field)
+  }
+  const monte = all.find(p => p.id === 'monte-melkonian')
+  assert.equal(monte?.name, 'Մոնթե Մելքոնյան')
+  assert.equal(monte?.works.length, 3)
+  assert.equal(extraMonuments.filter(m => m.personId === monte?.id).length, 2)
+  assert.ok(!all.some(p => p.id === 'einstein'))
 })

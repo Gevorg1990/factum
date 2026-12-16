@@ -98,7 +98,15 @@ export const factCategories = [
     "id": "armenia",
     "name": "Հայկական մշակույթ",
     "symbol": "֎"
-  }
+  },
+  { id: 'geography', name: 'Աշխարհագրություն', symbol: '🌍' },
+  { id: 'mathematics', name: 'Մաթեմատիկա', symbol: '📐' },
+  { id: 'cinema', name: 'Կինո', symbol: '🎬' },
+  { id: 'fossils', name: 'Հնաշխարհ', symbol: '🦕' },
+  { id: 'people', name: 'Հայտնի մարդիկ', symbol: '👤' },
+  { id: 'life', name: 'Կենդանի աշխարհ', symbol: '🌱' },
+  { id: 'sport', name: 'Սպորտ', symbol: '🏅' },
+  { id: 'literature', name: 'Գրականություն', symbol: '📖' }
 ] as const
 
 export type FactCategoryId = typeof factCategories[number]['id']

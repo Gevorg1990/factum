@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { facts as legacyFacts, factCategories } from '~/data/facts'
-import type { FactCategoryId } from '~/data/facts'
+import { factCategories } from '~/data/facts'
+import type { FactCategoryId, InterestingFact } from '~/data/facts'
 import { Search, Sparkles, Star } from 'lucide-vue-next'
 
-const facts = await usePublishedContent('FACT', legacyFacts)
 const { saved, toggleSaved } = useProgress()
 const route = useRoute()
 const nuxtApp = useNuxtApp()
@@ -21,26 +20,77 @@ function clearFactHighlight() { selectedFactId.value = undefined }
 const search = ref('')
 const category = ref<FactCategoryId | 'all'>('all')
 const pageSize = 24
-const limit = ref(pageSize)
 const categoryById = Object.fromEntries(factCategories.map(item => [item.id, item]))
-const categoryCounts = computed(() => Object.fromEntries(factCategories.map(item => [item.id, facts.filter(fact => fact.category === item.id).length])))
-// Interleave topics so each group contributes one fact per round.
-// A stable order keeps SSR, pagination and saved destinations consistent.
-const factGroups = computed(() => factCategories.map(item => facts.filter(fact => fact.category === item.id)))
-const mixedFacts = computed(() => Array.from({ length: Math.max(0, ...factGroups.value.map(group => group.length)) }, (_, index) =>
-  factGroups.value.flatMap(group => group[index] ? [group[index]!] : []),
-).flat())
 const normalize = (value: string) => value.normalize('NFC').toLocaleLowerCase('hy-AM').trim()
-const filteredFacts = computed(() => {
-  const term = normalize(search.value)
-  return mixedFacts.value.filter(fact =>
-    (category.value === 'all' || fact.category === category.value) &&
-    (!term || normalize(`${fact.title} ${fact.text} ${categoryById[fact.category]?.name || fact.category}`).includes(term)),
-  )
+const expanded = ref(false)
+const pin = ref('')
+const query = computed(() => ({ q: normalize(search.value).slice(0, 160) || undefined, category: category.value === 'all' ? undefined : category.value, pin: pin.value || undefined }))
+const { data: initial } = await useFetch('/api/facts')
+if (!initial.value) throw createError({ statusCode: 503, statusMessage: 'Փաստերի ցանկն անհասանելի է' })
+const catalog = initial.value
+const visibleFacts = ref<InterestingFact[]>(catalog.items)
+const total = ref(catalog.total)
+const page = ref(1)
+const busy = ref(false)
+const failed = ref(false)
+const categoryCounts = catalog.counts
+const matchingCategories = ref(new Set<string>())
+const categories = computed(() => factCategories.filter(topic => categoryCounts[topic.id]))
+const displayed = computed(() => {
+  if (expanded.value) return categories.value
+  const selected = categories.value.filter(topic => topic.id === category.value || matchingCategories.value.has(topic.id))
+  return [...new Set([...selected, ...categories.value])].slice(0, 6)
 })
-const matchingCategories = computed(() => normalize(search.value)
-  ? new Set(filteredFacts.value.map(fact => fact.category))
-  : new Set<FactCategoryId>())
+const term = computed(() => query.value.q)
+let pending: AbortController | undefined
+function cancel() {
+  pending?.abort()
+  pending = undefined
+  busy.value = false
+}
+async function readPage(number: number) {
+  if (pending || (number > 1 && visibleFacts.value.length >= total.value)) return
+  const controller = new AbortController()
+  pending = controller
+  busy.value = true
+  failed.value = false
+  try {
+    const result = await $fetch('/api/facts', { query: { ...query.value, page: number }, signal: controller.signal })
+    if (controller.signal.aborted) return
+    visibleFacts.value = number === 1 ? result.items : [...visibleFacts.value, ...result.items]
+    total.value = result.items.length ? result.total : visibleFacts.value.length
+    matchingCategories.value = new Set(result.matching)
+    page.value = number
+  } catch {
+    if (!controller.signal.aborted) failed.value = true
+  } finally {
+    if (pending === controller) {
+      pending = undefined
+      busy.value = false
+    }
+  }
+}
+watch([term, category], ([q], [previous], cleanup) => {
+  cancel()
+  pin.value = ''
+  matchingCategories.value.clear()
+  failed.value = false
+  if (!q && category.value === 'all') {
+    visibleFacts.value = catalog.items
+    total.value = catalog.total
+    page.value = 1
+    return
+  }
+  visibleFacts.value = []
+  total.value = 0
+  page.value = 0
+  busy.value = true
+  if (q && q !== previous) {
+    const timer = setTimeout(() => readPage(1), 200)
+    cleanup(() => clearTimeout(timer))
+  } else void readPage(1)
+}, { flush: 'sync' })
+onScopeDispose(cancel)
 function highlightedParts(value: string) {
   const text = value.normalize('NFC')
   const term = normalize(search.value)
@@ -58,22 +108,24 @@ function highlightedParts(value: string) {
   if (position < text.length) parts.push({ text: text.slice(position), match: false })
   return parts
 }
-const visibleFacts = computed(() => filteredFacts.value.slice(0, limit.value))
-watch([search, category], () => { limit.value = pageSize }, { flush: 'sync' })
 function resetFilters() { search.value = ''; category.value = 'all' }
-const linkedFact = () => ignoreInitialFact.value ? undefined : facts.find(item => item.id === route.query.fact)
 useHead({ title: 'Հետաքրքիր փաստեր — COGNITIO', meta: [{ name: 'description', content: 'Բացահայտիր հետաքրքիր փաստեր՝ գիտության, բնության, պատմության և մշակույթի մասին։ Որոնիր և ընտրիր քեզ հետաքրքրող թեման։' }] })
 useSavedScroll(
-  () => linkedFact() ? `fact-${linkedFact()!.id}` : undefined,
-  () => {
-    const id = linkedFact()?.id
+  () => !ignoreInitialFact.value && typeof route.query.fact === 'string' && route.query.fact
+    ? 'fact-' + route.query.fact : undefined,
+  async () => {
+    const id = route.query.fact
+    if (typeof id !== 'string') return
+    resetFilters()
     if (id !== lastLinkedFactId) {
       selectedFactId.value = nuxtApp.isHydrating ? undefined : id
       lastLinkedFactId = id
     }
-    resetFilters()
-    const position = mixedFacts.value.findIndex(item => item.id === route.query.fact)
-    limit.value = Math.max(pageSize, Math.ceil((position + 1) / pageSize) * pageSize)
+    if (!visibleFacts.value.some(row => row.id === id)) {
+      cancel()
+      pin.value = id
+      await readPage(1)
+    }
   },
 )
 </script>
@@ -83,41 +135,49 @@ useSavedScroll(
     <header class="facts-intro">
       <p class="gold facts-eyebrow">COGNITIO · ԱՄԵՆ ՕՐ ՄԻ ՆՈՐ ԲԱՑԱՀԱՅՏՈՒՄ</p>
       <h1 class="heading"><Sparkles :size="30" aria-hidden="true" /> Հետաքրքիր փաստեր</h1>
-      <p class="muted">{{ facts.length }} փաստ · {{ factCategories.length }} թեմա։ Ընտրիր քեզ հետաքրքրող աշխարհը։</p>
+      <p class="muted">{{ catalog.count }} փաստ · {{ categories.length }} թեմա։ Ընտրիր քեզ հետաքրքրող աշխարհը։</p>
     </header>
     <label class="facts-search">
       <Search :size="20" aria-hidden="true" />
       <span class="sr-only">Որոնել հետաքրքիր փաստերը</span>
-      <input v-model="search" type="search" placeholder="Որոնիր՝ տիեզերք, ութոտնուկ, ԴՆԹ…">
+      <input v-model="search" type="search" maxlength="160" placeholder="Որոնիր՝ տիեզերք, ութոտնուկ, ԴՆԹ…">
     </label>
-    <div class="facts-categories" role="group" aria-label="Փաստերի թեմաներ">
-      <button type="button" :aria-pressed="category === 'all'" @click="category = 'all'">Բոլորը <span>{{ facts.length }}</span></button>
-      <button v-for="item in factCategories" :key="item.id" type="button" :aria-pressed="category === item.id" :class="{ 'search-match': matchingCategories.has(item.id) }" @click="category = item.id">
+    <div id="facts-topics" class="facts-categories" :class="{ expanded }" role="group" aria-label="Փաստերի թեմաներ">
+      <button type="button" :aria-pressed="category === 'all'" @click="category = 'all'">Բոլորը <span>{{ catalog.count }}</span></button>
+      <button v-for="item in displayed" :key="item.id" type="button" :aria-pressed="category === item.id" :class="{ 'search-match': matchingCategories.has(item.id) }" @click="category = item.id">
         <span class="facts-topic-icon" aria-hidden="true"><span class="facts-topic-glyph">{{ item.symbol }}</span></span> {{ item.name }} <span v-if="matchingCategories.has(item.id)" class="match-label">✓ Գտնվել է</span> <span class="facts-category-count">{{ categoryCounts[item.id] }}</span>
       </button>
+      <button v-if="categories.length > 6" type="button" class="all-topics" aria-controls="facts-topics" :aria-expanded="expanded" @click="expanded = !expanded">
+        {{ expanded ? 'Փակել ցանկը' : 'Բոլոր թեմաները · ' + categories.length }}
+      </button>
     </div>
-    <p class="muted facts-result-count" role="status">Ցուցադրված է {{ visibleFacts.length }} / {{ filteredFacts.length }} փաստ</p>
-    <div id="facts-list" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <p class="muted facts-result-count" role="status">
+      <template v-if="busy && !page">Բեռնվում է…</template>
+      <template v-else-if="!failed">Ցուցադրված է {{ visibleFacts.length }} / {{ total }} փաստ</template>
+    </p>
+    <div id="facts-list" :aria-busy="busy" class="fact-grid">
       <article v-for="fact in visibleFacts" :id="`fact-${fact.id}`" :key="fact.id" class="panel overflow-hidden saved-destination flex flex-col" :class="{ 'fact-selected': selectedFactId === fact.id }" tabindex="-1">
-        <div class="p-6 flex flex-col flex-1">
-          <p class="gold text-sm facts-category-label"><span class="facts-topic-icon facts-topic-icon-card" aria-hidden="true"><span class="facts-topic-glyph">{{ categoryById[fact.category].symbol }}</span></span> {{ categoryById[fact.category]?.name || fact.category }}</p>
-          <h2 class="text-xl font-bold mt-3"><template v-for="(part, index) in highlightedParts(fact.title)" :key="index"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></h2>
-          <p class="muted mt-4 mb-6 facts-text"><template v-for="(part, index) in highlightedParts(fact.text)" :key="index"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></p>
-          <div class="mt-auto">
+        <div class="fact-body flex flex-col flex-1">
+          <p class="gold text-sm facts-category-label"><span class="facts-topic-icon facts-topic-icon-card" aria-hidden="true"><span class="facts-topic-glyph">{{ categoryById[fact.category]?.symbol }}</span></span> {{ categoryById[fact.category]?.name || fact.category }}</p>
+          <h2 class="fact-title font-bold"><template v-for="(part, index) in highlightedParts(fact.title)" :key="index"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></h2>
+          <p class="muted facts-text"><template v-for="(part, index) in highlightedParts(fact.text)" :key="index"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></p>
+          <div class="fact-footer mt-auto">
             <a :href="fact.source.url" target="_blank" rel="noopener noreferrer" class="facts-source">Աղբյուր՝ {{ fact.source.name }} <span aria-hidden="true">↗</span><span class="sr-only"> (բացվում է նոր ներդիրում)</span></a>
-            <button type="button" class="btn-secondary mt-4 save-control" :aria-pressed="saved.includes(fact.id)" @click="toggleSaved(fact.id, $event)"><Star :size="16" :fill="saved.includes(fact.id)?'currentColor':'none'" aria-hidden="true"/><span>{{saved.includes(fact.id)?'Պահպանված':'Պահպանել'}}</span></button>
+            <button type="button" class="btn-secondary save-control" :aria-pressed="saved.includes(fact.id)" @click="toggleSaved(fact.id, $event)"><Star :size="16" :fill="saved.includes(fact.id)?'currentColor':'none'" aria-hidden="true"/><span class="sr-only">{{saved.includes(fact.id)?'Պահպանված':'Պահպանել'}}</span></button>
           </div>
         </div>
       </article>
     </div>
-    <div v-if="!filteredFacts.length" class="panel p-8 text-center">
+    <div v-if="!busy && !failed && !total" class="panel p-8 text-center">
       <p class="muted mb-4">Փաստ չի գտնվել։ Փորձիր այլ բառ կամ թեմա։</p>
       <button type="button" class="btn-secondary" @click="resetFilters">Մաքրել որոնումն ու ֆիլտրերը</button>
     </div>
-    <div v-if="visibleFacts.length < filteredFacts.length" class="facts-load-more">
-      <button type="button" class="btn-secondary" aria-controls="facts-list" @click="limit += pageSize">Բեռնել ավելին · {{ Math.min(pageSize, filteredFacts.length - visibleFacts.length) }} փաստ</button>
+    <div v-if="!failed && visibleFacts.length < total" class="facts-load-more">
+      <button type="button" class="btn-secondary" aria-controls="facts-list" :disabled="busy" @click="readPage(page + 1)">Բեռնել ավելին · {{ Math.min(pageSize, total - visibleFacts.length) }} փաստ</button>
     </div>
-  <CatalogMore :items="facts" kind="FACT" />
+    <div v-if="failed" role="alert" class="facts-load-more">
+      <button type="button" class="btn-secondary" @click="readPage(page + 1)">Բեռնումը ձախողվեց · Կրկին փորձել</button>
+    </div>
   </main>
 </template>
 
@@ -130,17 +190,33 @@ useSavedScroll(
 .facts-search input { flex: 1; width: 100%; min-width: 0; background: transparent; color: inherit; outline: none; }
 .facts-search:focus-within { outline: 2px solid #dfc38f; outline-offset: 3px; }
 .facts-categories { display: flex; flex-wrap: wrap; gap: 8px; }
-.facts-categories button { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #8997c044; border-radius: 20px; padding: 9px 13px; font-size: 12px; }
+.facts-categories button { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #8997c044; border-radius: 20px; padding: 6px 10px; font-size: 12px; }
 .facts-categories button[aria-pressed="true"] { color: #dfc38f; border-color: #dfc38f; background: #dfc38f18; }
 .facts-categories button > .facts-category-count { opacity: .65; font-size: 11px; }
 .facts-result-count { margin: 22px 0 16px; font-size: 13px; }
-.facts-category-label { display: flex; align-items: center; gap: 12px; }
-.facts-topic-icon { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 0; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; background: #dfc38f12; border: 1px solid #dfc38f26; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 24px; line-height: 1; }
+.facts-category-label { display: flex; align-items: center; gap: 8px; }
+.facts-topic-icon { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 0; flex: 0 0 auto; width: 25px; height: 25px; border-radius: 10px; background: #dfc38f12; border: 1px solid #dfc38f26; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 24px; line-height: 1; }
 .facts-topic-glyph { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; line-height: 1; text-align: center; font-weight: 400; font-style: normal; letter-spacing: 0; text-indent: 0; }
-.facts-topic-icon-card { width: 46px; height: 46px; border-radius: 13px; font-size: 30px; }
+.facts-topic-icon-card { width: 27px; height: 27px; border-radius: 8px; font-size: 18px; }
 .facts-categories button[aria-pressed="true"] .facts-topic-icon { background: #dfc38f26; border-color: #dfc38f66; }
 :global(html.factum-light) .facts-topic-icon { background: #a87e3a10; border-color: #a87e3a33; }
-.facts-text { line-height: 1.9; }
+.fact-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.fact-body { padding: 16px; overflow-wrap: anywhere; }
+.fact-title { font-size: 16px; line-height: 1.45; margin-top: 9px; }
+.facts-text { line-height: 1.65; font-size: 14px; margin: 8px 0 12px; }
+.fact-footer { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.fact-footer .save-control { width: 38px; min-width: 38px; height: 38px; min-height: 38px; padding: 0; flex: none; justify-content: center; }
+.fact-footer .save-control[aria-pressed="true"] { color: var(--gold, #d3ae65); }
+.facts-categories button.all-topics { color: #dfc38f; border-color: #dfc38f66; }
+:global(html.factum-light) .facts-categories button.all-topics { color: #78501b; }
+@media (max-width: 1099px) { .fact-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 830px) { .fact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  .fact-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .fact-body { padding: 14px 16px; }
+  .facts-categories:not(.expanded) button:nth-child(n+3):not(.all-topics) { display: none; }
+  .fact-footer .save-control { width: 42px; height: 42px; }
+}
 .facts-source { display: block; font-size: 11px; line-height: 1.7; color: #a8b8d4; text-decoration: underline; text-underline-offset: 3px; }
 .facts-load-more { display: flex; justify-content: center; margin-top: 28px; }
 .facts-page :is(button,a):focus-visible { outline: 2px solid #dfc38f; outline-offset: 3px; }

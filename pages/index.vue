@@ -21,9 +21,9 @@ const statsItems = [
 
 const [subjects, armenianPeople, timeline, facts] = await Promise.all([
   usePublishedContent('CATEGORY',[...legacySubjects,...collectionSubjects.map(item=>({...item,img:item.slug}))]),
-  usePublishedContent<Person>('PERSON',[],{limit:100,armenian:true,view:'featured'}),
+  usePublishedContent<Person>('PERSON',[],{limit:5,armenian:true,view:'carousel'}),
   usePublishedContent<typeof legacyTimeline[number] & { id?: string }>('EVENT',legacyTimeline,{limit:20}),
-  usePublishedContent('FACT',legacyFacts,{limit:24}),
+  usePublishedContent('FACT',legacyFacts,{limit:12,view:'carousel'}),
 ])
 useHead({link:[
   {rel:'preload',as:'image',href:'/images/optimized/cosmic-hero-mobile-b9df223d.webp',media:'(max-width: 800px)',fetchpriority:'high'},

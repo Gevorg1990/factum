@@ -107,6 +107,9 @@ useSavedScroll(() => route.hash === '#saved-person' ? 'saved-person' : undefined
         </ol>
       </section>
       <p v-if="person.source" class="muted text-sm mt-6"><a :href="person.source.url" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">Աղբյուր՝ {{ person.source.name }} ↗<span class="sr-only"> (բացվում է նոր ներդիրում)</span></a></p>
+      <p v-for="ref in person.sources?.filter(item => item.url?.startsWith('https://'))" :key="ref.url" class="muted text-sm mt-3">
+        <a :href="ref.url" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">{{ ref.name }} ↗<span class="sr-only"> (բացվում է նոր ներդիրում)</span></a>
+      </p>
       </details>
       <PersonMonuments :person-id="person.id" :name="person.name" />
       <h2 class="text-xl font-bold mt-8 mb-3">Հայտնի գործեր և ձեռքբերումներ</h2>

@@ -9,15 +9,18 @@ const root = new URL('../', import.meta.url)
 const read = path => readFileSync(new URL(path, root), 'utf8')
 const moduleUrl = source => 'data:text/javascript;base64,' + Buffer.from(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText).toString('base64')
 const factsUrl = moduleUrl(read('data/facts.ts'))
-const { facts, factCategories } = await import(factsUrl)
+const { facts: firstFacts, factCategories } = await import(factsUrl)
+const facts = [...firstFacts, ...JSON.parse(read('server/data/additionalFacts.json'))]
+const { createFactDirectory } = await import(moduleUrl(read('server/utils/factDirectory.ts').replaceAll("from '../../data/facts'", "from '" + factsUrl + "'")))
+const readFacts = createFactDirectory(facts)
 const vueUrl = new URL('file://' + require.resolve('vue')).href
 
-test('catalog has 100 unique facts, populated topics, sources and existing images', () => {
-  assert.equal(facts.length, 100)
-  assert.equal(factCategories.length, 20)
+test('catalog has 1000 unique facts, populated topics, sources and existing images', () => {
+  assert.equal(facts.length, 1000)
+  assert.equal(factCategories.length, 28)
   assert.equal(new Set(facts.map(f => f.id)).size, facts.length)
   assert.equal(new Set(facts.map(f => f.title)).size, facts.length)
-  for (const category of factCategories) assert.equal(facts.filter(f => f.category === category.id).length, 5)
+  for (const category of factCategories) assert.ok(facts.some(f => f.category === category.id))
   for (const fact of facts) {
     assert.ok(factCategories.some(c => c.id === fact.category))
     assert.ok(fact.text && fact.title && fact.source.name)
@@ -27,8 +30,19 @@ test('catalog has 100 unique facts, populated topics, sources and existing image
   for (const [id, category] of [['f1', 'animals'], ['f2', 'planets'], ['f3', 'planets']]) {
     assert.equal(facts.find(f => f.id === id)?.category, category)
   }
-  const order = facts.map(f => factCategories.findIndex(c => c.id === f.category))
-  assert.deepEqual(order, [...order].sort((a, b) => a - b))
+  assert.equal(new Set(facts.map(f => f.text)).size, facts.length)
+})
+
+test('fact pages stay ordered and distinct with a late saved result and combined filters', () => {
+  for (const pin of ['', 'f1', facts[1].id, facts.at(-1).id, 'missing']) {
+    const all = Array.from({ length: Math.ceil(facts.length / 24) }, (_, i) => readFacts({ page: i + 1, pin }).items).flat()
+    assert.equal(all.length, facts.length)
+    assert.equal(new Set(all.map(x => x.id)).size, facts.length)
+    if (pin && pin !== 'missing') assert.equal(all[0].id, pin)
+  }
+  const last = facts.at(-1)
+  assert.equal(readFacts({q:last.title.toUpperCase(),category:last.category}).items[0].id,last.id)
+  assert.equal(readFacts({q:last.title,category:'missing'}).total,0)
 })
 
 test('search, combined filters, pagination and saved destinations work together', async () => {
@@ -38,7 +52,7 @@ test('search, combined filters, pagination and saved destinations work together'
   let mountedCallback
   let navigation
   globalThis.__factsTest = {
-    route,
+    route, readFacts,
     mounted: callback => { mountedCallback = callback },
     navigate: (...args) => { navigation = args },
     nuxtApp: { isHydrating: false },
@@ -52,47 +66,49 @@ test('search, combined filters, pagination and saved destinations work together'
     .replaceAll("from 'vue'", `from '${vueUrl}'`)
     .replaceAll("from '~/data/facts'", `from '${factsUrl}'`)
     .replaceAll("from 'lucide-vue-next'", `from '${new URL('file://' + require.resolve('lucide-vue-next')).href}'`)
-  source = `import {ref,computed,watch} from '${vueUrl}';const onMounted=callback=>globalThis.__factsTest.mounted(callback);const navigateTo=(...args)=>globalThis.__factsTest.navigate(...args);const useRoute=()=>globalThis.__factsTest.route;const useNuxtApp=()=>globalThis.__factsTest.nuxtApp;const useProgress=()=>globalThis.__factsTest.progress;const useHead=()=>{};const useSavedScroll=(...args)=>globalThis.__factsTest.capture(...args);\n` + source
+  source = `import {ref,computed,watch,onScopeDispose} from '${vueUrl}';const onMounted=callback=>globalThis.__factsTest.mounted(callback);const navigateTo=(...args)=>globalThis.__factsTest.navigate(...args);const useRoute=()=>globalThis.__factsTest.route;const useNuxtApp=()=>globalThis.__factsTest.nuxtApp;const useProgress=()=>globalThis.__factsTest.progress;const useHead=()=>{};const useSavedScroll=(...args)=>globalThis.__factsTest.capture(...args);\n` + source
   source=source.replace('withAsyncContext as _withAsyncContext, ', '')
-  source=`const _withAsyncContext=fn=>[fn(),()=>{}];const usePublishedContent=async(_kind,fallback)=>fallback;`+source
+  source=`const _withAsyncContext=fn=>[fn(),()=>{}];const useFetch=async()=>({data:ref(globalThis.__factsTest.readFacts())});const $fetch=async(_url,{query})=>globalThis.__factsTest.readFacts(query);`+source
   const component = (await import(moduleUrl(source))).default
   const scope = effectScope()
   try {
     const page = await scope.run(() => component.setup({}, { expose() {} }))
     assert.equal(page.visibleFacts.value.length, 24)
-    assert.equal(new Set(page.visibleFacts.value.slice(0, 20).map(f => f.category)).size, 20)
-    page.limit.value = facts.length
-    assert.equal(new Set(page.visibleFacts.value.map(f => f.id)).size, facts.length)
-    page.limit.value = 24
-    page.limit.value += page.pageSize
+    assert.equal(new Set(page.visibleFacts.value.map(f => f.category)).size, 24)
+    await page.readPage(2)
     assert.equal(page.visibleFacts.value.length, 48)
     page.search.value = '  ԴՆԹ  '
-    assert.ok(page.filteredFacts.value.length > 0)
-    assert.equal(page.limit.value, 24)
+    await new Promise(done => setTimeout(done, 240))
+    assert.ok(page.total.value > 0)
+    assert.equal(page.page.value, 1)
     page.category.value = 'planets'
-    assert.equal(page.filteredFacts.value.length, 0)
+    await Promise.resolve()
+    assert.equal(page.total.value, 0)
     page.resetFilters()
     page.category.value = 'genetics'
-    assert.equal(page.filteredFacts.value.length, 5)
+    await Promise.resolve()
+    assert.equal(page.total.value, 5)
     page.search.value = 'չգոյությունունեցողբառ'
-    assert.equal(page.filteredFacts.value.length, 0)
+    await new Promise(done => setTimeout(done, 240))
+    assert.equal(page.total.value, 0)
     route.query.fact = facts.at(-1).id
     assert.equal(savedNavigation[0](), 'fact-' + facts.at(-1).id)
-    savedNavigation[1]()
+    await savedNavigation[1]()
     assert.equal(page.selectedFactId.value, route.query.fact)
     page.clearFactHighlight()
     assert.equal(page.selectedFactId.value, undefined)
-    savedNavigation[1]()
+    await savedNavigation[1]()
     assert.equal(page.selectedFactId.value, undefined)
     globalThis.__factsTest.nuxtApp.isHydrating = true
     route.query.fact = 'f1'
-    savedNavigation[1]()
+    await savedNavigation[1]()
     assert.equal(page.selectedFactId.value, undefined)
     assert.equal(page.category.value, 'all')
     assert.equal(page.search.value, '')
     assert.ok(page.visibleFacts.value.some(f => f.id === route.query.fact))
     route.query.fact = 'missing'
-    assert.equal(savedNavigation[0](), undefined)
+    await savedNavigation[1]()
+    assert.ok(page.visibleFacts.value.every(f => f.id !== 'missing'))
     assert.equal(page.markRead, undefined)
 
     // Reloading with a destination query must stay at the default list, even
@@ -111,7 +127,7 @@ test('search, combined filters, pagination and saved destinations work together'
     // Subsequent in-app navigation can still select a destination.
     route.query.fact = 'f1'
     assert.equal(savedNavigation[0](), 'fact-f1')
-    savedNavigation[1]()
+    await savedNavigation[1]()
     assert.equal(reloadedPage.selectedFactId.value, 'f1')
   } finally {
     scope.stop()

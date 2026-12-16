@@ -1,5 +1,5 @@
 /** Restore an explicit saved destination after Nuxt finishes replacing the page. */
-export function useSavedScroll(target: () => string | undefined, prepare?: () => void) {
+export function useSavedScroll(target: () => string | undefined, prepare?: () => void | Promise<void>) {
   const route = useRoute()
   const nuxtApp = useNuxtApp()
   let mounted = false
@@ -11,7 +11,7 @@ export function useSavedScroll(target: () => string | undefined, prepare?: () =>
     if (!mounted) return
     const id = target()
     if (!id) return
-    prepare?.()
+    await prepare?.()
     await nextTick()
     if (current !== version) return
     // Router scroll restoration and page rendering must finish first.

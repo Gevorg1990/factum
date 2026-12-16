@@ -1,4 +1,4 @@
-export type PersonCategory = 'Գրականություն' | 'Մշակույթ և պատմություն' | 'Կերպարվեստ և ճարտարապետություն' | 'Երաժշտություն' | 'Կինո և թատրոն' | 'Գիտություն և տեխնոլոգիա' | 'Սպորտ' | 'Պետական և ռազմական գործիչներ'
+export type PersonCategory = 'Գրականություն' | 'Մշակույթ և պատմություն' | 'Կերպարվեստ և ճարտարապետություն' | 'Երաժշտություն' | 'Կինո և թատրոն' | 'Գիտություն և տեխնոլոգիա' | 'Սպորտ' | 'Պետական և ռազմական գործիչներ' | 'Գործարարներ և բարերարներ' | 'Բժշկություն' | 'Լեզվաբանություն' | 'Լուսանկարչություն' | 'Պարարվեստ' | 'Հնագիտություն' | 'Տպագրություն'
 export interface PersonWork { description: string; significance: string; type?: string; date?: string; group?: string; sources?: { name: string; url: string }[] }
 export interface Person {
   id: string
@@ -9,6 +9,7 @@ export interface Person {
   works: string[]
   isArmenian?: boolean
   category?: PersonCategory
+  sources?: { name: string; url: string }[]
   source?: { name: string; url: string }
   portrait?: string
   portraitFrame?: { src: string; bounds: [number, number, number, number, number, number] }

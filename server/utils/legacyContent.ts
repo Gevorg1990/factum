@@ -7,6 +7,7 @@ import { legacyHealthQuestions } from '../../data/encyclopedia/healthLegacy'
 import { allEncyclopediaQuestions, questions, subjects, collectionSubjects, people, timeline } from '../../data/content'
 import { historyDetails } from '../../data/historyDetails'
 import { facts } from '../../data/facts'
+import additionalFacts from '../data/additionalFacts.json'
 import { directoryPeople, extraMonuments } from '../../data/directoryPeople'
 import { personMonuments } from '../../data/personMonuments'
 import { workDetails } from '../../data/peopleWorks'
@@ -25,7 +26,7 @@ export function legacyContent(): LegacyRecord[] {
     ...profiles.map(({workInformation, ...x}) => ({
       kind: 'PERSON' as const, key: x.id, title: x.name, data: expandBiography(x.id, x),
     })),
-    ...facts.map(x=>({kind:'FACT' as const,key:x.id,title:x.title,data:x})),
+    ...[...facts,...additionalFacts].map(x=>({kind:'FACT' as const,key:x.id,title:x.title,data:x})),
     ...timeline.map(x=>({kind:'EVENT' as const,key:x.year,title:x.title,data:{...x,details:historyDetails[x.year]}})),
     ...[...personMonuments,...extraMonuments].map(x=>({kind:'MONUMENT' as const,key:x.id,title:x.name,data:x})),
     ...profiles.flatMap(person => person.works.map((title, index) => {

@@ -42,38 +42,65 @@ test('people search covers the full catalog, combines with categories, and reset
     .replaceAll("from 'vue'", `from '${vueUrl}'`)
     .replaceAll("from 'lucide-vue-next'", `from '${new URL('file://' + require.resolve('lucide-vue-next')).href}'`)
     .replace("from '~/data/content'", `from '${contentUrl}'`)
-  code = `import {ref,computed,watch} from '${vueUrl}';const useHead=()=>{};` + code
+  code = `import {ref,computed,watch,onScopeDispose} from '${vueUrl}';const useHead=()=>{};` + code
   // setup is invoked directly in this unit harness, outside a mounted instance.
   code = code.replace('withAsyncContext as _withAsyncContext, ', '')
   code = `const _withAsyncContext=fn=>[fn(),()=>{}];` + code
-  code = `const usePublishedContent=async()=>${JSON.stringify(armenianPeople)};` + code
+  const makeGroup = size => Array.from({ length: size }, (_, i) => ({
+    id: 'row-' + size + '-' + i, category: String(size), name: 'Անուն ' + i,
+    role: 'Գործիչ', bio: 'Կենսագրություն', works: [],
+  }))
+  const people = [...armenianPeople, ...[3, 11, 13, 20, 100].flatMap(makeGroup)]
+  assert.ok(!descriptor.template.content.includes('<CatalogMore'))
+  assert.match(descriptor.template.content, /v-if="canLoadMore"/)
+  code = `
+    const $fetch=async (url,{query:{category,q,page=1,limit}})=>{
+      const items=${JSON.stringify(people)}.filter(x=>
+        (!category||x.category===category)&&(!q||[x.name,x.role,x.bio,...x.works].join(' ').toLowerCase().includes(q.toLowerCase())))
+      return {items:items.slice((page-1)*limit,page*limit),total:items.length}
+    }
+    const useFetch=async (url,opts)=>({data:ref(await $fetch(url,opts))})
+  ` + code
   const component = (await import(encodeModule(code))).default
   const scope = effectScope()
   try {
     const page = await scope.run(() => component.setup({}, { expose() {} }))
-    assert.equal(page.filtered.value.length, armenianPeople.length)
-    assert.equal(page.visible.value.length, Math.min(20, armenianPeople.length))
-    page.limit.value += page.pageSize
-    assert.equal(page.visible.value.length, Math.min(40, armenianPeople.length))
-    page.search.value = '  ԲԱԿՈՒՆՑ  '
-    assert.equal(page.limit.value, 20)
-    assert.deepEqual(page.visible.value.map(person => person.id), ['bakunts'])
+    const type = async text => {
+      page.search.value = text
+      await new Promise(done => setTimeout(done, 235))
+      return page.visible.value.map(person => person.id)
+    }
+    assert.equal(page.visible.value.length, 20)
+    await page.readPage(2)
+    assert.equal(page.visible.value.length, 40)
+    assert.deepEqual(await type('  ԲԱԿՈՒՆՑ  '), ['bakunts'])
     page.category.value = 'Գիտություն և տեխնոլոգիա'
+    await Promise.resolve()
     assert.equal(page.visible.value.length, 0)
     page.resetFilters()
     page.category.value = 'Գիտություն և տեխնոլոգիա'
-    assert.equal(page.filtered.value.length, armenianPeople.filter(person => person.category === 'Գիտություն և տեխնոլոգիա').length)
-    page.search.value = 'աստղաֆիզիկոս'
-    assert.deepEqual(page.visible.value.map(person => person.id), ['hambardzumyan'])
+    await Promise.resolve()
+    assert.equal(page.total.value, armenianPeople.filter(person => person.category === 'Գիտություն և տեխնոլոգիա').length)
+    assert.deepEqual(await type('աստղաֆիզիկոս'), ['hambardzumyan'])
     page.resetFilters()
-    page.search.value = 'ՀԵՆՐԻԽ ՄԽԻԹԱՐՅԱՆ'
-    assert.deepEqual(page.visible.value.map(person => person.id), [])
+    assert.deepEqual(await type('ՀԵՆՐԻԽ ՄԽԻԹԱՐՅԱՆ'), [])
     page.resetFilters()
     page.category.value = 'Գրականություն'
-    page.search.value = 'Մթնաձոր'
-    assert.deepEqual(page.visible.value.map(person => person.id), ['bakunts'])
-    page.search.value = 'չգտնվողանուն123'
-    assert.equal(page.visible.value.length, 0)
+    assert.deepEqual(await type('Մթնաձոր'), ['bakunts'])
+    assert.deepEqual(await type('չգտնվողանուն123'), [])
+    page.resetFilters()
+    for (const count of [3, 11, 13, 20, 100, people.length]) {
+      page.category.value = count === people.length ? 'all' : String(count)
+      await Promise.resolve()
+      assert.equal(page.visible.value.length, Math.min(count,20))
+      for (let number = 2; number <= Math.ceil(count/20); number++) {
+        assert.equal(page.canLoadMore.value, true)
+        await page.readPage(number)
+      }
+      assert.equal(page.visible.value.length,count)
+      assert.equal(page.canLoadMore.value,false)
+      assert.equal(new Set(page.visible.value.map(p=>p.id)).size, count)
+    }
   } finally { scope.stop() }
 })
 
@@ -109,7 +136,7 @@ test('unpublished Vazgen Sargsyan source retains the supplied document', () => {
   assert.ok(!people.some(item => item.id === person.id))
   assert.equal(person.name, 'Վազգեն Սարգսյան')
   assert.equal(person.years, '1959–1999')
-  assert.equal(person.biographySections.length, 6)
+  assert.equal(person.biographySections.length, 8)
   assert.ok(person.biographySections.some(section => section.title === 'Հոկտեմբերի 27-ի ողբերգությունը'))
   assert.ok(person.timeline.some(event => event.date === '1995' && event.text.includes('պաշտպանության նախարար')))
   assert.ok(person.timeline.some(event => event.date === '1999, հունիսի 11'))
@@ -134,7 +161,7 @@ test('Tumanyan includes the uploaded biography and keeps existing work destinati
   const person = armenianPeople.find(person => person.id === 'tumanyan')
   assert.ok(person.biographyDocument.url.endsWith('Hovhannes_Tumanyan_Biography.docx'))
   assert.ok(existsSync(new URL('../public' + person.biographyDocument.url, import.meta.url)))
-  assert.equal(person.biographySections.length, 5)
+  assert.equal(person.biographySections.length, 7)
   assert.ok(person.biographySections.some(section => section.title === '«Վերնատուն» գրական խմբակը'))
   assert.ok(person.biographySections.some(section => section.text.includes('Խոջիվանքի')))
   assert.deepEqual(person.works.slice(0, 3), ['Անուշ', 'Գիքորը', 'Թմկաբերդի առումը'])
@@ -145,7 +172,7 @@ test('Tumanyan includes the uploaded biography and keeps existing work destinati
 test('Raffi includes the uploaded biography and preserves Samvel destination', () => {
   const person = armenianPeople.find(person => person.id === 'raffi')
   assert.ok(existsSync(new URL('../public' + person.biographyDocument.url, import.meta.url)))
-  assert.equal(person.biographySections.length, 6)
+  assert.equal(person.biographySections.length, 8)
   assert.ok(person.biographySections.some(section => section.text.includes('Աննա Հորմուզ')))
   assert.equal(person.works[0], 'Սամվել')
   assert.equal(person.works.length, 7)
@@ -156,7 +183,7 @@ test('Komitas includes the uploaded biography and preserves existing works', () 
   const person = armenianPeople.find(person => person.id === 'komitas')
   assert.equal(person.biographyDocument.url, '/biography/Komitas_Biography.docx')
   assert.ok(existsSync(new URL('../public' + person.biographyDocument.url, import.meta.url)))
-  assert.equal(person.biographySections.length, 7)
+  assert.equal(person.biographySections.length, 9)
   assert.ok(person.biographySections.some(section => section.text.includes('Սողոմոն')))
   assert.ok(person.biographySections.some(section => section.title === '1915 թվականը և կյանքի վերջին շրջանը'))
   assert.ok(person.timeline.some(event => event.date === '1936'))
@@ -167,7 +194,7 @@ test('Hambardzumyan uses the uploaded biography and keeps his existing work', ()
   const person = armenianPeople.find(person => person.id === 'hambardzumyan')
   assert.equal(person.biographyDocument.url, '/biography/Viktor_Hambartsumyan_Biography.docx')
   assert.ok(existsSync(new URL('../public' + person.biographyDocument.url, import.meta.url)))
-  assert.equal(person.biographySections.length, 10)
+  assert.equal(person.biographySections.length, 12)
   assert.ok(person.biographySections.some(section => section.title === 'Բյուրականի աստղադիտարանը'))
   assert.ok(person.timeline.some(event => event.date === '1947'))
   assert.equal(person.works[0], 'Աստղասփյուռների հայտնագործությունը')
@@ -197,7 +224,7 @@ test('every profile has a separate named biography, chronology and downloadable 
 
 test('Bakunts uses the uploaded biography including family and supplied works', () => {
   const person = people.find(person => person.id === 'bakunts')
-  assert.equal(person.biographySections.length, 6)
+  assert.equal(person.biographySections.length, 8)
   for (const text of ['Վարվառա Չիվիջյան', 'Սևադա', 'Միրհավ', 'Կյորես']) assert.ok(person.biographySections.some(section => section.text.includes(text)), text)
   assert.ok(person.timeline.some(event => event.date === '1936'))
   assert.ok(person.timeline.some(event => event.text.includes('հունիսի 25')))
@@ -219,7 +246,7 @@ test('Bakunts work list includes all seven uploaded titles with complete work pa
 
 test('Momik uses the uploaded biography, qualified dates and all supplied works', () => {
   const person = people.find(person => person.id === 'momik')
-  assert.equal(person.biographySections.length, 6)
+  assert.equal(person.biographySections.length, 8)
   assert.ok(person.bio.includes('1333 և 1339'))
   assert.ok(person.biographySections.some(section => section.title === 'Ավանդություն և պատմություն'))
   assert.ok(person.timeline.some(event => event.date === '1339' && event.text.includes('Բուրթելաշեն')))
@@ -231,7 +258,7 @@ test('Momik uses the uploaded biography, qualified dates and all supplied works'
 
 test('Nalbandyan includes the uploaded biography and four complete work pages', () => {
   const person = people.find(person => person.id === 'nalbandian')
-  assert.equal(person.biographySections.length, 9)
+  assert.equal(person.biographySections.length, 11)
   assert.ok(person.timeline.some(event => event.date === '1865'))
   assert.equal(person.biographyDocument.url, '/biography/Mikayel_Nalbandyan_Biography.docx')
   assert.deepEqual(person.works, ['Ազատություն', 'Իտալացի աղջկա երգը', 'Երկրագործությունը որպես ուղիղ ճանապարհ', 'Մեռելահարցուկ'])
@@ -240,7 +267,7 @@ test('Nalbandyan includes the uploaded biography and four complete work pages', 
 
 test('Abovyan uses the uploaded biography and distinguishes disappearance from death', () => {
   const person = people.find(person => person.id === 'abovyan')
-  assert.equal(person.biographySections.length, 12)
+  assert.equal(person.biographySections.length, 14)
   for (const text of ['Էմիլիա Լոոզե', '1830–1836', '1841']) assert.ok(person.biographySections.some(section => section.text.includes(text)), text)
   assert.ok(person.timeline.some(event => event.date === '1848, ապրիլ' && event.text.includes('Անհետացել')))
   assert.ok(person.timeline.some(event => event.date === '1858' && event.text.includes('անհետացումից հետո')))
@@ -270,7 +297,7 @@ test('Abovyan includes the seven requested works and exact genre labels', () => 
 
 test('Aghayan uses the uploaded biography and all six supplied works', () => {
   const person = people.find(person => person.id === 'aghayan')
-  assert.equal(person.biographySections.length, 8)
+  assert.equal(person.biographySections.length, 10)
   assert.ok(person.biographySections.some(section => section.text.includes('Խոջիվանքի')))
   assert.ok(person.timeline.some(event => event.date === '1840, ապրիլի 4'))
   assert.ok(person.timeline.some(event => event.date === '1911, հունիսի 20'))
@@ -281,7 +308,7 @@ test('Aghayan uses the uploaded biography and all six supplied works', () => {
 
 test('Aznavour uses the uploaded biography, nine songs and three film roles', () => {
   const person = people.find(person => person.id === 'aznavour')
-  assert.equal(person.biographySections.length, 11)
+  assert.equal(person.biographySections.length, 13)
   assert.ok(person.biographySections.some(section => section.text.includes('Ուլլա Թորսել')))
   assert.equal(person.biographyDocument.url, '/biography/Charles_Aznavour_Biography.docx')
   assert.equal(person.works[0], 'La Bohème')
@@ -293,7 +320,7 @@ test('Aznavour uses the uploaded biography, nine songs and three film roles', ()
 
 test('Abraham Alikhanov uses the uploaded biography with the corrected birthplace', () => {
   const person = people.find(person => person.id === 'abraham-alikhanov')
-  assert.equal(person.biographySections.length, 10)
+  assert.equal(person.biographySections.length, 12)
   assert.ok(person.biographySections[0].text.includes('Ելիզավետպոլում'))
   assert.ok(!person.biographySections[0].text.includes('Ծնվել է Թիֆլիսում'))
   assert.ok(person.timeline.some(event => event.date === '1928'))
