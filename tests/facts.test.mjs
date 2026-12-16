@@ -33,6 +33,20 @@ test('catalog has 1000 unique facts, populated topics, sources and existing imag
   assert.equal(new Set(facts.map(f => f.text)).size, facts.length)
 })
 
+test('opening picks and every subsequent page are independent of CMS row order', () => {
+  const fromCms = createFactDirectory([...facts].reverse())
+  const first = fromCms().items
+  assert.equal(new Set(first.map(f => f.category)).size, 24)
+  assert.equal(fromCms({category:'animals'}).items[0].id, 'fact-animals-4')
+  for (let page = 1; page <= Math.ceil(facts.length / 24); page++) {
+    assert.deepEqual(fromCms({ page }).items, readFacts({ page }).items)
+  }
+  const subset = facts.filter(f => f.category === 'animals' && f.id !== 'fact-animals-4')
+  const remaining = createFactDirectory(subset)().items
+  assert.equal(remaining.length, subset.length)
+  assert.ok(remaining.every(row => subset.includes(row)))
+})
+
 test('fact pages stay ordered and distinct with a late saved result and combined filters', () => {
   for (const pin of ['', 'f1', facts[1].id, facts.at(-1).id, 'missing']) {
     const all = Array.from({ length: Math.ceil(facts.length / 24) }, (_, i) => readFacts({ page: i + 1, pin }).items).flat()

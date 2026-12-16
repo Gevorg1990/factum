@@ -123,90 +123,90 @@ export const facts: InterestingFact[] = [
   {
     "id": "fact-space-1",
     "category": "space",
-    "title": "Լուսինը միշտ գրեթե նույն կողմով է նայում Երկրին",
-    "text": "Նրա առանցքային պտույտի և Երկրի շուրջ պտույտի ժամանակահատվածները համընկնում են։",
+    "title": "Լուսինը պտտվում է հենց այնքան արագ, որ միշտ նույն երեսը տեսնենք",
+    "text": "Իր առանցքի շուրջ մեկ պտույտի ընթացքում Լուսինը մեկ շրջան է կատարում Երկրի շուրջ։ Այդ համընկնման շնորհիվ է, որ գրեթե միշտ նույն կողմն ենք տեսնում։",
     "source": {
-      "name": "NASA",
-      "url": "https://science.nasa.gov/moon/facts/"
+      "url": "https://science.nasa.gov/moon/facts/",
+      "name": "NASA"
     },
     "image": "/images/facts/moon.jpg"
   },
   {
     "id": "fact-space-2",
     "category": "space",
-    "title": "Լուսինն աստիճանաբար հեռանում է Երկրից",
-    "text": "Տարեկան միջին հեռացումը մոտ 3,8 սանտիմետր է՝ լազերային չափումների համաձայն։",
+    "title": "Լուսինը մարդու կյանքի ընթացքում մի քանի մետր հեռանում է մեզնից",
+    "text": "Տարեկան մոտ 3,8 սանտիմետր արագությամբ հեռանալը 80 տարում մոտ երեք մետր է կազմում։ Դա կարելի է չափել Լուսնի վրա թողած անդրադարձիչներով։",
     "source": {
-      "name": "NASA",
-      "url": "https://science.nasa.gov/moon/facts/"
+      "url": "https://science.nasa.gov/moon/facts/",
+      "name": "NASA"
     }
   },
   {
     "id": "fact-space-3",
     "category": "space",
-    "title": "Լուսինն ունի շատ նոսր գազային թաղանթ",
-    "text": "Այն կոչվում է էկզոսֆերա և էապես տարբերվում է Երկրի խիտ մթնոլորտից։",
+    "title": "Լուսնի շուրջն էլ գազային թաղանթ կա",
+    "text": "Լուսնի էկզոսֆերան այնքան նոսր է, որ մասնիկները մեծ տարածություն են անցնում՝ գրեթե չբախվելով իրար։ Այդ թաղանթը շնչելու համար բավարար օդ չունի։",
     "source": {
-      "name": "NASA",
-      "url": "https://science.nasa.gov/moon/facts/"
+      "url": "https://science.nasa.gov/moon/facts/",
+      "name": "NASA"
     }
   },
   {
     "id": "fact-space-4",
     "category": "space",
-    "title": "Լուսնի վրա նույնպես երկրաշարժեր են լինում",
-    "text": "Ապոլոն առաքելությունների տեղադրած սեյսմաչափերը գրանցել են լուսնաշարժեր։",
+    "title": "Լուսնի ցնցումները գրանցվել են հենց Լուսնի վրա",
+    "text": "«Ապոլոն» առաքելությունների մասնակիցները մակերևույթին սեյսմաչափեր տեղադրեցին։ Դրանք գրանցեցին նաև Լուսնի խորքում առաջացած ցնցումներ։",
     "source": {
-      "name": "NASA",
-      "url": "https://science.nasa.gov/moon/facts/"
+      "url": "https://science.nasa.gov/moon/facts/",
+      "name": "NASA"
     }
   },
   {
     "id": "fact-space-5",
     "category": "space",
-    "title": "Լուսինը Երկրի միակ բնական արբանյակն է",
-    "text": "Այն Արեգակնային համակարգի հինգերորդ ամենամեծ բնական արբանյակն է։",
+    "title": "Արեգակնային համակարգում միայն չորս արբանյակ է Լուսնից մեծ",
+    "text": "Երկրի միակ բնական արբանյակն իր տրամագծով հինգերորդն է։ Նրանից մեծ չորսից երեքը պտտվում են Յուպիտերի շուրջ, մեկը՝ Սատուրնի։",
     "source": {
-      "name": "NASA",
-      "url": "https://science.nasa.gov/moon/facts/"
+      "url": "https://science.nasa.gov/moon/facts/",
+      "name": "NASA"
     }
   },
   {
     "id": "f2",
     "category": "planets",
-    "title": "Վեներայի առանցքային պտույտը երկար է նրա տարուց",
-    "text": "Առանցքային պտույտը տևում է մոտ 243 երկրային օր, իսկ Արեգակի շուրջ պտույտը՝ մոտ 225 օր։",
+    "title": "Վեներան տարին ավարտում է՝ դեռ մեկ լրիվ պտույտ չարած",
+    "text": "Արեգակի շուրջ մեկ շրջան կատարելուն Վեներային բավական է մոտ 225 երկրային օր։ Սեփական առանցքի շուրջ մեկ պտույտին պետք է մոտ 243 օր։",
     "source": {
-      "name": "NASA",
-      "url": "https://science.nasa.gov/venus/venus-facts/"
+      "url": "https://science.nasa.gov/venus/venus-facts/",
+      "name": "NASA"
     },
     "image": "/images/facts/venus.jpg"
   },
   {
     "id": "fact-planets-2",
     "category": "planets",
-    "title": "Վեներան ամենաշոգ մոլորակն է",
-    "text": "Նրա խիտ մթնոլորտի ուժեղ ջերմոցային ազդեցությունը մակերևույթը պահում է մոտ 467°C ջերմաստիճանում։",
+    "title": "Վեներան Մերկուրիից շոգ է, թեև Արեգակից ավելի հեռու է",
+    "text": "Ածխաթթու գազով հարուստ խիտ մթնոլորտը պահում է ջերմությունը։ Մակերևույթի միջին ջերմաստիճանը մոտ 465 °C է՝ բավական բարձր կապարը հալեցնելու համար։",
     "source": {
-      "name": "NASA",
-      "url": "https://science.nasa.gov/venus/venus-facts/"
+      "url": "https://science.nasa.gov/venus/venus-facts/",
+      "name": "NASA"
     }
   },
   {
     "id": "fact-planets-3",
     "category": "planets",
-    "title": "Վեներան պտտվում է մոլորակների մեծ մասի հակառակ ուղղությամբ",
-    "text": "Այդ պատճառով մակերևույթից Արեգակը կերևար արևմուտքից ծագելիս և արևելքում մայր մտնելիս։",
+    "title": "Վեներայի վրա Արեգակը ծագում է արևմուտքից",
+    "text": "Վեներան իր առանցքի շուրջ պտտվում է Երկրի հակառակ ուղղությամբ։ Եթե խիտ ամպերը չխանգարեին, Արեգակին կտեսնեինք արևելքում մայր մտնելիս։",
     "source": {
-      "name": "NASA",
-      "url": "https://science.nasa.gov/venus/venus-facts/"
+      "url": "https://science.nasa.gov/venus/venus-facts/",
+      "name": "NASA"
     }
   },
   {
     "id": "fact-planets-4",
     "category": "planets",
-    "title": "Վեներան բնական արբանյակ չունի",
-    "text": "Երկրի այս հարևանի շուրջ Լուսնի նման բնական ուղեկից չի պտտվում։",
+    "title": "Ձեռագիրն ընթերցելիս արված սխալը դարձավ աստերոիդի անուն",
+    "text": "Մանկական պաստառի հեղինակը Վեներային ուղեկցող աստերոիդի «2002 VE» նշումը կարդաց «Zoozve»։ 2024-ին այդ անսովոր անունը պաշտոնապես տրվեց աստերոիդին։",
     "source": {
       "name": "NASA",
       "url": "https://science.nasa.gov/venus/venus-facts/"
@@ -215,917 +215,917 @@ export const facts: InterestingFact[] = [
   {
     "id": "f3",
     "category": "planets",
-    "title": "Սատուրնի միջին խտությունը փոքր է ջրի խտությունից",
-    "text": "Մոլորակի միջին խտությունը մոտ 0,69 գ/սմ³ է։ Սա միջին ցուցանիշ է, ոչ բոլոր շերտերի խտությունը։",
+    "title": "Սատուրնի նյութի միջին խտությունն ավելի փոքր է, քան ջրինը",
+    "text": "Եթե Սատուրնի ամբողջ զանգվածը հավասարաչափ բաշխվեր նրա ծավալում, մեկ լիտրին բաժին կընկներ մոտ 690 գրամ։ Մեկ լիտր ջուրը կշռում է մոտ մեկ կիլոգրամ։",
     "source": {
-      "name": "NASA",
-      "url": "https://science.nasa.gov/saturn/facts/"
+      "url": "https://science.nasa.gov/saturn/facts/",
+      "name": "NASA"
     },
     "image": "/images/facts/saturn.jpg"
   },
   {
     "id": "f1",
     "category": "animals",
-    "title": "Ութոտնուկն ունի երեք սիրտ",
-    "text": "Երկու սիրտը արյուն են մղում դեպի խռիկները, իսկ երրորդը՝ դեպի մարմնի մյուս մասերը։",
+    "title": "Ութոտնուկի երեք սրտերից երկուսը միայն խռիկների համար են",
+    "text": "Երկուսը արյուն են մղում դեպի խռիկները, որտեղ այն թթվածին է ստանում։ Երրորդն այդ արյունը հասցնում է մարմնի մնացած մասերին։",
     "source": {
-      "name": "Բնագիտության թանգարան, Լոնդոն",
-      "url": "https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-examples-how.html"
+      "url": "https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-examples-how.html",
+      "name": "Բնագիտության թանգարան, Լոնդոն"
     },
     "image": "/images/facts/octopus.jpg"
   },
   {
     "id": "fact-animals-2",
     "category": "animals",
-    "title": "Ութոտնուկի արյունը կապտավուն է",
-    "text": "Թթվածին տեղափոխող հեմոցիանին սպիտակուցը պարունակում է պղինձ։",
+    "title": "Ութոտնուկի կապույտ արյան գաղտնիքը պղինձն է",
+    "text": "Թթվածինը տեղափոխող հեմոցիանին սպիտակուցը պղինձ է պարունակում։ Թթվածնին միանալիս այն կապույտ երանգ է ստանում։",
     "source": {
-      "name": "Բնագիտության թանգարան, Լոնդոն",
-      "url": "https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-examples-how.html"
+      "url": "https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-examples-how.html",
+      "name": "Բնագիտության թանգարան, Լոնդոն"
     }
   },
   {
     "id": "fact-animals-3",
     "category": "animals",
-    "title": "Ութոտնուկի նեյրոնների մեծ մասը նրա գլխում չէ",
-    "text": "Նեյրոնների մեծ մասը գտնվում է թևերում, որոնք կարող են տեղային կերպով մշակել տեղեկությունը։",
+    "title": "Ութոտնուկի նեյրոնների մեծ մասը թևերում է",
+    "text": "Թևերը կարող են տեղում մշակել հպման մասին տեղեկությունների մի մասը։ Ամեն մանր շարժման համար գլխուղեղի առանձին հրահանգի կարիք չկա։",
     "source": {
-      "name": "Բնագիտության թանգարան, Լոնդոն",
-      "url": "https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-examples-how.html"
+      "url": "https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-examples-how.html",
+      "name": "Բնագիտության թանգարան, Լոնդոն"
     }
   },
   {
     "id": "fact-animals-4",
     "category": "animals",
-    "title": "Ութոտնուկները կարող են գործիք օգտագործել",
-    "text": "Դիտարկվել են ութոտնուկներ, որոնք կոկոսի կեղևները տեղափոխում և օգտագործում են որպես ապաստարան։",
+    "title": "Կոկոսի երկու կեսը կարող է դառնալ ութոտնուկի շարժական տունը",
+    "text": "Հետազոտողները տեսել են, թե ինչպես է ութոտնուկը ծովի հատակով կեղևներ տեղափոխում, ապա դրանք իր շուրջը հավաքում որպես թաքստոց։",
     "source": {
-      "name": "Բնագիտության թանգարան, Լոնդոն",
-      "url": "https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-examples-how.html"
+      "url": "https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-examples-how.html",
+      "name": "Բնագիտության թանգարան, Լոնդոն"
     }
   },
   {
     "id": "fact-animals-5",
     "category": "animals",
-    "title": "Ութոտնուկները կարող են արագ փոխել մաշկի գույնը",
-    "text": "Գունափոխությունը օգնում է քողարկվել․ որոշ տեսակներ փոխում են նաև մաշկի մակերևույթի տեսքը։",
+    "title": "Ութոտնուկի մաշկի գունավոր կետերը կարող են մեծանալ",
+    "text": "Գունանյութ պարունակող փոքրիկ պարկիկների շուրջ մկաններ կան։ Կծկվելիս դրանք ձգում են պարկիկները, և մաշկին նոր նախշ է հայտնվում։",
     "source": {
-      "name": "Բնագիտության թանգարան, Լոնդոն",
-      "url": "https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-examples-how.html"
+      "url": "https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-examples-how.html",
+      "name": "Բնագիտության թանգարան, Լոնդոն"
     }
   },
   {
     "id": "fact-oceans-1",
     "category": "oceans",
-    "title": "Օվկիանոսի աղերի մի մասը գալիս է ցամաքի ապարներից",
-    "text": "Անձրևաջուրը քայքայում է ապարները, իսկ գետերը լուծված իոնները տեղափոխում են դեպի օվկիանոս։",
+    "title": "Օվկիանոսի աղի մի մասն իր ճանապարհն սկսել է լեռներում",
+    "text": "Անձրևաջուրը դանդաղ քայքայում է ցամաքի ապարները։ Գետերը լուծված հանքային նյութերը տանում են ծով, որտեղ ջուրը գոլորշիանում է, իսկ աղերի մի մասը մնում։",
     "source": {
-      "name": "NOAA",
-      "url": "https://oceanservice.noaa.gov/facts/whysalty.html"
+      "url": "https://oceanservice.noaa.gov/facts/whysalty.html",
+      "name": "NOAA"
     }
   },
   {
     "id": "fact-oceans-2",
     "category": "oceans",
-    "title": "Օվկիանոսի հատակի աղբյուրները նույնպես աղեր են մատակարարում",
-    "text": "Տաքացած ջուրը փոխազդում է ապարների հետ և ծով է վերադառնում լուծված նյութերով։",
+    "title": "Օվկիանոսի ջուրն անցնում է նաև ծովի հատակի ներսով",
+    "text": "Այն թափանցում է ապարների ճեղքեր, տաքանում ու փոխազդում հանքանյութերի հետ։ Ստորջրյա տաք աղբյուրներից դուրս եկող ջուրն արդեն այլ քիմիական կազմ ունի։",
     "source": {
-      "name": "NOAA",
-      "url": "https://oceanservice.noaa.gov/facts/whysalty.html"
+      "url": "https://oceanservice.noaa.gov/facts/whysalty.html",
+      "name": "NOAA"
     }
   },
   {
     "id": "fact-oceans-3",
     "category": "oceans",
-    "title": "Երկրի ջրի մոտ 97 տոկոսն օվկիանոսում է",
-    "text": "Այս մեծ մասը աղի ջուր է և անմիջապես խմելու համար պիտանի չէ։",
+    "title": "Երկրի ջուրը 100 բաժակով պատկերելու դեպքում մոտ 97-ը օվկիանոսին կբաժին ընկներ",
+    "text": "Մնացած մոտ երեք բաժակի մեջ պիտի տեղավորվեին նաև սառցադաշտերը, ստորգետնյա ջրերը, լճերը, գետերն ու ամպերի ջուրը։",
     "source": {
-      "name": "NOAA",
-      "url": "https://oceanservice.noaa.gov/facts/oceanwater.html"
+      "url": "https://oceanservice.noaa.gov/facts/oceanwater.html",
+      "name": "NOAA"
     }
   },
   {
     "id": "fact-oceans-4",
     "category": "oceans",
-    "title": "Ճնշումն աճում է ծովի խորության հետ",
-    "text": "Յուրաքանչյուր մոտ 10 մետր իջնելիս ջրի ճնշումն ավելանում է մոտ մեկ մթնոլորտով։",
+    "title": "Տասը մետր ջուրը ճնշում է գրեթե այնքան, որքան ամբողջ մթնոլորտը",
+    "text": "Ծովի մակերևույթին արդեն գործում է մթնոլորտի ճնշումը։ Յուրաքանչյուր մոտ 10 մետր խորանալիս ջուրը դրան ավելացնում է ևս մեկ մթնոլորտ։",
     "source": {
-      "name": "NOAA",
-      "url": "https://oceanservice.noaa.gov/facts/pressure.html"
+      "url": "https://oceanservice.noaa.gov/facts/pressure.html",
+      "name": "NOAA"
     }
   },
   {
     "id": "fact-oceans-5",
     "category": "oceans",
-    "title": "Մարջանները կենդանիներ են",
-    "text": "Դրանք բույսերի նման կարող են անշարժ մնալ, բայց կազմված են կենդանի պոլիպներից։",
+    "title": "Մարջանի գույնը հաճախ գալիս է նրա ներսում ապրող ջրիմուռներից",
+    "text": "Մարջանի հյուսվածքներում ապրող մանր ջրիմուռները լույսի օգնությամբ սնունդ են պատրաստում։ Դրա մի մասը ստանում է նաև մարջանը։",
     "source": {
-      "name": "NOAA",
-      "url": "https://oceanservice.noaa.gov/facts/coral.html"
+      "url": "https://oceanservice.noaa.gov/facts/coral.html",
+      "name": "NOAA"
     },
     "image": "/images/facts/coral.jpg"
   },
   {
     "id": "fact-plants-1",
     "category": "plants",
-    "title": "Որոշ բույսեր փոշոտվում են քամու միջոցով",
-    "text": "Ծաղկափոշին տեղափոխելու համար բոլոր բույսերին միջատներ պետք չեն։",
+    "title": "Քամով փոշոտվող բույսերի ծաղիկները հաճախ աննկատ են",
+    "text": "Նրանց պետք չէ վառ գույներով գրավել միջատներին։ Թեթև ծաղկափոշին օդի հոսանքով է հասնում մեկ այլ ծաղկի։",
     "source": {
-      "name": "ԱՄՆ ազգային պարկերի ծառայություն",
-      "url": "https://www.nps.gov/subjects/pollinators/what-is-a-pollinator.htm"
+      "name": "USDA",
+      "url": "https://www.fs.usda.gov/wildflowers/pollinators/documents/simpletruthbrochure.pdf#page=2"
     }
   },
   {
     "id": "fact-plants-2",
     "category": "plants",
-    "title": "Ջուրը նույնպես կարող է փոշոտման միջոց լինել",
-    "text": "Որոշ բույսերի ծաղկափոշին տեղափոխվում է ջրի օգնությամբ։",
+    "title": "Ծաղկափոշին կարող է ջրով ճանապարհորդել",
+    "text": "Որոշ ջրային բույսերի ծաղկափոշին տեղափոխվում է հոսանքով։ Այդպես բույսը կարող է փոշոտվել նույնիսկ ջրի տակ։",
     "source": {
-      "name": "ԱՄՆ ազգային պարկերի ծառայություն",
-      "url": "https://www.nps.gov/subjects/pollinators/what-is-a-pollinator.htm"
+      "name": "USDA",
+      "url": "https://www.fs.usda.gov/wildflowers/pollinators/documents/simpletruthbrochure.pdf#page=2"
     }
   },
   {
     "id": "fact-plants-3",
     "category": "plants",
-    "title": "Որոշ բույսեր կարող են ինքնափոշոտվել",
-    "text": "Այդ դեպքում ծաղկափոշու տեղափոխման համար մեկ այլ բույսի մասնակցությունը պարտադիր չէ։",
+    "title": "Մեկ ծաղիկը կարող է իր իսկ ծաղկափոշին ընդունել",
+    "text": "Ինքնափոշոտման դեպքում փոշին առէջից հասնում է նույն ծաղկի վարսանդին կամ նույն բույսի մեկ այլ ծաղկին։",
     "source": {
-      "name": "ԱՄՆ ազգային պարկերի ծառայություն",
-      "url": "https://www.nps.gov/subjects/pollinators/what-is-a-pollinator.htm"
+      "name": "Օրեգոնի պետական համալսարան",
+      "url": "https://extension.oregonstate.edu/catalog/em-9900-reproductive-plant-parts"
     }
   },
   {
     "id": "fact-plants-4",
     "category": "plants",
-    "title": "Փոշոտումն օգնում է սերմերի առաջացմանը",
-    "text": "Ծաղկափոշու տեղափոխումը բույսի բեղմնավորման և հետագա բազմացման կարևոր փուլերից է։",
+    "title": "Ծաղկափոշին հենց սերմը չէ",
+    "text": "Ծաղկափոշու հատիկը վարսանդի վրա ծլելիս խողովակ է առաջացնում։ Բեղմնավորումից հետո սերմն առաջանում է ծաղկի ներսի սերմնաբողբոջից։",
     "source": {
-      "name": "ԱՄՆ ազգային պարկերի ծառայություն",
-      "url": "https://www.nps.gov/subjects/pollinators/what-is-a-pollinator.htm"
+      "name": "Օրեգոնի պետական համալսարան",
+      "url": "https://extension.oregonstate.edu/catalog/em-9900-reproductive-plant-parts"
     }
   },
   {
     "id": "fact-plants-5",
     "category": "plants",
-    "title": "Չղջիկներն էլ կարող են փոշոտել բույսերը",
-    "text": "Բույսերի փոշոտմանը մասնակցում են նաև թռչուններ և որոշ փոքր կաթնասուններ։",
+    "title": "Չղջիկի մորթին կարող է մի ծաղկից մյուսը ծաղկափոշի հասցնել",
+    "text": "Գիշերը նեկտարով սնվող չղջիկները գլուխը մտցնում են ծաղկի մեջ։ Դեմքին կպած ծաղկափոշու մի մասը մնում է հաջորդ ծաղկին։",
     "source": {
       "name": "ԱՄՆ ազգային պարկերի ծառայություն",
-      "url": "https://www.nps.gov/subjects/pollinators/what-is-a-pollinator.htm"
+      "url": "https://www.nps.gov/articles/lesser-long-nose-bat.htm"
     }
   },
   {
     "id": "fact-insects-1",
     "category": "insects",
-    "title": "Մեղուները միակ փոշոտող միջատները չեն",
-    "text": "Բույսերի ծաղկափոշին տեղափոխում են նաև թիթեռները, բզեզները, ճանճերն ու այլ միջատներ։",
+    "title": "Ծաղկի վրա նստած միջատը երբեմն այնտեղ է գիշերում",
+    "text": "Ծաղիկը միջատի համար կարող է լինել և՛ սննդի աղբյուր, և՛ թաքստոց։ Մի ծաղկից մյուսը տեղափոխվելիս միջատն իր հետ տանում է նաև ծաղկափոշի։",
     "source": {
-      "name": "ԱՄՆ ազգային պարկերի ծառայություն",
-      "url": "https://www.nps.gov/grsm/learn/nature/pollinators.htm"
+      "name": "USDA",
+      "url": "https://www.fs.usda.gov/wildflowers/pollinators/documents/simpletruthbrochure.pdf#page=3"
     }
   },
   {
     "id": "fact-insects-2",
     "category": "insects",
-    "title": "Գիշերային թիթեռները նույնպես փոշոտողներ են",
-    "text": "Փոշոտումը չի սահմանափակվում միայն ցերեկով ակտիվ կենդանիներով։",
+    "title": "Որոշ ծաղիկներ բույրն ուժեղացնում են մութն ընկնելուն պես",
+    "text": "Գիշերային թիթեռներն ակտիվ են հենց այդ ժամերին։ Մթության մեջ նրանց գրավում են ուժեղ բույրն ու բաց գույնի ծաղկաթերթերը։",
     "source": {
-      "name": "ԱՄՆ ազգային պարկերի ծառայություն",
-      "url": "https://www.nps.gov/grsm/learn/nature/pollinators.htm"
+      "name": "USDA",
+      "url": "https://www.fs.usda.gov/wildflowers/pollinators/documents/simpletruthbrochure.pdf#page=3"
     }
   },
   {
     "id": "fact-insects-3",
     "category": "insects",
-    "title": "Որոշ ճանճեր օգտակար են ծաղիկներին",
-    "text": "Ծաղիկների վրա սնվելիս դրանք կարող են ծաղկափոշի տեղափոխել այլ ծաղիկների վրա։",
+    "title": "Շոկոլադի պատմությունը սկսվում է մի շատ փոքր ճանճից",
+    "text": "Կակաոյի փոքրիկ ծաղիկների փոշոտողներից են մանր մժեղները։ Փոշոտված ծաղկից կարող է պտուղ գոյանալ, որի սերմերից էլ ստանում են շոկոլադը։",
     "source": {
-      "name": "ԱՄՆ ազգային պարկերի ծառայություն",
-      "url": "https://www.nps.gov/grsm/learn/nature/pollinators.htm"
+      "name": "Քյուի թագավորական բուսաբանական այգիներ",
+      "url": "https://www.kew.org/read-and-watch/chocolate-cacao-kew-gardens"
     }
   },
   {
     "id": "fact-insects-4",
     "category": "insects",
-    "title": "Բզեզները ևս կարող են փոշոտել",
-    "text": "Ծաղիկներ այցելող բզեզների մարմնին կպած ծաղկափոշին տեղափոխվում է հաջորդ ծաղիկը։",
+    "title": "Մագնոլիայի մեծ ծաղիկները բզեզների հյուրասեղանն են",
+    "text": "Որոշ մագնոլիաների ծաղիկներում բզեզները սնվում են ծաղկափոշով։ Կերակուր փնտրելիս նրանք նաև փոշոտում են հաջորդ ծաղիկը։",
     "source": {
-      "name": "ԱՄՆ ազգային պարկերի ծառայություն",
-      "url": "https://www.nps.gov/grsm/learn/nature/pollinators.htm"
+      "name": "USDA",
+      "url": "https://research.fs.usda.gov/download/treesearch/42429.pdf#page=13"
     }
   },
   {
     "id": "fact-insects-5",
     "category": "insects",
-    "title": "Փոշոտող միջատների աշխատանքը կապված է մեր սննդի հետ",
-    "text": "Բազմաթիվ պտուղների և սերմերի ստացումը կախված է կենդանիների միջոցով փոշոտումից։",
+    "title": "Փոշոտողների աշխատանքը կարելի է տեսնել նախաճաշի սեղանին",
+    "text": "Խնձոր ուտելիս տեսնում ես նաև միջատի աշխատանքի արդյունքը։ Ծաղկի փոշոտումից հետո է, որ սերմերն ու դրանց շուրջ պտուղը սկսում են զարգանալ։",
     "source": {
-      "name": "ԱՄՆ ազգային պարկերի ծառայություն",
-      "url": "https://www.nps.gov/grsm/learn/nature/pollinators.htm"
+      "url": "https://www.nps.gov/grsm/learn/nature/pollinators.htm",
+      "name": "ԱՄՆ ազգային պարկերի ծառայություն"
     }
   },
   {
     "id": "fact-body-1",
     "category": "body",
-    "title": "Մարսողությունը սկսվում է բերանում",
-    "text": "Ատամները մանրացնում են սնունդը, իսկ թքի ֆերմենտները սկսում են քայքայել օսլան։",
+    "title": "Հացի մարսումն սկսվում է առաջին պատառը կուլ տալուց առաջ",
+    "text": "Բերանում հացը խառնվում է թքին։ Թքի ֆերմենտներից մեկն արդեն այդ պահին սկսում է քայքայել հացի օսլան։",
     "source": {
-      "name": "NIH · NIDDK",
-      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works"
+      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works",
+      "name": "NIH · NIDDK"
     }
   },
   {
     "id": "fact-body-2",
     "category": "body",
-    "title": "Սնունդը կերակրափողով շարժվում է մկանների օգնությամբ",
-    "text": "Ալիքաձև կծկումները՝ պերիստալտիկան, սնունդը մղում են առաջ։",
+    "title": "Կուլ տված պատառը ստամոքս է հասնում մկանային ալիքով",
+    "text": "Կերակրափողի մկանները պատառի հետևում կծկվում են, առջևում՝ թուլանում։ Կծկումների այս ալիքը կոչվում է գալարակծկանք։",
     "source": {
-      "name": "NIH · NIDDK",
-      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works"
+      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works",
+      "name": "NIH · NIDDK"
     }
   },
   {
     "id": "fact-body-3",
     "category": "body",
-    "title": "Սննդանյութերի մեծ մասը ներծծվում է բարակ աղիքում",
-    "text": "Դրանք անցնում են արյան կամ ավշային համակարգի մեջ և հասնում մարմնի տարբեր մասեր։",
+    "title": "Սննդանյութերի մեծ մասն արյան մեջ է անցնում ստամոքսից հետո",
+    "text": "Ներծծման հիմնական տեղը բարակ աղիքն է։ Այստեղ քայքայված սննդանյութերի մի մասն անցնում է արյան մեջ, մյուս մասը՝ ավշային համակարգ։",
     "source": {
-      "name": "NIH · NIDDK",
-      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works"
+      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works",
+      "name": "NIH · NIDDK"
     }
   },
   {
     "id": "fact-body-4",
     "category": "body",
-    "title": "Լյարդը մասնակցում է ճարպերի մարսողությանը",
-    "text": "Այն արտադրում է լեղի, որն օգնում է ճարպերի մարսման գործընթացին։",
+    "title": "Ճարպերը մարսելուն օգնում է մի օրգան, որի միջով սնունդը չի անցնում",
+    "text": "Լյարդը լեղի է արտադրում։ Այն առանձին ծորանով հասնում է բարակ աղիք ու օգնում այնտեղ քայքայել ճարպերը։",
     "source": {
-      "name": "NIH · NIDDK",
-      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works"
+      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works",
+      "name": "NIH · NIDDK"
     }
   },
   {
     "id": "fact-body-5",
     "category": "body",
-    "title": "Աղիքների մանրէները մասնակցում են մարսողությանը",
-    "text": "Հաստ աղիքի որոշ բակտերիաներ քայքայում են մնացած նյութերը և արտադրում որոշ վիտամիններ։",
+    "title": "Աղիքների մանրէները մասնակցում են K վիտամինի արտադրությանը",
+    "text": "Հաստ աղիքում ապրող մանրէները վերամշակում են մարսումից հետո մնացած նյութերի մի մասը։ Այդ ընթացքում որոշ տեսակներ նաև վիտամիններ են արտադրում։",
     "source": {
-      "name": "NIH · NIDDK",
-      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works"
+      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works",
+      "name": "NIH · NIDDK"
     }
   },
   {
     "id": "fact-genetics-1",
     "category": "genetics",
-    "title": "ԴՆԹ-ն ունի չորս տեսակի հիմք",
-    "text": "Ադենինը, թիմինը, գուանինը և ցիտոզինը սովորաբար նշվում են A, T, G և C տառերով։",
+    "title": "Մարդու ԴՆԹ-ի ամբողջ հաջորդականությունը կարելի է գրել ընդամենը չորս տառով",
+    "text": "A, T, G և C տառերը նշանակում են չորս տարբեր հիմքեր։ Միլիարդավոր դիրքերում փոխվում է դրանց հերթականությունը։",
     "source": {
-      "name": "NIH · NHGRI",
-      "url": "https://www.genome.gov/about-genomics/fact-sheets/Deoxyribonucleic-Acid-Fact-Sheet"
+      "url": "https://www.genome.gov/about-genomics/fact-sheets/Deoxyribonucleic-Acid-Fact-Sheet",
+      "name": "NIH · NHGRI"
     }
   },
   {
     "id": "fact-genetics-2",
     "category": "genetics",
-    "title": "ԴՆԹ կա նաև միտոքոնդրիումներում",
-    "text": "Մարդու ԴՆԹ-ն ամբողջությամբ չի սահմանափակվում բջջի կորիզով։",
+    "title": "Մարդու բջջում ԴՆԹ-ի մի փոքր օղակ կա նաև միջուկից դուրս",
+    "text": "Բջջին էներգիա մատակարարող միտոքոնդրիումներն ունեն իրենց փոքր, օղակաձև ԴՆԹ-ն։ Այն առանձնացված է միջուկի քրոմոսոմներից։",
     "source": {
-      "name": "NIH · NHGRI",
-      "url": "https://www.genome.gov/about-genomics/fact-sheets/Deoxyribonucleic-Acid-Fact-Sheet"
+      "url": "https://www.genome.gov/about-genomics/fact-sheets/Deoxyribonucleic-Acid-Fact-Sheet",
+      "name": "NIH · NHGRI"
     }
   },
   {
     "id": "fact-genetics-3",
     "category": "genetics",
-    "title": "ԴՆԹ-ի ձևը հիշեցնում է ոլորված սանդուղք",
-    "text": "Երկու շղթաները կազմում են կրկնակի պարույր, իսկ հիմքերի զույգերը՝ դրա աստիճանները։",
+    "title": "ԴՆԹ-ի սանդուղքի մի կողմը հուշում է մյուսի հերթականությունը",
+    "text": "Յուրաքանչյուր աստիճանի վրա A-ն զույգ է կազմում T-ի հետ, իսկ G-ն՝ C-ի։ Մի շղթայի հաջորդականությունն իմանալով՝ կարելի է վերականգնել մյուսը։",
     "source": {
-      "name": "NIH · NHGRI",
-      "url": "https://www.genome.gov/about-genomics/fact-sheets/Deoxyribonucleic-Acid-Fact-Sheet"
+      "url": "https://www.genome.gov/about-genomics/fact-sheets/Deoxyribonucleic-Acid-Fact-Sheet",
+      "name": "NIH · NHGRI"
     },
     "image": "/images/facts/dna.jpg"
   },
   {
     "id": "fact-genetics-4",
     "category": "genetics",
-    "title": "Մարդու գենոմն ունի մոտ երեք միլիարդ հիմք",
-    "text": "Այս երկար հաջորդականությունը պարունակում է բջիջների աշխատանքի ժառանգական հրահանգները։",
+    "title": "Մարդու ԴՆԹ-ն վայրկյանում մեկ տառ կարդալու դեպքում մոտ 95 տարի կպահանջվեր",
+    "text": "Մարդու գենոմի մեկ հավաքածուում մոտ երեք միլիարդ զույգ հիմք կա։ Եթե ամեն վայրկյան մեկ զույգ նշենք իր տառով, ստիպված կլինենք գրեթե մի դար կարդալ՝ առանց գիշերային դադարի։",
     "source": {
-      "name": "NIH · NHGRI",
-      "url": "https://www.genome.gov/about-genomics/fact-sheets/Deoxyribonucleic-Acid-Fact-Sheet"
+      "url": "https://www.genome.gov/about-genomics/fact-sheets/Deoxyribonucleic-Acid-Fact-Sheet",
+      "name": "NIH · NHGRI"
     }
   },
   {
     "id": "fact-genetics-5",
     "category": "genetics",
-    "title": "ԴՆԹ-ն բջջում խիտ փաթեթավորվում է",
-    "text": "Փաթեթավորված ԴՆԹ-ն կազմում է քրոմոսոմներ, ինչի շնորհիվ երկար մոլեկուլները տեղավորվում են բջջում։",
+    "title": "Մոտ երկու մետր ԴՆԹ-ն տեղավորվում է աչքով անտեսանելի միջուկում",
+    "text": "Մարդու սովորական կորիզավոր բջջի ԴՆԹ-ն փաթաթվում է սպիտակուցների շուրջ։ Այդ կառուցվածքներն էլ իրենց հերթին ծալվում ու խտանում են։",
     "source": {
-      "name": "NIH · NHGRI",
-      "url": "https://www.genome.gov/about-genomics/fact-sheets/Deoxyribonucleic-Acid-Fact-Sheet"
+      "url": "https://www.genome.gov/about-genomics/fact-sheets/Deoxyribonucleic-Acid-Fact-Sheet",
+      "name": "NIH · NHGRI"
     }
   },
   {
     "id": "fact-geology-1",
     "category": "geology",
-    "title": "Երկրի արտաքին պինդ շերտը բաժանված է սալերի",
-    "text": "Տեկտոնական սալերը շատ դանդաղ շարժվում են միմյանց նկատմամբ։",
+    "title": "Նույն սալի վրա կարող են լինել և՛ մայրցամաք, և՛ օվկիանոսի հատակ",
+    "text": "Տեկտոնական սալերի սահմանները հաճախ անցնում են օվկիանոսի խորքով։ Ափամերձ գիծը միշտ չէ, որ համընկնում է սալի եզրին։",
     "source": {
-      "name": "ԱՄՆ ազգային պարկերի ծառայություն",
-      "url": "https://www.nps.gov/subjects/geology/plate-tectonics.htm"
+      "name": "USGS",
+      "url": "https://pubs.usgs.gov/gip/dynamic/understanding.html"
     }
   },
   {
     "id": "fact-geology-2",
     "category": "geology",
-    "title": "Մայրցամաքների դիրքը մշտական չէ",
-    "text": "Սալերի շարժումը միլիոնավոր տարիների ընթացքում փոխում է ցամաքների դասավորությունը։",
+    "title": "Ատլանտյան օվկիանոսը տարեցտարի լայնանում է",
+    "text": "Օվկիանոսի միջնամասում սալերը հեռանում են միմյանցից, և բացված տարածքում նոր երկրակեղև է գոյանում։",
     "source": {
-      "name": "ԱՄՆ ազգային պարկերի ծառայություն",
-      "url": "https://www.nps.gov/subjects/geology/plate-tectonics.htm"
+      "name": "USGS",
+      "url": "https://pubs.usgs.gov/gip/dynamic/understanding.html"
     }
   },
   {
     "id": "fact-geology-3",
     "category": "geology",
-    "title": "Սալերի բախումը կարող է լեռներ առաջացնել",
-    "text": "Բախման ժամանակ երկրակեղևը սեղմվում և բարձրանում է։",
+    "title": "Հիմալայները դեռ բարձրանում են",
+    "text": "Հնդկական սալի շարժումը դեպի Եվրասիա շարունակվում է։ Երկրակեղևը սեղմվում և հաստանում է, մինչ հողմահարումը քայքայում է լեռնագագաթները։",
     "source": {
-      "name": "ԱՄՆ ազգային պարկերի ծառայություն",
-      "url": "https://www.nps.gov/subjects/geology/plate-tectonics.htm"
+      "name": "USGS",
+      "url": "https://pubs.usgs.gov/gip/dynamic/understanding.html"
     }
   },
   {
     "id": "fact-geology-4",
     "category": "geology",
-    "title": "Սալերը կարող են նաև հեռանալ իրարից",
-    "text": "Տարամիտվող սահմաններում կարող են ձևավորվել նոր երկրակեղև և խզվածքային իջվածքներ։",
+    "title": "Նոր օվկիանոսային հատակ է ծնվում ստորջրյա լեռնաշղթաների երկայնքով",
+    "text": "Սալերի միջև բացվող ճեղքերում մագման բարձրանում է, սառչում ու պնդանում։ Այդպես օվկիանոսի հատակին նոր ապար է ավելանում։",
     "source": {
-      "name": "ԱՄՆ ազգային պարկերի ծառայություն",
-      "url": "https://www.nps.gov/subjects/geology/plate-tectonics.htm"
+      "name": "USGS",
+      "url": "https://pubs.usgs.gov/gip/dynamic/understanding.html"
     }
   },
   {
     "id": "fact-geology-5",
     "category": "geology",
-    "title": "Սալերի սահմանները տարբեր կերպ են շարժվում",
-    "text": "Դրանք կարող են մոտենալ, հեռանալ կամ սահել իրար կողքով։",
+    "title": "Երկու սալ կարող են անցնել կողք կողքի՝ առանց նոր կեղև ստեղծելու",
+    "text": "Կալիֆոռնիայի Սան Անդրեասի խզվածքի երկայնքով սալերը հիմնականում սահում են իրար կողքով։ Շարժման ընթացքում դրանց եզրերը երբեմն կպչում են իրար։",
     "source": {
-      "name": "ԱՄՆ ազգային պարկերի ծառայություն",
-      "url": "https://www.nps.gov/subjects/geology/plate-tectonics.htm"
+      "name": "USGS",
+      "url": "https://pubs.usgs.gov/gip/dynamic/understanding.html"
     }
   },
   {
     "id": "fact-volcanoes-1",
     "category": "volcanoes",
-    "title": "Մագման ու լավան տարբեր տեղերում են գտնվում",
-    "text": "Հալված ապարը գետնի տակ կոչվում է մագմա, իսկ մակերևույթ դուրս գալուց հետո՝ լավա։",
+    "title": "Նույն հալույթի անունը փոխվում է մակերևույթ հասնելուն պես",
+    "text": "Երկրի ընդերքում հալված ապարը մագմա է կոչվում։ Երբ այն դուրս է հոսում հրաբխի բացվածքից, արդեն լավա է։",
     "source": {
-      "name": "ԱՄՆ երկրաբանական ծառայություն",
-      "url": "https://www.usgs.gov/programs/VHP/about-volcanoes"
+      "url": "https://www.usgs.gov/programs/VHP/about-volcanoes",
+      "name": "ԱՄՆ երկրաբանական ծառայություն"
     },
     "image": "/images/facts/lava.jpg"
   },
   {
     "id": "fact-volcanoes-2",
     "category": "volcanoes",
-    "title": "Մագման միայն հեղուկ ապար չէ",
-    "text": "Այն կարող է պարունակել նաև բյուրեղներ և լուծված գազեր։",
+    "title": "Հալված ապարի մեջ կարող են լողալ պինդ բյուրեղներ",
+    "text": "Մագմայի տարբեր բաղադրիչները տարբեր ջերմաստիճաններում են պնդանում։ Դեռ հոսող հալույթում արդեն կարող են բյուրեղներ լինել։",
     "source": {
-      "name": "ԱՄՆ երկրաբանական ծառայություն",
-      "url": "https://www.usgs.gov/programs/VHP/about-volcanoes"
+      "url": "https://www.usgs.gov/programs/VHP/about-volcanoes",
+      "name": "ԱՄՆ երկրաբանական ծառայություն"
     }
   },
   {
     "id": "fact-volcanoes-3",
     "category": "volcanoes",
-    "title": "Հրաբխային մոխիրը այրված փայտի մոխիր չէ",
-    "text": "Այն բաղկացած է ապարի և հրաբխային ապակու շատ փոքր բեկորներից։",
+    "title": "Հրաբխային մոխրի մեջ ապակու մանր բեկորներ կան",
+    "text": "Ժայթքելիս ապարն ու հալույթը կարող են փշրվել մանր հատիկների։ Արագ սառած հալույթի մի մասը դառնում է հրաբխային ապակի։",
     "source": {
-      "name": "ԱՄՆ երկրաբանական ծառայություն",
-      "url": "https://www.usgs.gov/programs/VHP/about-volcanoes"
+      "name": "USGS",
+      "url": "https://volcano.wr.usgs.gov/volcanic_ash/ash.html"
     }
   },
   {
     "id": "fact-volcanoes-4",
     "category": "volcanoes",
-    "title": "Բոլոր ժայթքումները պայթյունային չեն",
-    "text": "Որոշ դեպքերում լավան համեմատաբար հանգիստ հոսում է հրաբխային անցքից։",
+    "title": "Լավան կարող է ժայթքել առանց մեծ պայթյունի",
+    "text": "Հոսուն մագմայից գազերը երբեմն հեշտությամբ դուրս են գալիս։ Այդ ժամանակ լավան կարող է համեմատաբար հանգիստ հոսել հրաբխի լանջով։",
     "source": {
-      "name": "ԱՄՆ երկրաբանական ծառայություն",
-      "url": "https://www.usgs.gov/programs/VHP/about-volcanoes"
+      "url": "https://www.usgs.gov/programs/VHP/about-volcanoes",
+      "name": "ԱՄՆ երկրաբանական ծառայություն"
     }
   },
   {
     "id": "fact-volcanoes-5",
     "category": "volcanoes",
-    "title": "Հրաբխային մոխիրը կարող է շատ հեռու հասնել",
-    "text": "Մանր մասնիկները քամիներով տեղափոխվում են ժայթքման վայրից մեծ հեռավորությունների վրա։",
+    "title": "Հրաբխից հազարավոր կիլոմետրեր հեռու էլ մոխիր կարող է տեղալ",
+    "text": "Խոշոր բեկորներն ընկնում են հրաբխի մոտ, իսկ մոխրի մանրագույն հատիկները բարձրության վրա քամուն են հանձնվում ու երկար մնում օդում։",
     "source": {
-      "name": "ԱՄՆ երկրաբանական ծառայություն",
-      "url": "https://www.usgs.gov/programs/VHP/about-volcanoes"
+      "name": "USGS",
+      "url": "https://pubs.usgs.gov/fs/fs027-00/"
     }
   },
   {
     "id": "fact-weather-1",
     "category": "weather",
-    "title": "Գոլորշիացումը ջուրը վերադարձնում է մթնոլորտ",
-    "text": "Հեղուկ ջուրը վերածվում է ջրային գոլորշու և տեղափոխվում օդ։",
+    "title": "Թաց հագուստը չորանում է եռման ջերմաստիճանից շատ ցածր պայմաններում",
+    "text": "Նույնիսկ սենյակային ջերմաստիճանում ջրի մակերևույթի որոշ մոլեկուլներ բավականաչափ էներգիա ունեն օդ անցնելու համար։",
     "source": {
-      "name": "ԱՄՆ ազգային եղանակային ծառայություն",
-      "url": "https://www.weather.gov/lot/hydrology_education_watercycle"
+      "name": "USGS",
+      "url": "https://www.usgs.gov/water-science-school/science/evaporation-and-water-cycle"
     }
   },
   {
     "id": "fact-weather-2",
     "category": "weather",
-    "title": "Խտացումը ջրային գոլորշին դարձնում է կաթիլներ",
-    "text": "Սառչելիս գոլորշին կարող է վերածվել հեղուկ ջրի և մասնակցել ամպերի ձևավորմանը։",
+    "title": "Բաժակի արտաքին կաթիլները կարող են սենյակի օդից գալ",
+    "text": "Սառը պատին դիպչող օդը սառչում է։ Երբ այն բավականաչափ սառի, ներսում եղած ջրային գոլորշու մի մասը կդառնա հեղուկ կաթիլներ։",
     "source": {
-      "name": "ԱՄՆ ազգային եղանակային ծառայություն",
-      "url": "https://www.weather.gov/lot/hydrology_education_watercycle"
+      "name": "USGS",
+      "url": "https://www.usgs.gov/water-science-school/science/condensation-and-water-cycle"
     }
   },
   {
     "id": "fact-weather-3",
     "category": "weather",
-    "title": "Տեղումները ջրի շրջապտույտի մաս են",
-    "text": "Անձրևը և ձյունը ջուրը մթնոլորտից վերադարձնում են Երկրի մակերևույթ։",
+    "title": "Մի ամպի կաթիլները կարող են մյուսների հաշվին մեծանալ",
+    "text": "Փոքր կաթիլները օդի հոսանքներով շարժվելիս բախվում ու միանում են։ Բավական ծանրանալուց հետո դրանք արդեն կարող են անձրևի կաթիլների պես ցած ընկնել։",
     "source": {
-      "name": "ԱՄՆ ազգային եղանակային ծառայություն",
-      "url": "https://www.weather.gov/lot/hydrology_education_watercycle"
+      "name": "USGS",
+      "url": "https://www.usgs.gov/water-science-school/science/precipitation-and-water-cycle"
     }
   },
   {
     "id": "fact-weather-4",
     "category": "weather",
-    "title": "Բույսերը ջուր են արձակում մթնոլորտ",
-    "text": "Տրանսպիրացիայի ընթացքում ջուրը գոլորշիանում է բույսերից, հատկապես տերևներից։",
+    "title": "Անտառը ջուր է արձակում նույնիսկ այն ժամանակ, երբ չոր է թվում",
+    "text": "Արմատներով կլանված ջրի մեծ մասը տերևների մանր անցքերով գոլորշու տեսքով վերադառնում է օդ։ Այս երևույթն անվանում են տրանսպիրացիա։",
     "source": {
-      "name": "ԱՄՆ ազգային եղանակային ծառայություն",
-      "url": "https://www.weather.gov/lot/hydrology_education_watercycle"
+      "name": "USGS",
+      "url": "https://www.usgs.gov/water-science-school/science/evapotranspiration-and-water-cycle"
     }
   },
   {
     "id": "fact-weather-5",
-    "category": "weather",
-    "title": "Անձրևաջրի մի մասը հողի մեջ է ներծծվում",
-    "text": "Այդ գործընթացը կոչվում է ինֆիլտրացիա և կարող է լրացնել ստորերկրյա ջրերը։",
+    "category": "water",
+    "title": "Հորից այսօր հանած ջուրը կարող է հազարավոր տարիներ առաջ տեղացած լինել",
+    "text": "Անձրևաջրի մի մասը ներծծվում է հողի մեջ ու հասնում խորը շերտերին։ Այնտեղ ջուրը երբեմն այնքան դանդաղ է շարժվում, որ գետնի տակ անցկացնում է հազարամյակներ։",
     "source": {
-      "name": "ԱՄՆ ազգային եղանակային ծառայություն",
-      "url": "https://www.weather.gov/lot/hydrology_education_watercycle"
+      "name": "USGS",
+      "url": "https://www.usgs.gov/water-science-school/science/groundwater-storage-and-water-cycle"
     }
   },
   {
     "id": "fact-water-1",
     "category": "water",
-    "title": "Սառույցը լողում է ջրի վրա",
-    "text": "Սովորական սառույցի խտությունն ավելի փոքր է, քան հեղուկ ջրինը։",
+    "title": "Լճի սառցե կափարիչի տակ ջուրը կարող է հեղուկ մնալ",
+    "text": "Սառույցը պակաս խիտ է, քան հեղուկ ջուրը։ Մակերևույթին լողացող շերտը դանդաղեցնում է տակի ջրի ջերմության կորուստը։",
     "source": {
-      "name": "ԱՄՆ երկրաբանական ծառայություն",
-      "url": "https://www.usgs.gov/water-science-school/science/water-density"
+      "url": "https://www.usgs.gov/water-science-school/science/water-density",
+      "name": "ԱՄՆ երկրաբանական ծառայություն"
     },
     "image": "/images/facts/ice.jpg"
   },
   {
     "id": "fact-water-2",
     "category": "water",
-    "title": "Քաղցրահամ ջուրն ամենախիտն է մոտ 4°C-ում",
-    "text": "Այդ ջերմաստիճանից ավելի սառչելիս հեղուկ ջրի խտությունը սկսում է նվազել։",
+    "title": "Չորս աստիճանի ջուրը կարող է սուզվել ավելի սառը ջրի տակ",
+    "text": "Սովորական ճնշման պայմաններում քաղցրահամ ջուրն առավել խիտ է մոտ 4 °C-ում։ Հետագա սառեցման ընթացքում նրա խտությունն արդեն փոքրանում է։",
     "source": {
-      "name": "ԱՄՆ երկրաբանական ծառայություն",
-      "url": "https://www.usgs.gov/water-science-school/science/water-density"
+      "url": "https://www.usgs.gov/water-science-school/science/water-density",
+      "name": "ԱՄՆ երկրաբանական ծառայություն"
     }
   },
   {
     "id": "fact-water-3",
     "category": "water",
-    "title": "Սառչելիս ջուրը կարող է ընդարձակվել",
-    "text": "Այդ պատճառով ջրով լի փակ տարան կարող է վնասվել սառցակալման ժամանակ։",
+    "title": "Մեկ լիտր ջուրը սառույց դառնալիս մեկ լիտրանոց տեղում չի տեղավորվի",
+    "text": "Սառչելիս մոլեկուլները դասավորվում են ավելի բաց կառուցվածքով։ Նույն զանգվածով ջրի ծավալն աճում է մոտ 9 տոկոսով։",
     "source": {
-      "name": "ԱՄՆ երկրաբանական ծառայություն",
-      "url": "https://www.usgs.gov/water-science-school/science/water-density"
+      "url": "https://www.usgs.gov/water-science-school/science/water-density",
+      "name": "ԱՄՆ երկրաբանական ծառայություն"
     }
   },
   {
     "id": "fact-water-4",
     "category": "water",
-    "title": "Ջրի խտությունը կախված է լուծված նյութերից",
-    "text": "Աղերի և այլ նյութերի առկայությունը փոխում է նույն ծավալի ջրի զանգվածը։",
+    "title": "Նույն մարդուն ծովաջուրը սովորաբար ավելի հեշտ է պահում մակերևույթին",
+    "text": "Լուծված աղերը բարձրացնում են ջրի խտությունը։ Մարմնի նույն ծավալն ընկղմելիս այն ավելի մեծ զանգվածով ջուր է դուրս մղում։",
     "source": {
-      "name": "ԱՄՆ երկրաբանական ծառայություն",
-      "url": "https://www.usgs.gov/water-science-school/science/water-density"
+      "url": "https://www.usgs.gov/water-science-school/science/water-density",
+      "name": "ԱՄՆ երկրաբանական ծառայություն"
     }
   },
   {
     "id": "fact-water-5",
     "category": "water",
-    "title": "Մեկ միլիլիտր ջրի զանգվածը մոտ մեկ գրամ է",
-    "text": "Սա հարմար մոտարկում է․ ճշգրիտ արժեքը կախված է ջերմաստիճանից և ջրի բաղադրությունից։",
+    "title": "Նույն ծավալի տաք ու սառը ջուրը կարող են տարբեր զանգված ունենալ",
+    "text": "Միևնույն բաժակի մեջ 4 °C ջրի մոլեկուլներն ավելի խիտ են դասավորված, քան 40 °C ջրինը։ Կշեռքը կարող է ցույց տալ տարբերությունը։",
     "source": {
-      "name": "ԱՄՆ երկրաբանական ծառայություն",
-      "url": "https://www.usgs.gov/water-science-school/science/water-density"
+      "url": "https://www.usgs.gov/water-science-school/science/water-density",
+      "name": "ԱՄՆ երկրաբանական ծառայություն"
     }
   },
   {
     "id": "fact-physics-1",
     "category": "physics",
-    "title": "Տեսանելի լույսը մեծ սպեկտրի փոքր մասն է",
-    "text": "Էլեկտրամագնիսական սպեկտրը ներառում է նաև ռադիոալիքներ, ինֆրակարմիր և ռենտգենյան ճառագայթում։",
+    "title": "Աչքը տեսնում է էլեկտրամագնիսական ալիքների մի նեղ շերտ",
+    "text": "Մոտ 400-ից 700 նանոմետր երկարությամբ ալիքների մեջ տեղավորվում է մեզ տեսանելի գույների ամբողջ շարքը՝ մանուշակագույնից մինչև կարմիր։",
     "source": {
       "name": "NASA",
-      "url": "https://science.nasa.gov/ems/"
+      "url": "https://science.nasa.gov/ems/01_intro/"
     }
   },
   {
     "id": "fact-physics-2",
     "category": "physics",
-    "title": "Ռադիոալիքներն ու լույսը նույն ընտանիքից են",
-    "text": "Երկուսն էլ էլեկտրամագնիսական ալիքներ են, բայց ունեն տարբեր ալիքի երկարություններ։",
+    "title": "Ռադիոազդանշանն ու լույսը դատարկ տարածությունում միաժամանակ տեղ կհասնեն",
+    "text": "Եթե նույն վայրից նույն պահին արձակվեն կարճ ռադիոազդանշան և լույսի բռնկում, վակուումում դրանք կտարածվեն նույն արագությամբ։",
     "source": {
       "name": "NASA",
-      "url": "https://science.nasa.gov/ems/"
+      "url": "https://science.nasa.gov/ems/01_intro/"
     }
   },
   {
     "id": "fact-physics-3",
     "category": "physics",
-    "title": "Ինֆրակարմիր ճառագայթումը մեր աչքը չի տեսնում",
-    "text": "Այն կարելի է գրանցել հատուկ սարքերով, այդ թվում՝ ջերմային պատկերահանմամբ։",
+    "title": "Սենյակում լույսն անջատելուց հետո էլ մարդը ճառագայթում է",
+    "text": "Մարմնի ջերմաստիճանի պատճառով մենք արձակում ենք ինֆրակարմիր ճառագայթում։ Ջերմային տեսախցիկը կարող է այն պատկերի վերածել մթության մեջ։",
     "source": {
       "name": "NASA",
-      "url": "https://science.nasa.gov/ems/"
+      "url": "https://science.nasa.gov/ems/01_intro/"
     }
   },
   {
     "id": "fact-physics-4",
     "category": "physics",
-    "title": "Ռենտգենյան ալիքներն ավելի կարճ են, քան տեսանելի լույսինը",
-    "text": "Էլեկտրամագնիսական սպեկտրում դրանք ունեն նաև ավելի բարձր հաճախականություն։",
+    "title": "Ռենտգենյան ճառագայթն ու կարմիր լույսը նույն տեսակի ալիքներ են",
+    "text": "Երկուսն էլ էլեկտրամագնիսական ալիքներ են։ Ռենտգենյան ալիքը հազարավոր անգամ ավելի կարճ կարող է լինել, իսկ դրա ֆոտոնը՝ ավելի մեծ էներգիա ունենալ։",
     "source": {
       "name": "NASA",
-      "url": "https://science.nasa.gov/ems/"
+      "url": "https://science.nasa.gov/ems/01_intro/"
     }
   },
   {
     "id": "fact-physics-5",
     "category": "physics",
-    "title": "Ալիքի երկարությունն ու հաճախականությունը կապված են",
-    "text": "Նույն միջավայրում ավելի կարճ ալիքին համապատասխանում է ավելի բարձր հաճախականություն։",
+    "title": "Մանուշակագույն լույսի մեկ ֆոտոնն ավելի շատ էներգիա ունի, քան կարմիրինը",
+    "text": "Մանուշակագույնի ալիքն ավելի կարճ է, իսկ հաճախականությունը՝ բարձր։ Հենց հաճախականությամբ է որոշվում առանձին ֆոտոնի էներգիան։",
     "source": {
       "name": "NASA",
-      "url": "https://science.nasa.gov/ems/"
+      "url": "https://science.nasa.gov/ems/01_intro/"
     }
   },
   {
     "id": "fact-chemistry-1",
     "category": "chemistry",
-    "title": "Էլեկտրոնները բացասական լիցք ունեն",
-    "text": "Դրանք էլեկտրական փոխազդեցությամբ կապված են ատոմի դրական լիցքավորված միջուկին։",
+    "title": "Բացասական լիցքեր կան նույնիսկ էլեկտրաչեզոք առարկայում",
+    "text": "Ատոմի էլեկտրոնները բացասական լիցք ունեն։ Չեզոք նյութում դրանց գումարային լիցքը հավասարակշռում են միջուկների դրական լիցքերը։",
     "source": {
-      "name": "ԱՄՆ էներգետիկայի նախարարություն",
-      "url": "https://www.energy.gov/science/doe-explainselectrons"
+      "url": "https://www.energy.gov/science/doe-explainselectrons",
+      "name": "ԱՄՆ էներգետիկայի նախարարություն"
     }
   },
   {
     "id": "fact-chemistry-2",
     "category": "chemistry",
-    "title": "Չեզոք ատոմի լիցքերը հավասարակշռված են",
-    "text": "Էլեկտրոնների թիվը հավասար է միջուկի դրական լիցքերի՝ պրոտոնների թվին։",
+    "title": "Պրոտոնն էլեկտրոնից շատ ավելի ծանր է, բայց նրանց լիցքերը չափով հավասար են",
+    "text": "Մեկ պրոտոնի դրական և մեկ էլեկտրոնի բացասական լիցքերն իրար չեզոքացնում են։ Դրա համար ջրածնի սովորական ատոմն ընդհանուր լիցք չունի։",
     "source": {
-      "name": "ԱՄՆ էներգետիկայի նախարարություն",
-      "url": "https://www.energy.gov/science/doe-explainselectrons"
+      "url": "https://www.energy.gov/science/doe-explainselectrons",
+      "name": "ԱՄՆ էներգետիկայի նախարարություն"
     }
   },
   {
     "id": "fact-chemistry-3",
     "category": "chemistry",
-    "title": "Ատոմը կարող է դառնալ իոն",
-    "text": "Էլեկտրոն կորցնելիս կամ ձեռք բերելիս ատոմը ստանում է ընդհանուր էլեկտրական լիցք։",
+    "title": "Մի մասնիկ կորցնելով՝ ատոմը կարող է դրական լիցք ստանալ",
+    "text": "Էլեկտրոնը բացասական լիցք ունի։ Երբ չեզոք ատոմից մեկ էլեկտրոն է հեռանում, մեկ դրական լիցք մնում է առանց զույգի։",
     "source": {
-      "name": "ԱՄՆ էներգետիկայի նախարարություն",
-      "url": "https://www.energy.gov/science/doe-explainselectrons"
+      "url": "https://www.energy.gov/science/doe-explainselectrons",
+      "name": "ԱՄՆ էներգետիկայի նախարարություն"
     }
   },
   {
     "id": "fact-chemistry-4",
     "category": "chemistry",
-    "title": "Էլեկտրոնները չեն պտտվում փոքր մոլորակների նման",
-    "text": "Քվանտային նկարագրությունը ցույց է տալիս տարածքներ, որտեղ էլեկտրոնին հանդիպելու հավանականությունը տարբեր է։",
+    "title": "Ատոմի գծագրի օղակներն էլեկտրոնների անցած ճանապարհները չեն",
+    "text": "Էլեկտրոնի վիճակը նկարագրելիս կարելի է հաշվարկել, թե տարածության որ մասում այն գտնելու հավանականությունն է մեծ։ Այստեղից էլ «էլեկտրոնային ամպ» պատկերը։",
     "source": {
-      "name": "ԱՄՆ էներգետիկայի նախարարություն",
-      "url": "https://www.energy.gov/science/doe-explainselectrons"
+      "url": "https://www.energy.gov/science/doe-explainselectrons",
+      "name": "ԱՄՆ էներգետիկայի նախարարություն"
     }
   },
   {
     "id": "fact-chemistry-5",
     "category": "chemistry",
-    "title": "Ատոմները կարող են լույս արձակել էներգիա կորցնելիս",
-    "text": "Էլեկտրոնի բարձր էներգիական վիճակից ավելի ցածրին անցումը կարող է ուղեկցվել ֆոտոնի արձակմամբ։",
+    "title": "Ատոմը էներգիա կորցնելիս կարող է լույս արձակել",
+    "text": "Երբ էլեկտրոնն անցնում է ավելի ցածր էներգիական վիճակի, տարբերությունը կարող է հեռանալ լույսի մեկ մասնիկի՝ ֆոտոնի տեսքով։",
     "source": {
-      "name": "ԱՄՆ էներգետիկայի նախարարություն",
-      "url": "https://www.energy.gov/science/doe-explainselectrons"
+      "url": "https://www.energy.gov/science/doe-explainselectrons",
+      "name": "ԱՄՆ էներգետիկայի նախարարություն"
     }
   },
   {
     "id": "fact-technology-1",
     "category": "technology",
-    "title": "Համաշխարհային սարդոստայնը ստեղծվել է CERN-ում",
-    "text": "Թիմ Բեռներս-Լին այն առաջարկեց 1989 թվականին՝ գիտնականների միջև տեղեկության փոխանակումը հեշտացնելու համար։",
+    "title": "Վեբը ծնվել է մասնիկների ֆիզիկայի լաբորատորիայում",
+    "text": "1989-ին Թիմ Բերներս-Լին CERN-ում առաջարկեց տարբեր երկրներում աշխատող գիտնականների փաստաթղթերը կապել հղումներով։ Այդ մտքից էլ զարգացավ համաշխարհային սարդոստայնը։",
     "source": {
-      "name": "CERN",
-      "url": "https://home.cern/science/computing/the-birth-of-the-web"
+      "url": "https://home.cern/science/computing/the-birth-of-the-web",
+      "name": "CERN"
     }
   },
   {
     "id": "fact-technology-2",
     "category": "technology",
-    "title": "Առաջին կայքը պատմում էր հենց վեբի մասին",
-    "text": "Այն բացատրում էր World Wide Web նախագիծը և աշխատում էր Բեռներս-Լիի NeXT համակարգչում։",
+    "title": "Աշխարհի առաջին կայքը բացատրում էր՝ ինչպես կայք ստեղծել",
+    "text": "Առաջին էջերում կարելի էր կարդալ վեբի գաղափարի մասին, պարզել՝ ինչպես օգտվել զննարկիչից և ինչպես տեղադրել սեփական սերվերը։",
     "source": {
-      "name": "CERN",
-      "url": "https://home.cern/science/computing/the-birth-of-the-web"
+      "url": "https://home.cern/science/computing/the-birth-of-the-web",
+      "name": "CERN"
     }
   },
   {
     "id": "fact-technology-3",
     "category": "technology",
-    "title": "Վեբի ծրագրակազմը հանրային դարձավ 1993 թվականին",
-    "text": "Ապրիլի 30-ին CERN-ը այն տրամադրեց հանրային օգտագործման՝ նպաստելով տարածմանը։",
+    "title": "1993 թվականի ապրիլի 30-ին վեբի ծրագրակազմը հասանելի դարձավ բոլորին",
+    "text": "CERN-ը ծրագրակազմը հանձնեց հանրային սեփականությանը։ Ցանկացած մարդ կարող էր այն անվճար օգտագործել ու զարգացնել։",
     "source": {
-      "name": "CERN",
-      "url": "https://home.cern/science/computing/the-birth-of-the-web"
+      "url": "https://home.cern/science/computing/the-birth-of-the-web",
+      "name": "CERN"
     }
   },
   {
     "id": "fact-technology-4",
     "category": "technology",
-    "title": "Առաջին վեբ համակարգը նաև խմբագրիչ ուներ",
-    "text": "Բեռներս-Լիի ստեղծած WorldWideWeb ծրագիրը նախատեսված էր էջերը ոչ միայն դիտելու, այլև խմբագրելու համար։",
+    "title": "Առաջին վեբ զննարկիչով հնարավոր էր նաև էջեր գրել",
+    "text": "Թիմ Բերներս-Լիի ստեղծած ծրագրում ընթերցելու և խմբագրելու գործիքները կողք կողքի էին։ Հենց զննարկիչում կարելի էր էջ ստեղծել ու հղումներ ավելացնել։",
     "source": {
-      "name": "CERN",
-      "url": "https://home.cern/world-wide-web-35/"
+      "url": "https://home.cern/world-wide-web-35/",
+      "name": "CERN"
     }
   },
   {
     "id": "fact-technology-5",
     "category": "technology",
-    "title": "Առաջին կայքի հասցեն կարելի է այցելել նաև այսօր",
-    "text": "CERN-ը 2013 թվականին սկսեց վերականգնել առաջին կայքը՝ info.cern.ch հասցեում։",
+    "title": "Վեբի առաջին հասցեն մինչ օրս հնարավոր է բացել",
+    "text": "2013 թվականին CERN-ը սկսեց վերականգնել առաջին կայքը։ Նրա պատմական էջերին կարելի է հասնել info.cern.ch հասցեով։",
     "source": {
-      "name": "CERN",
-      "url": "https://home.cern/science/computing/the-birth-of-the-web"
+      "url": "https://home.cern/science/computing/the-birth-of-the-web",
+      "name": "CERN"
     }
   },
   {
     "id": "fact-history-1",
     "category": "history",
-    "title": "Պապիրուսը պատրաստում էին բույսի ցողունից",
-    "text": "Ցողունի միջուկից կտրում էին երկար ու բարակ շերտեր՝ գրելու մակերես ստանալու համար։",
+    "title": "Պապիրուսի թերթի մեջ կարելի է տեսնել բույսի ցողունը",
+    "text": "Հին եգիպտացիները պապիրուսի ցողունի միջուկը բարակ շերտերի էին բաժանում։ Այդ շերտերն իրար կողքի շարելով ու սեղմելով՝ ստանում էին գրելու մակերես։",
     "source": {
       "name": "Մետրոպոլիտեն թանգարան",
-      "url": "https://www.metmuseum.org/art/collection/search/544847"
+      "url": "https://www.metmuseum.org/essays/papyrus-in-ancient-egypt"
     }
   },
   {
     "id": "fact-history-2",
     "category": "history",
-    "title": "Պապիրուսի թերթերն ունեին խաչվող շերտեր",
-    "text": "Մի շերտի վրայով երկրորդ շերտը դասավորում էին ուղղահայաց, հետո սեղմում և չորացնում։",
+    "title": "Պապիրուսի երեսն ու դարձերեսը մատնում է թելերի ուղղությունը",
+    "text": "Վարպետները ցողունից ստացված երկու շերտերը դնում էին իրար ուղղահայաց։ Արդյունքում մի կողմի գծերը հորիզոնական էին, մյուսինը՝ ուղղահայաց։",
     "source": {
       "name": "Մետրոպոլիտեն թանգարան",
-      "url": "https://www.metmuseum.org/art/collection/search/544847"
+      "url": "https://www.metmuseum.org/essays/papyrus-in-ancient-egypt"
     }
   },
   {
     "id": "fact-history-3",
     "category": "history",
-    "title": "Հին գրքերը հաճախ գլանափաթեթներ էին",
-    "text": "Երկար պապիրուսե գլանափաթեթներ ստանում էին մի քանի թերթերի ծայրերը միացնելով։",
+    "title": "Հին գրքի երկարությունը կարելի էր չափել բացելով այն",
+    "text": "Պապիրուսի առանձին թերթերը եզրերով միացնում էին իրար ու փաթաթում։ Հաջորդ հատվածը կարդալու համար ընթերցողը բացում էր գալարի հերթական մասը։",
     "source": {
       "name": "Մետրոպոլիտեն թանգարան",
-      "url": "https://www.metmuseum.org/art/collection/search/544847"
+      "url": "https://www.metmuseum.org/essays/papyrus-in-ancient-egypt"
     }
   },
   {
     "id": "fact-history-4",
     "category": "history",
-    "title": "Մագաղաթը պատրաստում էին կենդանու մաշկից",
-    "text": "Այն հետագայում դարձավ պապիրուսի մրցակից գրանյութերից մեկը։",
+    "title": "Մագաղաթե էջը երբեմն պահպանում է կենդանու մազապարկերի հետքերը",
+    "text": "Մագաղաթ պատրաստելիս մաշկը մաքրում, ձգում ու հարթեցնում էին։ Մազածածկ կողմում երբեմն մանր անցքեր էին մնում։",
     "source": {
-      "name": "Մետրոպոլիտեն թանգարան",
-      "url": "https://www.metmuseum.org/art/collection/search/544847"
+      "name": "Վիրջինիայի համալսարան",
+      "url": "https://guides.lib.virginia.edu/medievalmanuscript/production"
     }
   },
   {
     "id": "fact-history-5",
     "category": "history",
-    "title": "Հին նամակն էլ կարող էր հասցե ունենալ հետևի կողմում",
-    "text": "Մետրոպոլիտենի եգիպտական նամակի օրինակը ծալված էր, իսկ հասցեն գրված էր դարձերեսին։",
+    "title": "Հին եգիպտական նամակը նաև իր ծրարն էր",
+    "text": "Մետրոպոլիտեն թանգարանում պահվող պապիրուսե նամակի հասցեն գրված է դարձերեսին։ Թերթը ծալելիս հասցեն մնում էր դրսում, իսկ գրությունը՝ ներսում։",
     "source": {
-      "name": "Մետրոպոլիտեն թանգարան",
-      "url": "https://www.metmuseum.org/art/collection/search/544847"
+      "url": "https://www.metmuseum.org/art/collection/search/544847",
+      "name": "Մետրոպոլիտեն թանգարան"
     }
   },
   {
     "id": "fact-art-1",
     "category": "art",
-    "title": "Հայկական տառերը կարող են թռչունների տեսք ստանալ",
-    "text": "Հայկական տառարվեստում զարդագրերը կարող են կազմվել թռչունների ու այլ կենդանիների պատկերներից։",
+    "title": "Հայկական թռչնագրում թևը կարող է տառի մի մասը լինել",
+    "text": "Նկարիչը թռչնի վիզը, կտուցը կամ պոչը հարմարեցնում է տառի գծերին։ Նույն պատկերը կարելի է և՛ դիտել որպես թռչուն, և՛ կարդալ։",
     "source": {
-      "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/RL/armenian-letter-art-and-its-cultural-expressions-01513"
+      "url": "https://ich.unesco.org/en/RL/armenian-letter-art-and-its-cultural-expressions-01513",
+      "name": "UNESCO"
     }
   },
   {
     "id": "fact-art-2",
     "category": "art",
-    "title": "Տառարվեստը միայն ձեռագրերում չի հանդիպում",
-    "text": "Այն կիրառվում է նաև գորգագործության, ասեղնագործության և այլ արհեստների մեջ։",
+    "title": "Հայկական տառ կարելի է կարդալ նաև գորգի վրա",
+    "text": "Հայկական տառարվեստի ձևերը ձեռագրերից անցել են տարբեր նյութերի վրա։ Գորգագործը գրի կորություններն ու անկյունները կառուցում է թելերով։",
     "source": {
-      "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/RL/armenian-letter-art-and-its-cultural-expressions-01513"
+      "url": "https://ich.unesco.org/en/RL/armenian-letter-art-and-its-cultural-expressions-01513",
+      "name": "UNESCO"
     }
   },
   {
     "id": "fact-art-3",
     "category": "art",
-    "title": "Տառը կարող է միաժամանակ պատկեր լինել",
-    "text": "Զարդագրերում տառաձևը համադրվում է մարդու կամ երևակայական էակի կերպարի հետ։",
+    "title": "Մեկ տառի մեջ կարող են թաքնվել մի քանի կենդանիներ",
+    "text": "Կենդանագրում պատկերները միանում են՝ կազմելով մեկ նշան։ Ամբողջ տառը տեսնելու համար երբեմն պետք է հայացքը հեռացնել մանրամասներից։",
     "source": {
-      "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/RL/armenian-letter-art-and-its-cultural-expressions-01513"
+      "url": "https://ich.unesco.org/en/RL/armenian-letter-art-and-its-cultural-expressions-01513",
+      "name": "UNESCO"
     }
   },
   {
     "id": "fact-art-4",
     "category": "art",
-    "title": "Տառարվեստով զբաղվում են տարբեր մասնագետներ",
-    "text": "Դրա կրողներից են գեղագիրները, քանդակագործները, ոսկերիչներն ու գորգագործները։",
+    "title": "Ինչպե՞ս է ոսկերիչը տառ գրում առանց թանաքի",
+    "text": "Հայկական տառարվեստի կրողների թվում կան նաև ոսկերիչներ։ Նրանք տառի ու զարդանախշի համադրությունը վերարտադրում են մետաղի վրա։",
     "source": {
-      "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/RL/armenian-letter-art-and-its-cultural-expressions-01513"
+      "url": "https://ich.unesco.org/en/RL/armenian-letter-art-and-its-cultural-expressions-01513",
+      "name": "UNESCO"
     }
   },
   {
     "id": "fact-art-5",
     "category": "art",
-    "title": "Հայկական տառարվեստն ունի միջազգային ճանաչում",
-    "text": "Այն 2019 թվականին ընդգրկվել է UNESCO-ի մարդկության ոչ նյութական մշակութային ժառանգության ներկայացուցչական ցանկում։",
+    "title": "Հայկական տառարվեստը ՅՈՒՆԵՍԿՕ-ի ցանկում է 2019-ից",
+    "text": "Ցանկում ներառվել է տառերը գեղարվեստորեն ձևավորելու կենդանի ավանդույթը։ Դրա մասն են նաև վարպետից աշակերտ փոխանցվող հմտությունները։",
     "source": {
-      "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/RL/armenian-letter-art-and-its-cultural-expressions-01513"
+      "url": "https://ich.unesco.org/en/RL/armenian-letter-art-and-its-cultural-expressions-01513",
+      "name": "UNESCO"
     }
   },
   {
     "id": "fact-music-1",
     "category": "music",
-    "title": "Դուդուկը սովորաբար պատրաստում են ծիրանենու փայտից",
-    "text": "Այդ փայտը գործիքի պատրաստման ավանդական նյութն է։",
+    "title": "Ծիրանենու փայտից պատրաստված գործիքի անունը հենց «ծիրանափող» է",
+    "text": "Դուդուկի այս հայկական անունը հուշում է, թե որ ծառի փայտից են վարպետներն ավանդաբար պատրաստում գործիքի իրանը։",
     "source": {
-      "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/RL/duduk-and-its-music-00092"
+      "url": "https://ich.unesco.org/en/RL/duduk-and-its-music-00092",
+      "name": "UNESCO"
     }
   },
   {
     "id": "fact-music-2",
     "category": "music",
-    "title": "Դուդուկը կրկնակի եղեգնալեզվակով գործիք է",
-    "text": "Նրա ձայնն առաջանում է լեզվակի թրթռումից, երբ երաժիշտը օդ է փչում։",
+    "title": "Դուդուկի հնչյունը սկսվում է երկու բարակ շերտերի միջև",
+    "text": "Նվագողի արտաշնչած օդից եղեգնյա կրկնակի լեզվակի երկու շերտերը թրթռում են։ Գործիքի անցքերը փակելով կամ բացելով՝ երաժիշտը փոխում է հնչյունի բարձրությունը։",
     "source": {
-      "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/RL/duduk-and-its-music-00092"
+      "url": "https://ich.unesco.org/en/RL/duduk-and-its-music-00092",
+      "name": "UNESCO"
     }
   },
   {
     "id": "fact-music-3",
     "category": "music",
-    "title": "Դուդուկահարները հաճախ նվագում են զույգով",
-    "text": "Մեկը կատարում է մեղեդին, իսկ մյուսը պահում է շարունակական ուղեկցող հնչյունը։",
+    "title": "Դուդուկի երկար, անընդհատ ձայնի հետևում երբեմն երկրորդ երաժիշտ կա",
+    "text": "Մինչ մեկը նվագում է մեղեդին, մյուսը պահում է ձայնային հիմքը՝ դամը։ Երկրորդ կատարողի շնորհիվ մեղեդու դադարներին էլ երաժշտությունը շարունակվում է։",
     "source": {
-      "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/RL/duduk-and-its-music-00092"
+      "url": "https://ich.unesco.org/en/RL/duduk-and-its-music-00092",
+      "name": "UNESCO"
     }
   },
   {
     "id": "fact-music-4",
     "category": "music",
-    "title": "Դուդուկը հնչում է կյանքի տարբեր առիթներով",
-    "text": "Դրա ավանդական երաժշտությունը կապվում է թե՛ տոնակատարությունների, թե՛ սգո արարողությունների հետ։",
+    "title": "Դուդուկահարը կարող է ներշնչել՝ հնչյունը չընդհատելով",
+    "text": "Շրջանաձև շնչառության ժամանակ երաժիշտը քթով օդ է ներշնչում, մինչ այտերում պահած օդը շարունակում է անցնել գործիքի միջով։",
     "source": {
-      "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/RL/duduk-and-its-music-00092"
+      "url": "https://ich.unesco.org/en/RL/duduk-and-its-music-00092",
+      "name": "UNESCO"
     }
   },
   {
     "id": "fact-music-5",
     "category": "music",
-    "title": "Դուդուկի համար կան տարբեր չափերի գործիքներ",
-    "text": "Գործիքի չափը փոխվում է՝ կախված կատարումից և ցանկալի հնչողությունից։",
+    "title": "Դուդուկի երկարությունը հուշում է, թե որքան ցածր կհնչի այն",
+    "text": "Ավանդական դուդուկները տարբեր չափերի են։ Ավելի երկար փողում օդի սյունն ավելի երկար է, և գործիքը կարող է ավելի ցածր հնչյուններ արձակել։",
     "source": {
-      "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/RL/duduk-and-its-music-00092"
+      "url": "https://ich.unesco.org/en/RL/duduk-and-its-music-00092",
+      "name": "UNESCO"
     }
   },
   {
     "id": "fact-language-1",
     "category": "language",
-    "title": "Հայոց գրերի ստեղծումը թվագրվում է 405 թվականով",
-    "text": "UNESCO-ի նկարագրությունը այբուբենի ստեղծումը կապում է Մեսրոպ Մաշտոցի հետ։",
+    "title": "Մաշտոցի այբուբենում 36 տառ կար",
+    "text": "Մոտ 405 թվականին ստեղծված այբուբենը ժամանակի ընթացքում ընդլայնվել է։ Այսօր սովորական «օ» և «ֆ» տառերն ավելի ուշ են միացել շարքին։",
     "source": {
-      "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/RL/armenian-letter-art-and-its-cultural-expressions-01513"
+      "url": "https://ich.unesco.org/en/RL/armenian-letter-art-and-its-cultural-expressions-01513",
+      "name": "UNESCO"
     }
   },
   {
     "id": "fact-language-2",
     "category": "language",
-    "title": "Հայկական տառերը ծառայել են նաև որպես թվեր",
-    "text": "Գրելուց բացի դրանք կիրառվել են թվային արժեքներ արտահայտելու համար։",
+    "title": "Հայկական տառերով 2026-ը գրվում է ՍԻԶ",
+    "text": "Տառերի թվային համակարգում Ս-ն 2000 է, Ի-ն՝ 20, Զ-ն՝ 6։ Գումարելով դրանք՝ ստանում ենք տարեթիվը։",
     "source": {
-      "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/RL/armenian-letter-art-and-its-cultural-expressions-01513"
+      "name": "ՀՀ վիճակագրական կոմիտե",
+      "url": "https://www.armstat.am/file/article/school_book_2025en.pdf#page=16"
     }
   },
   {
     "id": "fact-language-3",
     "category": "language",
-    "title": "Տառերը կարող են գործածվել գաղտնագրության մեջ",
-    "text": "Հայկական գրային մշակույթում դրանք օգտագործվել են նաև գաղտնագրերի և հանելուկների համար։",
+    "title": "Հայերեն միևնույն գրանշանը կարող էր և՛ ձայն նշանակել, և՛ թիվ թաքցնել",
+    "text": "Տառերի թվային արժեքներն օգտագործվել են նաև գաղտնագրեր ու հանելուկներ կազմելու համար։ Ընթերցողը պետք է գուշակեր, թե երբ տառը որպես թիվ կարդալ։",
     "source": {
-      "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/RL/armenian-letter-art-and-its-cultural-expressions-01513"
+      "url": "https://ich.unesco.org/en/RL/armenian-letter-art-and-its-cultural-expressions-01513",
+      "name": "UNESCO"
     }
   },
   {
     "id": "fact-language-4",
     "category": "language",
-    "title": "Մաշտոցյան այբուբենի հիմքում հնչյունային սկզբունքն է",
-    "text": "UNESCO-ի նկարագրությունը դրա կառուցվածքը ներկայացնում է «մեկ տառ՝ մեկ հնչյուն» սկզբունքով։",
+    "title": "Հայոց այբուբենի առաջին ինը տառերով կարելի է հաշվել մինչև ինը",
+    "text": "Ա-ն նշանակում է մեկ, Բ-ն՝ երկու, իսկ Թ-ն՝ ինը։ Հաջորդ տառով՝ Ժ-ով, արդեն սկսվում է տասնյակների շարքը։",
     "source": {
-      "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/RL/armenian-letter-art-and-its-cultural-expressions-01513"
+      "name": "ՀՀ վիճակագրական կոմիտե",
+      "url": "https://www.armstat.am/file/article/school_book_2025en.pdf#page=16"
     }
   },
   {
     "id": "fact-language-5",
     "category": "language",
-    "title": "Տառարվեստի հմտությունները փոխանցվում են ուսուցմամբ",
-    "text": "Դպրոցները, կրթական հաստատությունները և մշակութային կենտրոնները մասնակցում են այդ ավանդույթի պահպանմանը։",
+    "title": "Հայոց թվանշանների դերում միևնույն տառը միշտ նույն արժեքն ունի",
+    "text": "Ի-ն քսան է նշանակում՝ անկախ հարևան տառերից։ Այս սկզբունքով ԻԱ-ն 21 է, իսկ ԻԲ-ն՝ 22։",
     "source": {
-      "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/RL/armenian-letter-art-and-its-cultural-expressions-01513"
+      "name": "ՀՀ վիճակագրական կոմիտե",
+      "url": "https://www.armstat.am/file/article/school_book_2025en.pdf#page=16"
     }
   },
   {
     "id": "fact-armenia-1",
     "category": "armenia",
-    "title": "Հայկական խաչքարագործությունն ընդգրկված է UNESCO-ի ցանկում",
-    "text": "Խաչքարերի խորհրդաբանությունն ու պատրաստման արհեստը ցանկում գրանցվել են 2010 թվականին։",
+    "title": "Երկու միանման խաչքար գտնելը դժվար է",
+    "text": "Վարպետները հաճախ սկսում են նույն կենտրոնական խաչից։ Բուսական ու երկրաչափական զարդերի համադրությամբ յուրաքանչյուր քար իր ուրույն նախշն է ստանում։",
     "source": {
       "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/state/armenia-AM?info=elements-on-the-lists"
+      "url": "https://ich.unesco.org/en/lists?RL=00434"
     }
   },
   {
     "id": "fact-armenia-2",
     "category": "armenia",
-    "title": "Քոչարին UNESCO-ի ցանկում է 2017 թվականից",
-    "text": "Այն ներկայացված է որպես հայկական ավանդական խմբային պար։",
+    "title": "Քոչարիի քայլերը հարևան պարողից էլ են սովորում",
+    "text": "Պարողները բռնում են միմյանց ձեռքերից կամ ուսերից։ Շարքի շարժումը սկսնակին օգնում է զգալ, թե երբ փոխել քայլն ու ինչպես պահել ընդհանուր զարկը։",
     "source": {
       "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/state/armenia-AM?info=elements-on-the-lists"
+      "url": "https://ich.unesco.org/en/rl/kochari-traditional-group-dance-01295"
     }
   },
   {
     "id": "fact-armenia-3",
     "category": "armenia",
-    "title": "Լավաշի պատրաստման ավանդույթը ճանաչվել է UNESCO-ի կողմից",
-    "text": "Հայաստանում լավաշի պատրաստումն ու մշակութային նշանակությունը ցանկում ընդգրկվել են 2014 թվականին։",
+    "title": "Թոնրի ուղղահայաց պատը լավաշի թխման մակերեսն է",
+    "text": "Բարակ բացված խմորը փռում են օվալաձև բարձիկի վրա։ Մի արագ շարժումով այն փակցնում են թոնրի շիկացած պատին ու թխվելուց հետո պոկում։",
     "source": {
       "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/state/armenia-AM?info=elements-on-the-lists"
+      "url": "https://ich.unesco.org/en/RL/lavash-the-preparation-meaning-and-appearance-of-traditional-bread-as-an-expression-of-culture-in-armenia-00985"
     }
   },
   {
     "id": "fact-armenia-4",
     "category": "armenia",
-    "title": "Սասունցի Դավթի էպոսի կատարումն ունի միջազգային ճանաչում",
-    "text": "Հայկական էպոսի կատարողական ավանդույթը UNESCO-ի ցանկում ընդգրկվել է 2012 թվականին։",
+    "title": "«Սասնա ծռերը» լսելիս կարելի է անցնել խոսքից երգի",
+    "text": "Էպոսի ավանդական կատարողը պատումի որոշ հատվածներ պատմում է, մյուսները՝ երգում։ Երգվող հատվածներն ունեն իրենց մեղեդիները։",
     "source": {
       "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/state/armenia-AM?info=elements-on-the-lists"
+      "url": "https://ich.unesco.org/en/RL/performance-of-the-armenian-epic-of-daredevils-of-sassoun-or-david-of-sassoun-00743?RL=00743"
     }
   },
   {
     "id": "fact-armenia-5",
     "category": "armenia",
-    "title": "Գյումրու դարբնագործության ավանդույթը պահպանվող ժառանգություն է",
-    "text": "Այն UNESCO-ի ներկայացուցչական ցանկում ընդգրկվել է 2023 թվականին։",
+    "title": "Գյումրիի դարբինների գործերը կարելի է տեսնել հենց փողոցում",
+    "text": "Քաղաքում շրջելիս նայիր հին տների դարպասներին, լուսամուտների ճաղերին ու պատշգամբներին։ Կռած երկաթի զարդանախշերը դարբինների մի քանի սերնդի ձեռքի գործն են։",
     "source": {
       "name": "UNESCO",
-      "url": "https://ich.unesco.org/en/state/armenia-AM?info=elements-on-the-lists"
+      "url": "https://ich.unesco.org/en/RL/tradition-of-blacksmithing-in-gyumri-01967"
     }
   }
 ]
