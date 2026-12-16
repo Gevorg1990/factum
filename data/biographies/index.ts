@@ -1,3 +1,5 @@
+import { biography as karenDemirchyan } from './Karen_Demirchyan_Biography'
+import { biography as nikolPashinyan } from './Nikol_Pashinyan_Biography'
 import { biography as kirkKerkorianBiography } from './Kirk_Kerkorian_Biography'
 import {biography as artistVanGogh} from './Vincent_Van_Gogh_Biography'
 import {biography as artistMonet} from './Claude_Monet_Biography'
@@ -213,6 +215,8 @@ export const biographies: Record<string, Partial<Person>> = {
   "komitas": komitasBiography,
   "hambardzumyan": hambardzumyanBiography,
   "vazgen-sargsyan": vazgenSargsyan,
+  'karen-demirchyan': karenDemirchyan,
+  'nikol-pashinyan': nikolPashinyan,
   'kirk-kerkorian': kirkKerkorianBiography,
   'vincent-van-gogh':artistVanGogh,
   'claude-monet':artistMonet,

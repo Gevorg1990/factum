@@ -21,7 +21,7 @@ const statsItems = [
 
 const [subjects, armenianPeople, timeline, facts] = await Promise.all([
   usePublishedContent('CATEGORY',[...legacySubjects,...collectionSubjects.map(item=>({...item,img:item.slug}))]),
-  usePublishedContent('PERSON',legacyPeople,{limit:32,armenian:true}),
+  usePublishedContent('PERSON',legacyPeople,{limit:100,armenian:true,view:'featured'}),
   usePublishedContent<typeof legacyTimeline[number] & { id?: string }>('EVENT',legacyTimeline,{limit:20}),
   usePublishedContent('FACT',legacyFacts,{limit:24}),
 ])

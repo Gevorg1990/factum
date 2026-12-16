@@ -1,18 +1,38 @@
 <script setup lang="ts">
 import { armenianPeople as legacyPeople } from '~/data/content'
 import { Search } from 'lucide-vue-next'
-const armenianPeople = await usePublishedContent('PERSON', legacyPeople,{armenian:true})
+const armenianPeople = await usePublishedContent('PERSON', legacyPeople,{armenian:true,view:'directory'})
 const search = ref('')
 const category = ref('all')
 const pageSize = 20
 const limit = ref(pageSize)
 const categories = [...new Set(armenianPeople.flatMap(person => person.category ? [person.category] : []))]
 const normalize = (value: string) => value.normalize('NFC').toLocaleLowerCase('hy-AM').trim()
+// The directory contains cards. Search the bodies on demand without shipping them to the client.
+const sectionMatches = ref<string[]>([])
+if (import.meta.client) {
+  watch(search, (value, _old, cleanup) => {
+    sectionMatches.value = []
+    const q = normalize(value)
+    if (!q) return
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
+      try {
+        const { items } = await $fetch<{items:{id:string}[]}>('/api/content', {
+          query: { kind:'PERSON', armenian:true, view:'directory', q, limit:100 },
+          signal: controller.signal,
+        })
+        if (!controller.signal.aborted) sectionMatches.value = items.map(item => item.id)
+      } catch { /* Names and roles remain searchable offline. */ }
+    }, 200)
+    cleanup(() => { clearTimeout(timer); controller.abort() })
+  }, { flush: 'sync' })
+}
 const filtered = computed(() => {
   const term = normalize(search.value)
   return armenianPeople.filter(person =>
     (category.value === 'all' || person.category === category.value)
-    && (!term || normalize([person.name, person.role, person.bio, ...person.works, ...(person.biographySections || []).flatMap(section => [section.title, section.text])].join(' ')).includes(term)),
+    && (!term || sectionMatches.value.includes(person.id) || normalize([person.name, person.role, person.bio, ...(person.works || []), ...(person.biographySections || []).flatMap(section => [section.title, section.text])].join(' ')).includes(term)),
   )
 })
 const visible = computed(() => filtered.value.slice(0, limit.value))

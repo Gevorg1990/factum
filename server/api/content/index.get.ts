@@ -29,6 +29,27 @@ export default defineEventHandler(async event=>{
     return {items:rows.slice((page-1)*limit,page*limit).map(x=>kind==='PERSON'?publicProfile(x.data):x.data),total:rows.length,page,limit,source:'files'}
   }
   // Once configured, the database is authoritative; an outage must not silently restore deleted content.
+  if (armenian && !key && (query.view === 'directory' || query.view === 'featured')) {
+    // Avoid moving the complete biography archive (including works and document metadata)
+    // through the application for a grid of names and portraits.
+    const featured = query.view === 'featured'
+    const term = q.normalize('NFC').toLocaleLowerCase('hy-AM').trim()
+    const where = Prisma.sql`kind = 'PERSON' AND "publishedData" @> '{"isArmenian":true}'::jsonb
+      ${term ? Prisma.sql`AND strpos(translate(lower(concat_ws(' ',
+        "publishedData"->>'name', "publishedData"->>'role', "publishedData"->>'bio',
+        "publishedData"->>'works', "publishedData"->>'biographySections')),
+        'ԱԲԳԴԵԶԷԸԹԺԻԼԽԾԿՀՁՂՃՄՅՆՇՈՉՊՋՌՍՎՏՐՑՒՓՔՕՖ',
+        'աբգդեզէըթժիլխծկհձղճմյնշոչպջռսվտրցւփքօֆ'), ${term}) > 0` : Prisma.empty}`
+    const [items, counts] = await db.$transaction([
+      db.$queryRaw<{id:string;name:string}[]>`SELECT key AS id, "publishedData"->>'name' AS name,
+        "publishedData"->>'portrait' AS portrait, "publishedData"->>'years' AS years,
+        "publishedData"->>'role' AS role, "publishedData"->>'category' AS category,
+        ${featured ? Prisma.sql`"publishedData"->>'bio'` : Prisma.sql`''`} AS bio
+        FROM "Content" WHERE ${where} ORDER BY key LIMIT ${limit} OFFSET ${(page-1)*limit}`,
+      db.$queryRaw<{total:number}[]>`SELECT count(*)::int AS total FROM "Content" WHERE ${where}`,
+    ])
+    return { items, total: counts[0]?.total ?? 0, page, limit, source:'database' }
+  }
   const where:Prisma.ContentWhereInput={...(kind==='ARTICLE'&&subject?{NOT:{publishedData:{path:['listed'],equals:false}}}:{}),...(armenian?{AND:[{publishedData:{path:['isArmenian'],equals:true}}]}:{}),kind,publishedData:{not:Prisma.DbNull},...(key?{key}:{}),...(subject&&field?{AND:[{publishedData:{path:[field],equals:subject}}]}:{}),...(q?{publishedData:{path:[kind==='PERSON'?'name':'title'],string_contains:q}}:{})}
   const [rows,total]=await db.$transaction([db.content.findMany({where,orderBy:{key:'asc'},take:limit,skip:(page-1)*limit,select:{key:true,publishedData:true}}),db.content.count({where})])
   const items = rows.map(({ key, publishedData }) => {

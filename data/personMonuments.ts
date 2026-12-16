@@ -591,3 +591,397 @@ export const kirkKerkorianMonuments: PersonMonument[] = [
     source: { name: 'Արմենպրես · Սպիտակի կիսանդրու բացումը', url: 'https://armenpress.am/hy/article/998064' },
   },
 ]
+
+// Additional sites for the CMS directory. Keep the legacy filtered list intact.
+export const directoryMonuments: PersonMonument[] = [
+  {
+    id: "sundukyan-yerevan",
+    personId: "sundukyan",
+    name: "Գաբրիել Սունդուկյանի հուշարձան",
+    city: "Երևան",
+    location: "Գաբրիել Սունդուկյանի անվան ազգային ակադեմիական թատրոնի առջև",
+    installedYear: 1972,
+    sculptor: "Արա Հարությունյան",
+    image: {
+      src: "/images/monuments/people/sundukyan-yerevan.webp",
+      alt: "Գաբրիել Սունդուկյանի հուշարձան · Երևան",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D5%80%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_%D4%B3%D5%A1%D5%A2%D6%80%D5%AB%D5%A5%D5%AC_%D5%8D%D5%B8%D6%82%D5%B6%D5%A4%D5%B8%D6%82%D5%AF%D5%B5%D5%A1%D5%B6%D5%AB_%282%29.JPG",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Գաբրիել Սունդուկյանի հուշարձան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B3%D5%A1%D5%A2%D6%80%D5%AB%D5%A5%D5%AC_%D5%8D%D5%B8%D6%82%D5%B6%D5%A4%D5%B8%D6%82%D5%AF%D5%B5%D5%A1%D5%B6%D5%AB_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_%28%D4%B5%D6%80%D6%87%D5%A1%D5%B6%29"
+    }
+  },
+  {
+    id: "paronyan-yerevan",
+    personId: "paronyan",
+    name: "Հակոբ Պարոնյանի հուշարձան",
+    city: "Երևան",
+    location: "Ազատության պողոտայի 12 և 14 շենքերի միջև",
+    installedYear: 1965,
+    sculptor: "Սարգիս Բաղդասարյան",
+    image: {
+      src: "/images/monuments/people/paronyan-yerevan.webp",
+      alt: "Հակոբ Պարոնյանի հուշարձան · Երևան",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Hakob_Paronyan_Monument.jpg",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Հակոբ Պարոնյանի հուշարձան",
+      url: "https://hy.wikipedia.org/wiki/%D5%80%D5%A1%D5%AF%D5%B8%D5%A2_%D5%8A%D5%A1%D6%80%D5%B8%D5%B6%D5%B5%D5%A1%D5%B6%D5%AB_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_%28%D4%B5%D6%80%D6%87%D5%A1%D5%B6%29"
+    }
+  },
+  {
+    id: "nar-dos-yerevan",
+    personId: "nar-dos",
+    name: "Նար-Դոսի կիսանդրի",
+    city: "Երևան",
+    location: "Քաջազնունու փողոց 12/1, թիվ 14 դպրոցի առջև",
+    installedYear: 1956,
+    sculptor: "Սամվել Մանասյան, Ն. Վարդանյան",
+    image: {
+      src: "/images/monuments/people/nar-dos-yerevan.webp",
+      alt: "Նար-Դոսի կիսանդրի · Երևան",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D5%80%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6%60_%D5%86%D5%A1%D6%80_%D4%B4%D5%B8%D5%BD%D5%AB_%281%29.JPG",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Նար-Դոսի կիսանդրի",
+      url: "https://hy.wikipedia.org/wiki/%D5%86%D5%A1%D6%80-%D4%B4%D5%B8%D5%BD%D5%AB_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB_%28%D4%B5%D6%80%D6%87%D5%A1%D5%B6%29"
+    }
+  },
+  {
+    id: "shirvanzade-yerevan",
+    personId: "shirvanzade",
+    name: "Ալեքսանդր Շիրվանզադեի կիսանդրի",
+    city: "Երևան",
+    location: "Վաղարշյան փողոց, թիվ 21 դպրոցի առջև",
+    installedYear: 1958,
+    sculptor: "Արա Հարությունյան",
+    architect: "Ֆենիքս Դարբինյան",
+    image: {
+      src: "/images/monuments/people/shirvanzade-yerevan.webp",
+      alt: "Ալեքսանդր Շիրվանզադեի կիսանդրի · Երևան",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D5%87%D5%AB%D6%80%D5%BE%D5%A1%D5%B6%D5%A6%D5%A1%D5%A4%D5%A5.JPG",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Ալեքսանդր Շիրվանզադեի կիսանդրի",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D5%AC%D5%A5%D6%84%D5%BD%D5%A1%D5%B6%D5%A4%D6%80_%D5%87%D5%AB%D6%80%D5%BE%D5%A1%D5%B6%D5%A6%D5%A1%D5%A4%D5%A5%D5%AB_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB_%28%D4%B5%D6%80%D6%87%D5%A1%D5%B6%29"
+    }
+  },
+  {
+    id: "shiraz-yerevan",
+    personId: "shiraz",
+    name: "Հովհաննես Շիրազի հուշարձան",
+    city: "Երևան",
+    location: "Մալաթիա-Սեբաստիա, Երիտասարդություն զբոսայգի, Սուրբ Երրորդություն եկեղեցու մոտ",
+    installedYear: 2005,
+    sculptor: "Արա Շիրազ",
+    architect: "Աշոտ Սմբատյան",
+    image: {
+      src: "/images/monuments/people/shiraz-yerevan.webp",
+      alt: "Հովհաննես Շիրազի հուշարձան · Երևան",
+      credit: "Mayer Hovann · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Statue_of_Hovhannes_Shiraz.png",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Visit Yerevan",
+      url: "https://visityerevan.am/places/details/262/am/"
+    }
+  },
+  {
+    id: "sahyan-sisian",
+    personId: "sahyan",
+    name: "Համո Սահյանի հուշարձան",
+    city: "Սիսիան",
+    location: "Կենտրոնական հրապարակին հարող փողոց-զբոսայգում",
+    installedYear: 2004,
+    sculptor: "Գետիկ Բաղդասարյան",
+    image: {
+      src: "/images/monuments/people/sahyan-sisian.webp",
+      alt: "Համո Սահյանի հուշարձան · Սիսիան",
+      credit: "Albero · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D5%80%D5%A1%D5%B4%D5%B8_%D5%8D%D5%A1%D5%B0%D5%B5%D5%A1%D5%B6.jpg",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Համո Սահյանի հուշարձան",
+      url: "https://hy.wikipedia.org/wiki/%D5%80%D5%A1%D5%B4%D5%B8_%D5%8D%D5%A1%D5%B0%D5%B5%D5%A1%D5%B6%D5%AB_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_%28%D5%8D%D5%AB%D5%BD%D5%AB%D5%A1%D5%B6%29"
+    }
+  },
+  {
+    id: "yesayan-proshyan",
+    personId: "yesayan",
+    name: "Զապել Եսայանի հուշարձան",
+    city: "Պռոշյան",
+    location: "Կոտայքի մարզ, Զապել Եսայան ագրոբիզնեսի կենտրոնի այգում",
+    openedYear: 2022,
+    openedDate: "2022 թ. հոկտեմբերի 9",
+    sculptor: "Նունե Թումանյան",
+    image: {
+      src: "/images/monuments/people/yesayan-proshyan.webp",
+      alt: "Զապել Եսայանի հուշարձան · Պռոշյան",
+      credit: "Narek Avetisyan /Narek75/ · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Zabel_Yesayan_Statue.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Զապել Եսայանի հուշարձան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B6%D5%A1%D5%A2%D5%A5%D5%AC_%D4%B5%D5%BD%D5%A1%D5%B5%D5%A1%D5%B6%D5%AB_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6"
+    }
+  },
+  {
+    id: "varoujan-yerevan",
+    personId: "varoujan",
+    name: "Դանիել Վարուժանի կիսանդրի",
+    city: "Երևան",
+    location: "Սեբաստիայի փողոց 19, թիվ 89 դպրոցի առջև",
+    installedYear: 1974,
+    sculptor: "Թորգոմ Չորեքչյան",
+    image: {
+      src: "/images/monuments/people/varoujan-yerevan.webp",
+      alt: "Դանիել Վարուժանի կիսանդրի · Երևան",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D4%B4%D5%A1%D5%B6%D5%AB%D5%A5%D5%AC_%D5%8E%D5%A1%D6%80%D5%B8%D6%82%D5%AA%D5%A1%D5%B6%D5%AB_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB%D5%B6_%D5%B6%D6%80%D5%A1_%D5%A1%D5%B6%D5%BE%D5%A1%D5%B6_%D5%A4%D5%BA%D6%80%D5%B8%D6%81%D5%AB_%D5%A1%D5%BC%D5%BB%D6%87_%284%29.JPG",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Դանիել Վարուժանի կիսանդրի",
+      url: "https://hy.wikipedia.org/wiki/%D4%B4%D5%A1%D5%B6%D5%AB%D5%A5%D5%AC_%D5%8E%D5%A1%D6%80%D5%B8%D6%82%D5%AA%D5%A1%D5%B6%D5%AB_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB_%28%D4%B5%D6%80%D6%87%D5%A1%D5%B6%29"
+    }
+  },
+  {
+    id: "ruben-sevak-yerevan",
+    personId: "ruben-sevak",
+    name: "Ռուբեն Սևակի կիսանդրի",
+    city: "Երևան",
+    location: "Բաբայան փողոց 40, թիվ 151 դպրոցի առջև",
+    installedYear: 1995,
+    sculptor: "Լևոն Թոքմաջյան",
+    image: {
+      src: "/images/monuments/people/ruben-sevak-yerevan.webp",
+      alt: "Ռուբեն Սևակի կիսանդրի · Երևան",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Ruben_Sevak_bust_%281%29.JPG",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Ռուբեն Սևակի կիսանդրի",
+      url: "https://hy.wikipedia.org/wiki/%D5%8C%D5%B8%D6%82%D5%A2%D5%A5%D5%B6_%D5%8D%D6%87%D5%A1%D5%AF%D5%AB_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB_%28%D4%B5%D6%80%D6%87%D5%A1%D5%B6%29"
+    }
+  },
+  {
+    id: "minas-yerevan",
+    personId: "minas",
+    name: "Մինաս Ավետիսյանի կիսանդրի",
+    city: "Երևան",
+    location: "Քանաքեռ-Զեյթուն, Մինաս Ավետիսյանի անվան զբոսայգի",
+    installedYear: 2005,
+    sculptor: "Գևորգ Գևորգյան, Ռոբերտ Բալայան",
+    image: {
+      src: "/images/monuments/people/minas-yerevan.webp",
+      alt: "Մինաս Ավետիսյանի կիսանդրի · Երևան",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Minas_Avetisyan_bust.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Մինաս Ավետիսյանի կիսանդրի",
+      url: "https://hy.wikipedia.org/wiki/%D5%84%D5%AB%D5%B6%D5%A1%D5%BD_%D4%B1%D5%BE%D5%A5%D5%BF%D5%AB%D5%BD%D5%B5%D5%A1%D5%B6%D5%AB_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB_%28%D4%B5%D6%80%D6%87%D5%A1%D5%B6%29"
+    }
+  },
+  {
+    id: "spendiaryan-yerevan",
+    personId: "spendiaryan",
+    name: "Ալեքսանդր Սպենդիարյանի հուշարձան",
+    city: "Երևան",
+    location: "Ազատության հրապարակ, օպերայի և բալետի թատրոնի առջև",
+    openedYear: 1957,
+    openedDate: "1957 թ. նոյեմբերի 17",
+    sculptor: "Արա Սարգսյան, Ղուկաս Չուբարյան",
+    architect: "Գրիգոր Աղաբաբյան, Ֆենիքս Դարբինյան",
+    image: {
+      src: "/images/monuments/people/spendiaryan-yerevan.webp",
+      alt: "Ալեքսանդր Սպենդիարյանի հուշարձան · Երևան",
+      credit: "Armenak Margarian · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Alex_Spendiaryan.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Ալեքսանդր Սպենդիարյանի հուշարձան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D5%AC%D5%A5%D6%84%D5%BD%D5%A1%D5%B6%D5%A4%D6%80_%D5%8D%D5%BA%D5%A5%D5%B6%D5%A4%D5%AB%D5%A1%D6%80%D5%B5%D5%A1%D5%B6%D5%AB_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_%28%D4%B5%D6%80%D6%87%D5%A1%D5%B6%29"
+    }
+  },
+  {
+    id: "sos-sargsyan-stepanavan",
+    personId: "sos-sargsyan",
+    name: "Սոս Սարգսյանի հուշարձան",
+    city: "Ստեփանավան",
+    location: "Սոս Սարգսյանի փողոցին հարող այգի",
+    openedYear: 2014,
+    openedDate: "2014 թ. հոկտեմբերի 26",
+    sculptor: "Դավիթ Մինասյան",
+    image: {
+      src: "/images/monuments/people/sos-sargsyan-stepanavan.webp",
+      alt: "Սոս Սարգսյանի հուշարձան · Ստեփանավան",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Sos_Sargsyan%27s_Monument.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Սոս Սարգսյանի հուշարձան",
+      url: "https://hy.wikipedia.org/wiki/%D5%8D%D5%B8%D5%BD_%D5%8D%D5%A1%D6%80%D5%A3%D5%BD%D5%B5%D5%A1%D5%B6%D5%AB_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_%28%D5%8D%D5%BF%D5%A5%D6%83%D5%A1%D5%B6%D5%A1%D5%BE%D5%A1%D5%B6%29"
+    }
+  },
+  {
+    id: "papazian-yerevan",
+    personId: "papazian",
+    name: "Վահրամ Փափազյանի կիսանդրի",
+    city: "Երևան",
+    location: "Կոմիտասի պողոտայի և Վահրամ Փափազյան փողոցի խաչմերուկ",
+    installedYear: 2012,
+    sculptor: "Լևոն Թոքմաջյան",
+    image: {
+      src: "/images/monuments/people/papazian-yerevan.webp",
+      alt: "Վահրամ Փափազյանի կիսանդրի · Երևան",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Vahram_Papazyan_Statue.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Վահրամ Փափազյանի կիսանդրի",
+      url: "https://hy.wikipedia.org/wiki/%D5%8E%D5%A1%D5%B0%D6%80%D5%A1%D5%B4_%D5%93%D5%A1%D6%83%D5%A1%D5%A6%D5%B5%D5%A1%D5%B6%D5%AB_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB_%28%D4%B5%D6%80%D6%87%D5%A1%D5%B6%29"
+    }
+  },
+  {
+    id: "shahinyan-yerevan",
+    personId: "shahinyan",
+    name: "Հրանտ Շահինյանի հուշարձան",
+    city: "Երևան",
+    location: "Հրանտ Շահինյանի անվան մարմնամարզության դպրոցին հարող տարածք",
+    openedYear: 2014,
+    openedDate: "2014 թ. հոկտեմբերի 9",
+    sculptor: "Գերասիմ Շահվերդյան",
+    architect: "Սարգիս Սարդարյան",
+    image: {
+      src: "/images/monuments/people/shahinyan-yerevan.webp",
+      alt: "Հրանտ Շահինյանի հուշարձան · Երևան",
+      credit: "23artashes · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D5%80%D6%80%D5%A1%D5%B6%D5%BF-%D5%87%D5%A1%D5%B0%D5%AB%D5%B6%D5%B5%D5%A1%D5%B6%D5%AB-%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_05.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Հրանտ Շահինյանի հուշարձան",
+      url: "https://hy.wikipedia.org/wiki/%D5%80%D6%80%D5%A1%D5%B6%D5%BF_%D5%87%D5%A1%D5%B0%D5%AB%D5%B6%D5%B5%D5%A1%D5%B6%D5%AB_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_%28%D4%B5%D6%80%D6%87%D5%A1%D5%B6%29"
+    }
+  },
+  {
+    id: "vazgen-sargsyan-ararat",
+    personId: "vazgen-sargsyan",
+    name: "Վազգեն Սարգսյանի հուշարձան",
+    city: "Արարատ",
+    location: "Արարատ քաղաքի զբոսայգի",
+    openedYear: 2009,
+    openedDate: "2009 թ. սեպտեմբերի 21",
+    sculptor: "Արայիկ Ալեքյան",
+    architect: "Պարգև Սեդրակյան",
+    image: {
+      src: "/images/monuments/people/vazgen-sargsyan-ararat.webp",
+      alt: "Վազգեն Սարգսյանի հուշարձան · Արարատ",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%C2%AB%D5%8E%D5%A1%D5%A6%D5%A3%D5%A5%D5%B6_%D5%8D%D5%A1%D6%80%D5%A3%D5%BD%D5%B5%D5%A1%D5%B6%D5%AB%C2%BB_%D5%A1%D6%80%D5%B1%D5%A1%D5%B6%D5%A8_%D4%B1%D6%80%D5%A1%D6%80%D5%A1%D5%BF%D5%B8%D6%82%D5%B4.JPG",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Վազգեն Սարգսյանի հուշարձան",
+      url: "https://hy.wikipedia.org/wiki/%D5%8E%D5%A1%D5%A6%D5%A3%D5%A5%D5%B6_%D5%8D%D5%A1%D6%80%D5%A3%D5%BD%D5%B5%D5%A1%D5%B6%D5%AB_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_%28%D4%B1%D6%80%D5%A1%D6%80%D5%A1%D5%BF%29"
+    }
+  },
+  {
+    id: "vazgen-sargsyan-kapan",
+    personId: "vazgen-sargsyan",
+    name: "Վազգեն Սարգսյանի կիսանդրի",
+    city: "Կապան",
+    location: "Բաղաբուրջի հուշահամալիր",
+    openedYear: 2015,
+    openedDate: "2015 թ. ապրիլի 2",
+    image: {
+      src: "/images/monuments/people/vazgen-sargsyan-kapan.webp",
+      alt: "Վազգեն Սարգսյանի կիսանդրի · Կապան",
+      credit: "Արմինե Ավագյան · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D5%8E%D5%A1%D5%A6%D5%A3%D5%A5%D5%B6_%D5%8D%D5%A1%D6%80%D5%A3%D5%BD%D5%B5%D5%A1%D5%B6%D5%AB_%D5%A2%D6%80%D5%B8%D5%B6%D5%A6%D5%A5_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB%D5%B6_%D4%BF%D5%A1%D5%BA%D5%A1%D5%B6%D5%B8%D6%82%D5%B4.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Վազգեն Սարգսյանի կիսանդրի",
+      url: "https://hy.wikipedia.org/wiki/%D5%8E%D5%A1%D5%A6%D5%A3%D5%A5%D5%B6_%D5%8D%D5%A1%D6%80%D5%A3%D5%BD%D5%B5%D5%A1%D5%B6%D5%AB_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB_%28%D4%BF%D5%A1%D5%BA%D5%A1%D5%B6%29"
+    }
+  },
+  {
+    id: "karen-demirchyan-complex",
+    personId: "karen-demirchyan",
+    name: "Կարեն Դեմիրճյանի հուշարձան",
+    city: "Երևան",
+    location: "Լենինգրադյան փողոց, Կարեն Դեմիրճյանի անվան մարզահամերգային համալիրի դիմաց",
+    openedYear: 2023,
+    openedDate: "2023 թ. սեպտեմբերի 9",
+    sculptor: "Սարգիս Բաբայան",
+    architect: "Լևոն Առաքելյան",
+    image: {
+      src: "/images/monuments/people/karen-demirchyan-complex.webp",
+      alt: "Կարեն Դեմիրճյանի հուշարձան · Երևան",
+      credit: "Sargisbabayan1986 · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Karen_Demirchyan02.jpg",
+      license: "CC BY 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by/4.0/"
+    },
+    source: {
+      name: "Visit Yerevan",
+      url: "https://www.visityerevan.am/places/details/413/am/"
+    }
+  },
+  {
+    id: "karen-demirchyan-school-139",
+    personId: "karen-demirchyan",
+    name: "Կարեն Դեմիրճյանի կիսանդրի",
+    city: "Երևան",
+    location: "Նոր Նորք, Նելսոն Ստեփանյան փողոց 3, թիվ 139 դպրոցի առջև",
+    installedYear: 2003,
+    sculptor: "Համլետ Մատինյան",
+    image: {
+      src: "/images/monuments/people/karen-demirchyan-school-139.webp",
+      alt: "Կարեն Դեմիրճյանի կիսանդրի · Երևան",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Karen_Demirchyan_bust_1.JPG",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Կարեն Դեմիրճյանի կիսանդրի",
+      url: "https://hy.wikipedia.org/wiki/%D4%BF%D5%A1%D6%80%D5%A5%D5%B6_%D4%B4%D5%A5%D5%B4%D5%AB%D6%80%D5%B3%D5%B5%D5%A1%D5%B6%D5%AB_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB_%28%D4%B5%D6%80%D6%87%D5%A1%D5%B6%29"
+    }
+  }
+]

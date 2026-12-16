@@ -85,6 +85,9 @@ useSavedScroll(() => route.hash === '#saved-person' ? 'saved-person' : undefined
           <h1 class="heading">{{ person.name }}</h1>
           <p class="gold text-xl">{{ person.years }}</p>
           <p class="muted">{{ person.role }}</p>
+          <a v-if="person.portraitCredit?.url?.startsWith('https://')" class="portrait-credit gold" :href="person.portraitCredit.url" target="_blank" rel="noopener noreferrer">
+            {{ person.portraitCredit.label }}
+          </a>
           <BiographyReader v-if="person.isArmenian" :key="person.id" :person="person" />
         </div>
       </div>
@@ -172,6 +175,7 @@ useSavedScroll(() => route.hash === '#saved-person' ? 'saved-person' : undefined
 </template>
 
 <style scoped>
+.portrait-credit { display: inline-block; max-width: 100%; margin-top: 10px; font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
 .person-biography { border: 1px solid #dfc38f44; border-radius: 12px; padding: 16px; }
 .biography-toggle { display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer; list-style: none; font-weight: 600; border-radius: 4px; }
 .biography-toggle::-webkit-details-marker { display: none; }
