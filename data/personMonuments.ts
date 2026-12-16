@@ -1867,4 +1867,25 @@ export const directoryMonuments: PersonMonument[] = [
       url: "https://www.ysu.am/news/121622"
     }
   },
+  {
+    id: "harutyun-shmavonyan-chennai",
+    personId: "harutyun-shmavonyan",
+    name: "Հարություն Շմավոնյանի շիրմաքարը",
+    city: "Չեննայ (Մադրաս)",
+    location: "Սուրբ Աստվածածին հայկական եկեղեցու բակ, Հնդկաստան",
+    installedPeriod: "Սև մարմարե սալը տեղադրվել է 1965 թվականին՝ նախկին շիրմաքարի փոխարեն։",
+    image: {
+      src: "/images/monuments/people/harutyun-shmavonyan-chennai.webp",
+      alt: "Հարություն Շմավոնյանի շիրմաքարը Մադրասի հայկական եկեղեցու բակում",
+      credit: "«Հայազգ» հանրագիտարան",
+      sourceUrl: "https://ru.hayazg.info/%D0%A8%D0%BC%D0%B0%D0%B2%D0%BE%D0%BD%D1%8F%D0%BD_%D0%90%D1%80%D1%83%D1%82%D1%8E%D0%BD",
+      license: "Ազատ արտոնագիր նշված չէ",
+      licenseUrl: "https://ru.hayazg.info/%D0%A8%D0%BC%D0%B0%D0%B2%D0%BE%D0%BD%D1%8F%D0%BD_%D0%90%D1%80%D1%83%D1%82%D1%8E%D0%BD",
+      fit: "contain"
+    },
+    source: {
+      name: "Հնդկաստանի հայկական եկեղեցի · Մադրասի հայերը",
+      url: "https://armenianchurchindia.com/armenians-in-madras/"
+    }
+  },
 ]

@@ -86,3 +86,16 @@ test('professional portraits keep the camera, books and medals visible without s
   assert.deepEqual(extraMonuments.filter(site => site.personId === 'azaryan').map(site => site.openedYear).sort(), [2022, 2024])
   assert.equal(extraMonuments.find(site => site.personId === 'hovhannes-lazaryan')?.installedYear, 1822)
 })
+
+test('directory cards use portraits and reserve sculpture photos for monument records', () => {
+  for (const person of directoryPeople) {
+    const source = decodeURIComponent(person.portraitCredit?.url || '')
+    assert.doesNotMatch(source, /bust_of_|կիսանդրի|statue_of_/i, person.id)
+  }
+  const source = (id: string) => directoryPeople.find(p => p.id === id)?.portraitCredit?.url || ''
+  assert.match(source('babken-arakelyan'), /sci\.am\/membersview\.php/)
+  assert.match(source('mahari'), /Terlemezian-Mahari\.jpg/)
+  assert.match(source('harutyun-shmavonyan'), /azdararmagazine/)
+  assert.match(source('mkhitar-heratsi'), /World_Science/)
+  assert.ok(extraMonuments.some(site => site.id === 'harutyun-shmavonyan-chennai'))
+})

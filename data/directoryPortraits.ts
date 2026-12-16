@@ -54,8 +54,8 @@ export const directoryPortraits: Record<string, Required<Pick<Person, 'portrait'
   "mahari": {
     portrait: "/images/armenian-people/directory/mahari.webp",
     portraitCredit: {
-      label: "Գունավորված է ԱԲ-ով · Vahan Kochar · CC BY-SA 4.0",
-      url: "https://commons.wikimedia.org/wiki/File:%D4%B3%D5%B8%D6%82%D6%80%D5%A3%D5%A5%D5%B6_%D5%84%D5%A1%D5%B0%D5%A1%D6%80%D5%AB.jpg"
+      label: "Փանոս Թերլեմեզյան · Գուրգեն Մահարի, 1932 · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:Terlemezian-Mahari.jpg"
     }
   },
   "totovents": {
@@ -594,8 +594,8 @@ export const directoryPortraits: Record<string, Required<Pick<Person, 'portrait'
   "mkhitar-heratsi": {
     portrait: "/images/armenian-people/directory/mkhitar-heratsi.webp",
     portraitCredit: {
-      label: "Armineaghayan · CC BY-SA 3.0",
-      url: "https://commons.wikimedia.org/wiki/File:%D5%84%D5%AD%D5%AB%D5%A9%D5%A1%D6%80_%D5%80%D5%A5%D6%80%D5%A1%D6%81%D5%B8%D6%82_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB4.jpg"
+      label: "ՀՀ ԳԱԱ · «Գիտության աշխարհում», 2010, № 1, էջ 46 · Մխիթար Հերացու գծանկար · Ազատ արտոնագիր նշված չէ",
+      url: "https://www.flib.sci.am/journal/World_Science/2010%281%29.pdf#page=48"
     }
   },
   "varaztad-kazanjian": {
@@ -657,8 +657,8 @@ export const directoryPortraits: Record<string, Required<Pick<Person, 'portrait'
   "babken-arakelyan": {
     portrait: "/images/armenian-people/directory/babken-arakelyan.webp",
     portraitCredit: {
-      label: "Armineaghayan · CC BY-SA 4.0",
-      url: "https://commons.wikimedia.org/wiki/File:Bust_of_Babken_Arakelyan_on_Mashtots_Avenue_Yerevan.jpg"
+      label: "ՀՀ գիտությունների ազգային ակադեմիա · Ազատ արտոնագիր նշված չէ",
+      url: "https://www.sci.am/membersview.php?d=1&id=61&l=1&langid=1"
     }
   },
   "hakob-meghapart": {
@@ -672,11 +672,11 @@ export const directoryPortraits: Record<string, Required<Pick<Person, 'portrait'
     portrait: "/images/armenian-people/directory/voskan-yerevantsi.webp",
     portraitFrame: {
       src: "/images/armenian-people/directory/voskan-yerevantsi.webp",
-      bounds: [500, 496, 10, 20, 307, 482],
+      bounds: [1063, 827, 75, 103, 394, 511],
     },
     portraitCredit: {
-      label: "ՀՀ կենտրոնական բանկ · հուշադրամի պատկեր · Հանրային սեփականություն",
-      url: "https://commons.wikimedia.org/wiki/File:AM-2014-1000dram-Voskan-b.png"
+      label: "Ոսկան Երևանցու ծննդյան 400-ամյակին նվիրված նամականիշ · «Հայազգ» հանրագիտարան · Ազատ արտոնագիր նշված չէ",
+      url: "https://ru.hayazg.info/%D0%92%D0%BE%D1%81%D0%BA%D0%B0%D0%BD_%D0%95%D1%80%D0%B5%D0%B2%D0%B0%D0%BD%D1%86%D0%B8"
     }
   },
   "levon-orbeli": {
@@ -717,8 +717,8 @@ export const directoryPortraits: Record<string, Required<Pick<Person, 'portrait'
   "harutyun-shmavonyan": {
     portrait: "/images/armenian-people/directory/harutyun-shmavonyan.webp",
     portraitCredit: {
-      label: "Rangan Datta Wiki · CC BY-SA 4.0",
-      url: "https://commons.wikimedia.org/wiki/File:Harutyun_Shmavonyan.jpg"
+      label: "«Ազդարար» հանդես · Հարություն Շմավոնյանը պարբերականը ձեռքին · Ազատ արտոնագիր նշված չէ",
+      url: "https://azdararmagazine.wordpress.com/about/"
     }
   },
 }
