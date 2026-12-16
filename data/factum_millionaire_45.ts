@@ -60,8 +60,8 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
         "question": "Ո՞ր առարկայով են սովորաբար գրում թղթի վրա։",
         "answers": [
           "Գրիչ",
-          "Ակնոց",
-          "Գդալ",
+          "Գծագրական քանոն",
+          "Ռետին",
           "Տնային աշխատանքի նկատմամբ լավատեսություն"
         ],
         "correct": 0,
@@ -416,7 +416,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Պանիր",
           "Մեղր",
           "Աղ",
-          "Ծաղիկների հաշվապահական հաշվետվություն"
+          "Կարագ"
         ],
         "correct": 1,
         "hint": "Պատրաստվում է հիմնականում նեկտարից։",
@@ -428,7 +428,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Քամելեոն",
           "Կենգուրու",
           "Դելֆին",
-          "Ներկերի խանութի տնօրենը"
+          "Կրիա"
         ],
         "correct": 0,
         "hint": "Սողուն է։",
@@ -442,7 +442,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "5",
           "7",
           "6",
-          "Այնքան, որքան կհասցնի նկարիչը"
+          "8"
         ],
         "correct": 2,
         "hint": "Անվան մեջ թիվն արդեն կա։",
@@ -454,7 +454,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Սիրիուս",
           "Պրոքսիմա Կենտավրոս",
           "Վեգա",
-          "Լուսնի գիշերային հերթապահը"
+          "Բետելգեյզե"
         ],
         "correct": 1,
         "hint": "Կենտավրոսի աստղային համակարգի մաս է։",
@@ -468,7 +468,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Աֆրիկա",
           "Ասիա",
           "Ավստրալիա",
-          "Սառնարանի վերին դարակում"
+          "Հարավային Ամերիկա"
         ],
         "correct": 0,
         "hint": "Աշխարհի ամենամեծ տաք անապատն է։",
@@ -480,7 +480,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Աթենք",
           "Հռոմ",
           "Փարիզ",
-          "Գլադիատորների հանգստյան տունը"
+          "Նեապոլ"
         ],
         "correct": 1,
         "hint": "Իտալիայի մայրաքաղաքն է։",
@@ -493,7 +493,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
         "answers": [
           "Արծաթ",
           "Պղինձ",
-          "Դպրոցական մեդալի փայլը",
+          "Ալյումին",
           "Ոսկի"
         ],
         "correct": 3,
@@ -506,7 +506,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Վոլֆրամ",
           "Վանադիում",
           "Վիսմութ",
-          "Wi-Fi-ի մարտկոց"
+          "Տանտալ"
         ],
         "correct": 0,
         "hint": "Նշանը գալիս է wolfram անվանումից։",
@@ -520,7 +520,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Մուրացան",
           "Րաֆֆի",
           "Նար-Դոս",
-          "Գրադարանի գաղտնի այցելուն"
+          "Շիրվանզադե"
         ],
         "correct": 1,
         "hint": "Նա գրել է նաև «Սամվել» վեպը։",
@@ -532,7 +532,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Ռենե Մագրիտ",
           "Սալվադոր Դալի",
           "Պաբլո Պիկասո",
-          "Ժամագործը՝ վատ երազից հետո"
+          "Խոան Միրո"
         ],
         "correct": 1,
         "hint": "Իսպանացի սյուրռեալիստ է։",
@@ -546,7 +546,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Մարս",
           "Վեներա",
           "Երկիր",
-          "Տիեզերագնացի արձակուրդային կղզի"
+          "Մերկուրի"
         ],
         "correct": 0,
         "hint": "Կարմիր մոլորակն է։",
@@ -558,7 +558,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "1618",
           "1648",
           "1688",
-          "Երբ դիվանագետները վերջապես գտան ընդհանուր օրացույց"
+          "1713"
         ],
         "correct": 1,
         "hint": "Այն ավարտեց Երեսնամյա պատերազմը։",
@@ -808,7 +808,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Արեգակ",
           "Լուսին",
           "Մարս",
-          "Գիշերային հերթափոխի լամպ"
+          "Վեներա"
         ],
         "correct": 1,
         "hint": "Տեսանելի է գիշերային երկնքում։",
@@ -820,7 +820,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Ութոտնուկ",
           "Դելֆին",
           "Շնաձուկ",
-          "Սրտաբանության բաժնի գլխավոր ութոտնուկը"
+          "Ծովաձիուկ"
         ],
         "correct": 0,
         "hint": "Ունի ութ թև։",
@@ -834,7 +834,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Կարմիր",
           "Սև",
           "Կանաչ",
-          "Ներկերի ընտանեկան վեճ"
+          "Մանուշակագույն"
         ],
         "correct": 2,
         "hint": "Խոտի սովորական գույնն է։",
@@ -846,7 +846,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Սալվադոր Դալի",
           "Պաբլո Պիկասո",
           "Կլոդ Մոնե",
-          "Կտավի վրա տեղ չգտած նկարիչը"
+          "Անրի Մատիս"
         ],
         "correct": 1,
         "hint": "Կուբիզմի նշանավոր ներկայացուցիչներից է։",
@@ -860,7 +860,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Բարոմետր",
           "Ջերմաչափ",
           "Վոլտմետր",
-          "Եղանակի մասին բողոքող հարևան"
+          "Խոնավաչափ"
         ],
         "correct": 0,
         "hint": "Անունը կապված է ճնշման չափման հետ։",
@@ -872,7 +872,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Ուրան",
           "Սատուրն",
           "Նեպտուն",
-          "Ծովի աստծու անձնական ավտոտնակը"
+          "Յուպիտեր"
         ],
         "correct": 2,
         "hint": "Արեգակնային համակարգի ութերորդ մոլորակն է։",
@@ -885,7 +885,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
         "answers": [
           "Գլյուկոզ",
           "Ջուր",
-          "Սուրճի գաղտնի բաղադրատոմս",
+          "ՌՆԹ",
           "ԴՆԹ"
         ],
         "correct": 3,
@@ -898,7 +898,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Ֆելդսպատներ",
           "Ադամանդ",
           "Գրաֆիտ",
-          "Քարերի ընտանեկան հավաքածու"
+          "Կալցիտ"
         ],
         "correct": 0,
         "hint": "Դրանք սիլիկատային հանքանյութեր են։",
@@ -912,7 +912,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Տիգրան Մեծ",
           "Տրդատ Գ",
           "Արտաշես Ա",
-          "Պալատի գլխավոր զանգահար"
+          "Պապ"
         ],
         "correct": 1,
         "hint": "Ավանդաբար կապվում է Գրիգոր Լուսավորչի գործունեության հետ։",
@@ -924,7 +924,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "1455",
           "1512",
           "1600",
-          "Երբ տպիչը վերջապես միացրեց Wi-Fi-ը"
+          "1565"
         ],
         "correct": 1,
         "hint": "Հակոբ Մեղապարտի անունն է կապված դրա հետ։",
@@ -938,7 +938,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Ալֆրեդ Վեգեներ",
           "Չարլզ Դարվին",
           "Ջեյմս Հաթոն",
-          "Քարտեզը շուռ տված ծովագնացը"
+          "Չարլզ Լայել"
         ],
         "correct": 0,
         "hint": "Գերմանացի գիտնական էր։",
@@ -950,7 +950,7 @@ export const millionaireQuestionPairs: MillionaireQuestionPair[][] = [
           "Էվկլիդես",
           "Գաուս",
           "Էյլեր",
-          "Պարզ թվերի հաշվապահը"
+          "Պյութագորաս"
         ],
         "correct": 0,
         "hint": "Ապացույցը ներկայացված է «Էլեմենտներ»-ում։",
