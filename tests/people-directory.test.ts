@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { armenianPeople } from '../data/content'
 import { biography as kirk } from '../data/biographies/Kirk_Kerkorian_Biography'
 import { directoryPeople, extraMonuments } from '../data/directoryPeople'
@@ -64,4 +64,25 @@ test('stage names remain searchable in the biography and monument photos are kep
   const scholar = directoryPeople.find(p => p.id === 'manuk-abeghyan')
   assert.match(scholar?.portraitCredit?.url || '', /fundamentalarmenology.am/)
   assert.ok(extraMonuments.some(m => m.personId === scholar?.id && m.image?.src !== scholar?.portrait))
+})
+
+test('professional portraits keep the camera, books and medals visible without stamp captions', async () => {
+  const { extendProfile } = await import('../data/profileAdditions')
+  const get = (id: string) => extendProfile(directoryPeople.find(person => person.id === id)!)
+  const photographer = get('yousuf-karsh')
+  assert.match(photographer.bio, /կանադահայ լուսանկարիչ/i)
+  assert.equal(photographer.portraitFrame, undefined)
+  const photo = readFileSync(new URL('../public'+photographer.portrait, import.meta.url))
+  // A complete Chris Lund photograph includes the camera to the right of Karsh.
+  const { default: sharp } = await import('sharp')
+  const { width, height } = await sharp(photo).metadata()
+  assert.equal(width, 500)
+  assert.equal(height, 489)
+  for (const id of ['azaryan', 'shahinyan', 'voskan-yerevantsi']) {
+    const { portrait, portraitFrame } = get(id)
+    assert.equal(portraitFrame?.src, portrait)
+    assert.ok(portraitFrame && portraitFrame.bounds[5] >= 470)
+  }
+  assert.deepEqual(extraMonuments.filter(site => site.personId === 'azaryan').map(site => site.openedYear).sort(), [2022, 2024])
+  assert.equal(extraMonuments.find(site => site.personId === 'hovhannes-lazaryan')?.installedYear, 1822)
 })

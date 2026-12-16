@@ -620,22 +620,9 @@ export const additionalWorks: Record<string, Record<string, PersonWork>> = {
 }
 
 const scans: Record<string, NonNullable<Person['portraitFrame']>['bounds']> = {
-  azaryan: [
-    500,
-    498,
-    103,
-    15,
-    359,
-    342
-  ],
-  shahinyan: [
-    500,
-    499,
-    99,
-    15,
-    383,
-    374
-  ],
+  // Include the gymnasts' medals below the faces, inside the stamp lettering.
+  azaryan: [500, 498, 95, 15, 365, 478],
+  shahinyan: [500, 499, 92, 15, 394, 479],
   kojoyan: [
     481,
     640,

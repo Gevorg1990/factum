@@ -808,6 +808,72 @@ export const kirkKerkorianMonuments: PersonMonument[] = [
 // Additional sites for the CMS directory. Keep the legacy filtered list intact.
 export const directoryMonuments: PersonMonument[] = [
   {
+    id: "hovhannes-lazaryan-moscow",
+    personId: "hovhannes-lazaryan",
+    name: "Լազարյան ճեմարանի հիմնադիրների հուշասյունը",
+    city: "Մոսկվա",
+    location: "Հայկական նրբանցք, նախկին Լազարյան ճեմարանի շենքի բակ, այժմ՝ ՌԴ-ում ՀՀ դեսպանություն",
+    installedYear: 1822,
+    image: {
+      src: "/images/monuments/people/hovhannes-lazaryan-moscow.webp",
+      alt: "Հովհաննես և Հովակիմ Լազարյանների դիմաքանդակներով հուշասյունը Մոսկվայի Լազարյան ճեմարանի առջև",
+      credit: "NVO · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Moscow,_embassy_of_Armenia_(2).jpg",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
+      fit: "contain"
+    },
+    source: {
+      name: "Մոսկվայի հայկական թանգարան · Լազարյան ճեմարանի հիմնադիրների հուշասյունը",
+      url: "https://www.armmuseum.ru/news-blog/2018/9/2/-"
+    }
+  },
+  {
+    id: "azaryan-school",
+    personId: "azaryan",
+    name: "Ալբերտ Ազարյանի կիսանդրին",
+    city: "Երևան",
+    location: "Մոսկովյան 3, Ալբերտ Ազարյանի անվան մարմնամարզության մարզադպրոցի բակ",
+    installedYear: 2022,
+    openedYear: 2022,
+    sculptor: "Գերասիմ Շահվերդյան",
+    image: {
+      src: "/images/monuments/people/azaryan-school.webp",
+      alt: "Մեդալներով պատկերված Ալբերտ Ազարյանի կիսանդրին մարզադպրոցի բակում",
+      credit: "Երևանի քաղաքապետարան · Visit Yerevan",
+      sourceUrl: "https://visityerevan.am/places/details/355/am/",
+      license: "Ազատ արտոնագիր նշված չէ",
+      licenseUrl: "https://visityerevan.am/places/details/355/am/",
+      fit: "contain"
+    },
+    source: {
+      name: "Երևանի քաղաքապետարան · Ալբերտ Ազարյանի կիսանդրու բացումը",
+      url: "https://yerevan.am/hy/news/erewanowm-bats-vel-e-albert-azaryani-kisandrin/"
+    }
+  },
+  {
+    id: "azaryan-pantheon",
+    personId: "azaryan",
+    name: "Ալբերտ Ազարյանի արձանը Կոմիտասի անվան պանթեոնում",
+    city: "Երևան",
+    location: "Կոմիտասի անվան զբոսայգու պանթեոն, Ալբերտ Ազարյանի շիրիմ",
+    openedYear: 2024,
+    sculptor: "Գոռ Դավթյան",
+    image: {
+      src: "/images/monuments/people/azaryan-pantheon.webp",
+      alt: "Օղակների վրա «Ազարյանական խաչ» վարժությունը կատարող մարզիկի բրոնզե արձանը",
+      credit: "«Հետք»",
+      sourceUrl: "https://hetq.am/en/article/169226",
+      license: "Ազատ արտոնագիր նշված չէ",
+      licenseUrl: "https://hetq.am/en/article/169226",
+      fit: "contain"
+    },
+    source: {
+      name: "«Հետք» · Ալբերտ Ազարյանի արձանը Կոմիտասի անվան պանթեոնում",
+      url: "https://hetq.am/en/article/169226"
+    }
+  },
+  {
     id: "sundukyan-yerevan",
     personId: "sundukyan",
     name: "Գաբրիել Սունդուկյանի հուշարձան",

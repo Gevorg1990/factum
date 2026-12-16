@@ -568,6 +568,10 @@ export const directoryPortraits: Record<string, Required<Pick<Person, 'portrait'
   },
   "noubar-afeyan": {
     portrait: "/images/armenian-people/directory/noubar-afeyan.webp",
+    portraitFrame: {
+      src: "/images/armenian-people/directory/noubar-afeyan.webp",
+      bounds: [500, 436, 0, 0, 417, 436],
+    },
     portraitCredit: {
       label: "Voice of America · Հայկական ծառայություն · Հանրային սեփականություն",
       url: "https://commons.wikimedia.org/wiki/File:Noubar_Afeyan_July_2022_%282%29.jpg"
@@ -666,6 +670,10 @@ export const directoryPortraits: Record<string, Required<Pick<Person, 'portrait'
   },
   "voskan-yerevantsi": {
     portrait: "/images/armenian-people/directory/voskan-yerevantsi.webp",
+    portraitFrame: {
+      src: "/images/armenian-people/directory/voskan-yerevantsi.webp",
+      bounds: [500, 496, 10, 20, 307, 482],
+    },
     portraitCredit: {
       label: "ՀՀ կենտրոնական բանկ · հուշադրամի պատկեր · Հանրային սեփականություն",
       url: "https://commons.wikimedia.org/wiki/File:AM-2014-1000dram-Voskan-b.png"
