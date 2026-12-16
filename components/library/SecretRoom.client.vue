@@ -408,7 +408,7 @@ onBeforeUnmount(stopListening)
 .secret-question h3{margin-bottom:10px;font-size:15px}
 .reward-actions{justify-content:flex-start}
 .secret-reward{display:flex;align-items:center;gap:15px;margin-top:12px}
-.secret-reward img{object-fit:cover;border-radius:4px}
+.secret-reward img{object-fit:contain;border-radius:4px}
 .secret-reward p{margin-bottom:6px;color:#c9b9a3}
 
 .hidden-letter{display:grid;gap:4px;width:min(100%,440px);margin:12px auto;padding:12px 17px;border:1px solid #bf8e53;border-radius:6px;background:#f0d6a7;color:#372417;text-align:left;font-size:13px;line-height:1.6}
