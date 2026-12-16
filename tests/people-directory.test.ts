@@ -28,7 +28,7 @@ test('Each new monument has an attributed site photograph, date and existing pro
     assert.ok(!ids.has(m.id),m.id)
     ids.add(m.id)
     assert.ok(directoryPeople.some(p => p.id === m.personId))
-    assert.ok(m.location && m.city && (m.installedYear || m.openedYear))
+    assert.ok(m.location && m.city && (m.installedYear || m.openedYear || m.installedPeriod))
     assert.ok(m.source.url.startsWith('https://'))
     assert.ok(m.image?.credit && m.image?.license && m.image?.sourceUrl.startsWith('https://'))
     assert.ok(m.image && existsSync(new URL('../public'+m.image.src, import.meta.url)), m.id)

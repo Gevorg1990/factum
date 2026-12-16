@@ -1,20 +1,15 @@
 <script setup lang="ts">
 import {ArrowRight, BookOpen, Images, Star} from 'lucide-vue-next'
-import { people } from '~/data/content'
-import { workDetails } from '~/data/peopleWorks'
-import { localPortraits, portraitCredits } from '~/data/personPortraits'
+import type { Person } from '~/data/personTypes'
 import type { PersonCatalogPage } from '~/shared/personCatalog'
 
 const route = useRoute()
-const publishedPeople = await usePublishedContent('PERSON', people.filter(item => item.id === route.params.id), {key:String(route.params.id)})
+const publishedPeople = await usePublishedContent<Person>('PERSON', [], {key:String(route.params.id)})
 const person = computed(() => publishedPeople[0])
 const portraitMetadata = computed(() => {
   const profile = person.value
   if (!profile) return
-  const localPortrait = localPortraits[profile.id]
-  const contentUrl = profile.portrait || localPortrait
-  const credit = profile.portraitCredit
-    ?? ((!profile.portrait || profile.portrait === localPortrait) ? portraitCredits[profile.id] : undefined)
+  const { portrait: contentUrl, portraitCredit: credit } = profile
   if (!contentUrl || !credit) return
 
   return {
@@ -50,7 +45,7 @@ async function loadMoreCatalog() {
 }
 const selectedWork = ref<string | null>(null)
 const publishedWorks = await usePublishedContent<any>('WORK', [], {subject:String(route.params.id)})
-const details = computed(() => publishedWorks.length ? Object.fromEntries(publishedWorks.map(work => [work.title,work])) : person.value ? workDetails[person.value.id] || {} : {})
+const details = computed(() => publishedWorks.length ? Object.fromEntries(publishedWorks.map(work => [work.title,work])) : {})
 const workGroups = computed(() => {
   const groups: { title: string; items: { work: string; index: number }[] }[] = []
   for (const [index, work] of (person.value?.works || []).entries()) {

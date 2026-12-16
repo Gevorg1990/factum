@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BookFace from '~/components/library/BookFace.vue'
 import {ArrowLeft,BookOpen,ChevronDown,ChevronUp,Compass,Feather,KeyRound,LockKeyhole,Mic,Volume2,X} from 'lucide-vue-next'
 import type {LibraryBook} from '~/data/library/catalog'
 import {hallKeyBookId,hiddenBookKey,hiddenHallKey,useChamberProgress} from '~/utils/library/chamberProgress'
@@ -324,7 +325,7 @@ onBeforeUnmount(stopListening)
     <section v-else class="secret-question" aria-label="Հայտնաբերված գիրքը">
      <p v-if="!reward">Այս գիրքը ներկայում հասանելի չէ։</p>
      <div v-if="reward&&solved.includes(selected.id)" class="secret-reward">
-      <img :src="reward.cover" :alt="`${reward.title} գրքի շապիկ`" width="54" height="78" loading="lazy"/>
+      <BookFace :src="reward.cover" :alt="`${reward.title} գրքի շապիկ`" loading="lazy"/>
       <div><strong>{{reward.title}}</strong><p>{{reward.author}}</p><div class="reward-actions">
        <button type="button" @click="emit('book',reward.id,false)"><BookOpen :size="16"/>Կարդալ</button>
        <button v-if="reward.hasAudio" type="button" @click="emit('book',reward.id,true)"><Volume2 :size="16"/>Լսել</button>
@@ -408,7 +409,7 @@ onBeforeUnmount(stopListening)
 .secret-question h3{margin-bottom:10px;font-size:15px}
 .reward-actions{justify-content:flex-start}
 .secret-reward{display:flex;align-items:center;gap:15px;margin-top:12px}
-.secret-reward img{object-fit:contain;border-radius:4px}
+.secret-reward .book-face{width:54px;height:78px;object-fit:contain;border-radius:4px}
 .secret-reward p{margin-bottom:6px;color:#c9b9a3}
 
 .hidden-letter{display:grid;gap:4px;width:min(100%,440px);margin:12px auto;padding:12px 17px;border:1px solid #bf8e53;border-radius:6px;background:#f0d6a7;color:#372417;text-align:left;font-size:13px;line-height:1.6}

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { localPortraits } from '~/data/personPortraits'
+import type { Person } from '~/data/personTypes'
 import { categoryMedia } from '~/utils/categoryMedia'
 import { optimizedImage } from '~/data/optimizedImages'
-import { subjects as legacySubjects, collectionSubjects, armenianPeople as legacyPeople, timeline as legacyTimeline, facts as legacyFacts } from '~/data/content'
+import { subjects as legacySubjects, collectionSubjects, timeline as legacyTimeline, facts as legacyFacts } from '~/data/content'
 import { selectHomeFacts } from '~/utils/homeFacts'
 import { cardTheme, gameAccents } from '~/data/cardThemes'
 import { ArrowRight, Sparkles, BookOpen, CircleHelp, Brain, LibraryBig, Images, Users, Globe2, ChevronRight, ChevronLeft } from 'lucide-vue-next'
@@ -21,7 +21,7 @@ const statsItems = [
 
 const [subjects, armenianPeople, timeline, facts] = await Promise.all([
   usePublishedContent('CATEGORY',[...legacySubjects,...collectionSubjects.map(item=>({...item,img:item.slug}))]),
-  usePublishedContent('PERSON',legacyPeople,{limit:100,armenian:true,view:'featured'}),
+  usePublishedContent<Person>('PERSON',[],{limit:100,armenian:true,view:'featured'}),
   usePublishedContent<typeof legacyTimeline[number] & { id?: string }>('EVENT',legacyTimeline,{limit:20}),
   usePublishedContent('FACT',legacyFacts,{limit:24}),
 ])
@@ -150,7 +150,7 @@ async function nextPerson(direction: number) {
   requestedPersonIndex = (requestedPersonIndex + direction + featuredPeople.value.length) % featuredPeople.value.length
   const nextIndex = requestedPersonIndex
   const person = featuredPeople.value[nextIndex]
-  const portrait = person && (person.portrait || localPortraits[person.id])
+  const portrait = person?.portrait
   if (portrait) {
     const image = new Image()
     image.src = portrait

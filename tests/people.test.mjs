@@ -46,7 +46,7 @@ test('people search covers the full catalog, combines with categories, and reset
   // setup is invoked directly in this unit harness, outside a mounted instance.
   code = code.replace('withAsyncContext as _withAsyncContext, ', '')
   code = `const _withAsyncContext=fn=>[fn(),()=>{}];` + code
-  code = `const usePublishedContent=async(_kind,fallback)=>fallback;` + code
+  code = `const usePublishedContent=async()=>${JSON.stringify(armenianPeople)};` + code
   const component = (await import(encodeModule(code))).default
   const scope = effectScope()
   try {
@@ -319,16 +319,21 @@ test('Alikhanov scientific work entries preserve all six requested periods', () 
   }
 })
 
-test('published Armenian profiles match every actual local portrait and share one image map', () => {
+test('archival images stay on the server and every public portrait comes from the CMS', () => {
   const files = readdirSync(new URL('../public/images/armenian-people/', import.meta.url)).filter(name => /\.(?:jpe?g|png|webp|avif)$/i.test(name)).sort()
   assert.deepEqual(Object.values(armenianPortraits).map(path => path.split('/').at(-1)).sort(), files)
   assert.deepEqual(armenianPeople.map(person => person.id).sort(), Object.keys(armenianPortraits).filter(id => id !== 'mkhitaryan').sort())
   for (const person of armenianPeople) assert.ok(existsSync(new URL('../public' + armenianPortraits[person.id], import.meta.url)), person.id)
   assert.ok(!people.some(person => person.isArmenian && !armenianPortraits[person.id]))
   const portrait = readFileSync(new URL('../components/PersonPortrait.vue', import.meta.url), 'utf8')
-  assert.ok(portrait.includes("from '~/data/personPortraits'"))
+  assert.match(portrait, /props\.person\.portrait/)
+  assert.match(portrait, /frame\.src !== portraitUrl\.value/)
+  assert.doesNotMatch(portrait, /localPortraits|personPortraits|useFetch|api\/portrait/)
+  assert.match(portrait, /loading="lazy"/)
   for (const file of ['pages/index.vue', 'pages/people/index.vue', 'pages/people/[id].vue']) {
-    assert.match(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), /<PersonPortrait\b/)
+    const view = readFileSync(new URL('../' + file, import.meta.url), 'utf8')
+    assert.match(view, /<PersonPortrait\b/)
+    assert.doesNotMatch(view, /localPortraits|personPortraits|legacyPeople/)
   }
 })
 

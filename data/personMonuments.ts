@@ -9,6 +9,7 @@ export interface PersonMonument {
   openedYear?: number
   openedDate?: string
   installedYear?: number
+  installedPeriod?: string
   sculptor?: string
   architect?: string
   image?: {
@@ -562,13 +563,204 @@ export const monumentRecords: PersonMonument[] = [
     image: commonsImage('Ջիվան Գասպարյանի հուշաքարը Կոմիտասի անվան զբոսայգու պանթեոնում.jpg', 'Ջիվան Գասպարյանի մահարձանը Երևանի Կոմիտասի անվան պանթեոնում', 'Արարատ Թրվանց'),
     source: { name: 'Հայաստանի հանրային ռադիո', url: 'https://en.armradio.am/2022/07/06/djivan-gasparyans-bronze-bust-unveiled-at-komitas-pantheon-in-yerevan/' },
   },
+  {
+    id: "khachaturian-arabkir",
+    personId: "khachaturian",
+    name: "Արամ Խաչատրյանի կիսանդրի",
+    city: "Երևան",
+    location: "Արաբկիր, Արամ Խաչատրյան փողոցի 19 շենքի հարևանությամբ",
+    installedYear: 2013,
+    sculptor: "Գևորգ Գևորգյան",
+    image: {
+      src: "/images/monuments/people/khachaturian-arabkir.webp",
+      alt: "Արամ Խաչատրյանի կիսանդրի · Երևան · Արաբկիր, Արամ Խաչատրյան փողոցի 19 շենքի հարևանությամբ",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D4%B1%D6%80%D5%A1%D5%B4_%D4%BD%D5%A1%D5%B9%D5%A1%D5%BF%D6%80%D5%B5%D5%A1%D5%B6%D5%AB_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB_1.jpg",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Արամ Խաչատրյանի կիսանդրի (Երևան)",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D6%80%D5%A1%D5%B4_%D4%BD%D5%A1%D5%B9%D5%A1%D5%BF%D6%80%D5%B5%D5%A1%D5%B6%D5%AB_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB_%28%D4%B5%D6%80%D6%87%D5%A1%D5%B6%29"
+    }
+  },
+  {
+    id: "komitas-vagharshapat",
+    personId: "komitas",
+    name: "Կոմիտասի հուշարձան",
+    city: "Վաղարշապատ",
+    location: "Կոմիտասի հրապարակ",
+    installedYear: 1969,
+    sculptor: "Երվանդ Քոչար",
+    image: {
+      src: "/images/monuments/people/komitas-vagharshapat.webp",
+      alt: "Կոմիտասի հուշարձան · Վաղարշապատ · Կոմիտասի հրապարակ",
+      credit: "Arman musikyan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Komitas_Statues_in_Ejmicin_002.JPG",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Կոմիտասի հուշարձան (Վաղարշապատ)",
+      url: "https://hy.wikipedia.org/wiki/%D4%BF%D5%B8%D5%B4%D5%AB%D5%BF%D5%A1%D5%BD%D5%AB_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_%28%D5%8E%D5%A1%D5%B2%D5%A1%D6%80%D5%B7%D5%A1%D5%BA%D5%A1%D5%BF%29"
+    }
+  },
+  {
+    id: "komitas-paris",
+    personId: "komitas",
+    name: "Կոմիտասի հուշարձան",
+    city: "Փարիզ",
+    location: "8-րդ շրջան, Cours Albert-Ier, Place du Canada",
+    openedYear: 2003,
+    openedDate: "2003 թ. ապրիլի 24",
+    sculptor: "Դավիթ Երևանցի",
+    image: {
+      src: "/images/monuments/people/komitas-paris.webp",
+      alt: "Կոմիտասի հուշարձան · Փարիզ · 8-րդ շրջան, Cours Albert-Ier, Place du Canada",
+      credit: "Enirack · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Monument_Komitas_%C3%A0_Paris.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Փարիզի քաղաքապետարան · Կոմիտասի հուշարձան",
+      url: "https://a06-v7.apps.paris.fr/a06/jsp/site/Portal.jsp?id_document=11484&items_per_page=100&page=ods-solr.display_document&query=sdf&sort_name=&sort_order=&terms=sdf"
+    }
+  },
+  {
+    id: "sayat-nova-gyumri",
+    personId: "sayat-nova",
+    name: "Սայաթ-Նովայի հուշարձան",
+    city: "Գյումրի",
+    location: "Սայաթ-Նովա փողոց",
+    installedYear: 2015,
+    sculptor: "Արտուշ Պապոյան",
+    image: {
+      src: "/images/monuments/people/sayat-nova-gyumri.webp",
+      alt: "Սայաթ-Նովայի հուշարձան · Գյումրի · Սայաթ-Նովա փողոց",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D5%8D%D5%A1%D5%B5%D5%A1%D5%A9-%D5%86%D5%B8%D5%BE%D5%A1%2C_%D4%B3%D5%B5%D5%B8%D6%82%D5%B4%D6%80%D5%AB.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Արմենպրես · Սայաթ-Նովայի արձանի տեղադրումը Գյումրիում",
+      url: "https://armenpress.am/hy/article/804045"
+    }
+  },
+  {
+    id: "sayat-nova-khanjyan",
+    personId: "sayat-nova",
+    name: "Սայաթ-Նովայի կիսանդրի",
+    city: "Երևան",
+    location: "Սայաթ-Նովայի պողոտայի և Խանջյան փողոցի խաչմերուկ",
+    installedYear: 2009,
+    sculptor: "Թորոս Ռասթկելենյան",
+    image: {
+      src: "/images/monuments/people/sayat-nova-khanjyan.webp",
+      alt: "Սայաթ-Նովայի կիսանդրի · Երևան · Սայաթ-Նովայի պողոտայի և Խանջյան փողոցի խաչմերուկ",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%C2%AB%D5%8D%D5%A1%D5%B5%D5%A1%D5%A9-%D5%86%D5%B8%D5%BE%D5%A1%D5%B5%D5%AB%C2%BB_%D5%A2%D6%80%D5%B8%D5%B6%D5%A6%D5%A1%D5%B1%D5%B8%D6%82%D5%B5%D5%AC_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB.jpg",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Սայաթ-Նովայի կիսանդրի (Երևան)",
+      url: "https://hy.wikipedia.org/wiki/%D5%8D%D5%A1%D5%B5%D5%A1%D5%A9-%D5%86%D5%B8%D5%BE%D5%A1%D5%B5%D5%AB_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB_%28%D4%B5%D6%80%D6%87%D5%A1%D5%B6%29"
+    }
+  },
+  {
+    id: "tatevatsi-goris",
+    personId: "tatevatsi",
+    name: "Գրիգոր Տաթևացու հուշարձան",
+    city: "Գորիս",
+    location: "Գրիգոր Տաթևացու հրապարակ",
+    openedYear: 2010,
+    openedDate: "2010 թ. հոկտեմբերի 16",
+    sculptor: "Նարեկ Օրդյան",
+    architect: "Սևադա Զաքարյան",
+    image: {
+      src: "/images/monuments/people/tatevatsi-goris.webp",
+      alt: "Գրիգոր Տաթևացու հուշարձան · Գորիս · Գրիգոր Տաթևացու հրապարակ",
+      credit: "Արարատ Թրվանց · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D4%B3%D6%80%D5%AB%D5%A3%D5%B8%D6%80_%D5%8F%D5%A1%D5%A9%D6%87%D5%A1%D6%81%D5%B8%D6%82_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6%D5%A8_%D4%B3%D5%B8%D6%80%D5%AB%D5%BD%D5%B8%D6%82%D5%B4%D5%9D_%D4%B3%D6%80%D5%AB%D5%A3%D5%B8%D6%80_%D5%8F%D5%A1%D5%A9%D6%87%D5%A1%D6%81%D5%B8%D6%82_%D5%A1%D5%B6%D5%BE%D5%A1%D5%B6_%D5%B0%D6%80%D5%A1%D5%BA%D5%A1%D6%80%D5%A1%D5%AF%D5%B8%D6%82%D5%B4.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Գրիգոր Տաթևացու հուշարձան (Գորիս)",
+      url: "https://hy.wikipedia.org/wiki/%D4%B3%D6%80%D5%AB%D5%A3%D5%B8%D6%80_%D5%8F%D5%A1%D5%A9%D6%87%D5%A1%D6%81%D5%B8%D6%82_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_%28%D4%B3%D5%B8%D6%80%D5%AB%D5%BD%29"
+    }
+  },
+  {
+    id: "teryan-chinari",
+    personId: "teryan",
+    name: "Վահան Տերյանի արձան",
+    city: "Երևան",
+    location: "Մալաթիա-Սեբաստիա, Չինարի պուրակ",
+    installedYear: 2007,
+    sculptor: "Նիկողայոս Նիկողոսյան",
+    image: {
+      src: "/images/monuments/people/teryan-chinari.webp",
+      alt: "Վահան Տերյանի արձան · Երևան · Մալաթիա-Սեբաստիա, Չինարի պուրակ",
+      credit: "Armineaghayan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D5%8E%D5%A1%D5%B0%D5%A1%D5%B6_%D5%8F%D5%A5%D6%80%D5%B5%D5%A1%D5%B6_%2811%29.JPG",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Վահան Տերյանի հուշարձան (Երևան, Մալաթիա-Սեբաստիա)",
+      url: "https://hy.wikipedia.org/wiki/%D5%8E%D5%A1%D5%B0%D5%A1%D5%B6_%D5%8F%D5%A5%D6%80%D5%B5%D5%A1%D5%B6%D5%AB_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_%28%D4%B5%D6%80%D6%87%D5%A1%D5%B6%2C_%D5%84%D5%A1%D5%AC%D5%A1%D5%A9%D5%AB%D5%A1-%D5%8D%D5%A5%D5%A2%D5%A1%D5%BD%D5%BF%D5%AB%D5%A1%29"
+    }
+  },
+  {
+    id: "tumanyan-dsegh",
+    personId: "tumanyan",
+    name: "Հովհաննես Թումանյանի հուշարձան",
+    city: "Դսեղ",
+    location: "Գյուղի կենտրոն",
+    installedYear: 1969,
+    sculptor: "Ղուկաս Չուբարյան",
+    architect: "Լիպարիտ Սադոյան",
+    image: {
+      src: "/images/monuments/people/tumanyan-dsegh.webp",
+      alt: "Հովհաննես Թումանյանի հուշարձան · Դսեղ · Գյուղի կենտրոն",
+      credit: "A.arpi.a · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D5%80%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_%D5%80%D5%B8%D5%BE%D5%B0%D5%A1%D5%B6%D5%B6%D5%A5%D5%BD_%D4%B9%D5%B8%D6%82%D5%B4%D5%A1%D5%B6%D5%B5%D5%A1%D5%B6%D5%AB%D5%B6%2C_%D4%B4%D5%BD%D5%A5%D5%B2_02.JPG",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Հովհաննես Թումանյանի հուշարձան (Դսեղ)",
+      url: "https://hy.wikipedia.org/wiki/%D5%80%D5%B8%D5%BE%D5%B0%D5%A1%D5%B6%D5%B6%D5%A5%D5%BD_%D4%B9%D5%B8%D6%82%D5%B4%D5%A1%D5%B6%D5%B5%D5%A1%D5%B6%D5%AB_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_%28%D4%B4%D5%BD%D5%A5%D5%B2%29"
+    }
+  },
+  {
+    id: "tumanyan-dsegh-museum",
+    personId: "tumanyan",
+    name: "Հովհաննես Թումանյանի կիսանդրի",
+    city: "Դսեղ",
+    location: "Հովհաննես Թումանյանի տուն-թանգարանի բակ",
+    installedYear: 1953,
+    sculptor: "Այծեմնիկ Ուրարտու",
+    image: {
+      src: "/images/monuments/people/tumanyan-dsegh-museum.webp",
+      alt: "Հովհաննես Թումանյանի կիսանդրի · Դսեղ · Հովհաննես Թումանյանի տուն-թանգարանի բակ",
+      credit: "A.arpi.a · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D5%80%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_%D5%80%D5%B8%D5%BE%D5%B0%D5%A1%D5%B6%D5%B6%D5%A5%D5%BD_%D4%B9%D5%B8%D6%82%D5%B4%D5%A1%D5%B6%D5%B5%D5%A1%D5%B6%D5%AB%D5%B6%2C_%D5%BF%D5%B8%D6%82%D5%B6-%D5%A9%D5%A1%D5%B6%D5%A3%D5%A1%D6%80%D5%A1%D5%B6%D5%AB_%D5%A2%D5%A1%D5%AF%D5%B8%D6%82%D5%B4%2C_%D5%A3._%D4%B4%D5%BD%D5%A5%D5%B2_01.jpg",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "ԱՐԼԻՍ · Լոռու մարզի հուշարձանների պետական ցուցակ, Դսեղ, կետ 41.1",
+      url: "https://arlis.am/hy/acts/210717/print/act_changes"
+    }
+  },
 ]
 
 export const personMonuments = monumentRecords.filter(monument => Boolean(armenianPortraits[monument.personId]))
 
-export function monumentMapUrl(monument: PersonMonument): string {
-  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${monument.name}, ${monument.city}, ${monument.location}`)
-}
+export { monumentMapUrl } from '../utils/monumentMap'
 
 // CMS-managed profile: source records are retained here without inserting a
 // second copy into the legacy client catalog. Publish these as MONUMENT records.
@@ -983,5 +1175,70 @@ export const directoryMonuments: PersonMonument[] = [
       name: "Հայերեն Վիքիպեդիա · Կարեն Դեմիրճյանի կիսանդրի",
       url: "https://hy.wikipedia.org/wiki/%D4%BF%D5%A1%D6%80%D5%A5%D5%B6_%D4%B4%D5%A5%D5%B4%D5%AB%D6%80%D5%B3%D5%B5%D5%A1%D5%B6%D5%AB_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB_%28%D4%B5%D6%80%D6%87%D5%A1%D5%B6%29"
     }
-  }
+  },
+  {
+    id: "proshyan-ashtarak",
+    personId: "proshyan",
+    name: "Պերճ Պռոշյանի կիսանդրի",
+    city: "Աշտարակ",
+    location: "Պերճ Պռոշյանի տուն-թանգարանի բակ",
+    installedYear: 1948,
+    sculptor: "Սուրեն Ստեփանյան",
+    image: {
+      src: "/images/monuments/people/proshyan-ashtarak.webp",
+      alt: "Պերճ Պռոշյանի կիսանդրի · Աշտարակ · Պերճ Պռոշյանի տուն-թանգարանի բակ",
+      credit: "Vahagn Grigoryan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D5%8A%D5%A5%D6%80%D5%B3_%D5%8A%D5%BC%D5%B8%D5%B7%D5%B5%D5%A1%D5%B6.JPG",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Պերճ Պռոշյանի կիսանդրի (Աշտարակ)",
+      url: "https://hy.wikipedia.org/wiki/%D5%8A%D5%A5%D6%80%D5%B3_%D5%8A%D5%BC%D5%B8%D5%B7%D5%B5%D5%A1%D5%B6%D5%AB_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB_%28%D4%B1%D5%B7%D5%BF%D5%A1%D6%80%D5%A1%D5%AF%29"
+    }
+  },
+  {
+    id: "tigranyan-yerevan",
+    personId: "armen-tigranyan",
+    name: "Արմեն Տիգրանյանի հուշարձան",
+    city: "Երևան",
+    location: "Օղակաձև զբոսայգի",
+    installedYear: 1987,
+    sculptor: "Արտաշես Հովսեփյան",
+    architect: "Էդմոնդ Տիգրանյան",
+    image: {
+      src: "/images/monuments/people/tigranyan-yerevan.webp",
+      alt: "Արմեն Տիգրանյանի հուշարձան · Երևան · Օղակաձև զբոսայգի",
+      credit: "Beko · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D4%B1%D6%80%D5%B4%D5%A5%D5%B6_%D5%8F%D5%AB%D5%A3%D6%80%D5%A1%D5%B6%D5%B5%D5%A1%D5%B6%D5%AB_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_%D4%B5%D6%80%D6%87%D5%A1%D5%B6%D5%AB_%D5%95%D5%B2%D5%A1%D5%AF%D5%A1%D5%B1%D6%87_%D5%A6%D5%A2%D5%B8%D5%BD%D5%A1%D5%B5%D5%A3%D5%B8%D6%82%D5%B4_01.png",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Արմեն Տիգրանյանի հուշարձան (Երևան)",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D6%80%D5%B4%D5%A5%D5%B6_%D5%8F%D5%AB%D5%A3%D6%80%D5%A1%D5%B6%D5%B5%D5%A1%D5%B6%D5%AB_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6_%28%D4%B5%D6%80%D6%87%D5%A1%D5%B6%29"
+    }
+  },
+  {
+    id: "tigranyan-gyumri",
+    personId: "armen-tigranyan",
+    name: "Արմեն Տիգրանյանի հուշարձան",
+    city: "Գյումրի",
+    location: "Արմեն Տիգրանյանի անվան զբոսայգի",
+    installedPeriod: "1960-ական թթ.",
+    sculptor: "Խաչատուր Իսկանդարյան",
+    architect: "Էդմոնդ Տիգրանյան",
+    image: {
+      src: "/images/monuments/people/tigranyan-gyumri.webp",
+      alt: "Արմեն Տիգրանյանի հուշարձան · Գյումրի · Արմեն Տիգրանյանի անվան զբոսայգի",
+      credit: "Arman musikyan · Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D4%B1%D6%80%D5%B4%D5%A5%D5%B6_%D5%8F%D5%AB%D5%A3%D6%80%D5%A1%D5%B6%D5%B5%D5%A1%D5%B6%D5%AB_%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6%D5%A8_%D4%B3%D5%B5%D5%B8%D6%82%D5%B4%D6%80%D5%AB%D5%B8%D6%82%D5%B4_01.jpg",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    source: {
+      name: "ԱՐԼԻՍ · Շիրակի մարզի անշարժ հուշարձանների պետական ցուցակ",
+      url: "https://www.arlis.am/hy/acts/12877"
+    }
+  },
 ]

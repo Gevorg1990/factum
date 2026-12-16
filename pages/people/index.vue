@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { armenianPeople as legacyPeople } from '~/data/content'
+import type { Person } from '~/data/personTypes'
 import { Search } from 'lucide-vue-next'
-const armenianPeople = await usePublishedContent('PERSON', legacyPeople,{armenian:true,view:'directory'})
+const armenianPeople = await usePublishedContent<Person>('PERSON', [],{armenian:true,view:'directory'})
 const search = ref('')
 const category = ref('all')
 const pageSize = 20

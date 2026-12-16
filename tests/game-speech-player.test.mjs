@@ -14,7 +14,7 @@ const { descriptor } = parse(readFileSync(new URL('../' + filename, import.meta.
 const script = compileScript(descriptor, { id: 'quiz-player-test' })
 const code = ts.transpileModule(script.content, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
 const tick = () => new Promise(resolve => setImmediate(resolve))
-function setup(topic = 'geography', fakeTimers = false, silentQuestions = false) {
+function setup(topic = 'geography', fakeTimers = false, silentQuestions = false, textOnly = false) {
   const timers = new Map()
   let timerId = 0
   const mounted = [], unmounted = [], audios = [], requests = [], utterances = [], recognitions = [], cues = [], roundModes = []
@@ -55,7 +55,7 @@ function setup(topic = 'geography', fakeTimers = false, silentQuestions = false)
     fetch: async (...args) => { requests.push(args); return fetcher(...args) },
   })
   const statusRequests = []
-  const props = vue.reactive({ topic, paused: false, silentQuestions })
+  const props = vue.reactive({ topic, paused: false, silentQuestions, textOnly })
   const quiz = exports.default.setup(props, { expose() {}, emit() {} })
   mounted.forEach(callback => callback())
   return { quiz, props, audios, requests, statusRequests, utterances, recognitions, cues, roundModes,
@@ -350,4 +350,25 @@ test('switching to earth interior pauses hidden quiz audio and feedback while pr
   await vue.nextTick()
   assert.equal(app.quiz.reading.value, false)
   app.dispose()
+})
+
+
+test('periodic table and capitals keep typed scoring without audio or a microphone', async () => {
+  for (const [topic, page, answer] of [['chemistry', 'pages/periodic-table.vue', 'Երկաթ'], ['geography', 'components/globe/Games.client.vue', 'Երևան']]) {
+    assert.match(readFileSync(new URL('../' + page, import.meta.url), 'utf8'), /<CapitalVoiceQuiz[^>]* text-only/)
+    const app = setup(topic, true, false, true)
+    app.quiz.start()
+    app.quiz.listen()
+    await app.quiz.readQuestion()
+    app.quiz.answer.value = answer
+    app.quiz.check()
+    assert.equal(app.quiz.score.value, 100)
+    app.advanceFeedback()
+    assert.equal(app.statusRequests.length, 0)
+    assert.equal(app.recognitions.length, 0)
+    assert.equal(app.requests.length, 0)
+    assert.equal(app.audios.length, 0)
+    assert.equal(app.cues.length, 0)
+    app.dispose()
+  }
 })

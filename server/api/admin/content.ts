@@ -135,6 +135,12 @@ export default defineEventHandler(async event => {
         const id = z.string().min(1).parse(query.id)
         const current = await tx.content.findUniqueOrThrow({where:{id}})
         if (current.kind !== fields.kind || current.key !== fields.key) throw createError({statusCode:400,statusMessage:'Նյութի տեսակը և սկզբնական ID-ն անփոփոխ են'})
+        if (fields.kind === 'PERSON' && (current.data as Prisma.JsonObject).portrait !== data.portrait) {
+          // These fields describe the former file. The public profile reads the
+          // new credit from the selected CMS media entry.
+          delete contentData.portraitFrame
+          delete contentData.portraitCredit
+        }
         const updated = await tx.content.updateMany({where:{id,version:version || 0},data:{...fields,data:contentData as Prisma.InputJsonValue,status,...publish,editorId:user.id,version:{increment:1}}})
         if (!updated.count) throw createError({statusCode:409,statusMessage:'Նյութը մեկ ուրիշն արդեն փոփոխել է։ Վերաբացիր այն ցանկից՝ վերջին տարբերակը ստանալու համար։'})
         record = await tx.content.findUniqueOrThrow({where:{id}})

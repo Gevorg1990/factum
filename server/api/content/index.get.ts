@@ -3,9 +3,11 @@ import { Prisma } from '@prisma/client'
 import { kindSchema } from '../../../shared/cms'
 import { db, databaseEnabled } from '../../utils/db'
 function publicProfile(data: Prisma.JsonValue) {
-  if (!data || typeof data !== 'object' || Array.isArray(data) || !Object.hasOwn(data, 'biographyDocument')) return data
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return data
   const profile = { ...data }
   delete profile.biographyDocument
+  // Detailed works are fetched separately from the published WORK records.
+  delete profile.workInformation
   return profile
 }
 
@@ -42,7 +44,7 @@ export default defineEventHandler(async event=>{
         'աբգդեզէըթժիլխծկհձղճմյնշոչպջռսվտրցւփքօֆ'), ${term}) > 0` : Prisma.empty}`
     const [items, counts] = await db.$transaction([
       db.$queryRaw<{id:string;name:string}[]>`SELECT key AS id, "publishedData"->>'name' AS name,
-        "publishedData"->>'portrait' AS portrait, "publishedData"->>'years' AS years,
+        "publishedData"->>'portrait' AS portrait, "publishedData"->'portraitFrame' AS "portraitFrame", "publishedData"->>'years' AS years,
         "publishedData"->>'role' AS role, "publishedData"->>'category' AS category,
         ${featured ? Prisma.sql`"publishedData"->>'bio'` : Prisma.sql`''`} AS bio
         FROM "Content" WHERE ${where} ORDER BY key LIMIT ${limit} OFFSET ${(page-1)*limit}`,

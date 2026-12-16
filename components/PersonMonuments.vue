@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { MapPin, CalendarDays, ArrowUpRight, Landmark } from 'lucide-vue-next'
-import { personMonuments, monumentMapUrl } from '~/data/personMonuments'
+import type { PersonMonument } from '~/data/personMonuments'
+import { monumentMapUrl } from '~/utils/monumentMap'
 const props = defineProps<{ personId: string; name: string }>()
-const published = await usePublishedContent('MONUMENT', personMonuments.filter(monument => monument.personId === props.personId), {subject:props.personId})
+const published = await usePublishedContent<PersonMonument>('MONUMENT', [], {subject:props.personId})
 const monuments = computed(() => published)
 const failedImages = ref<string[]>([])
 watch(() => props.personId, () => { failedImages.value = [] })
@@ -28,6 +29,7 @@ watch(() => props.personId, () => { failedImages.value = [] })
             <div><dt><MapPin :size="16" aria-hidden="true" /> Տեղադրություն</dt><dd>{{ monument.city }} · {{ monument.location }}</dd></div>
             <div v-if="monument.openedYear"><dt><CalendarDays :size="16" aria-hidden="true" /> Բացում</dt><dd>{{ monument.openedDate || `${monument.openedYear} թ.` }}</dd></div>
             <div v-if="monument.installedYear && monument.installedYear !== monument.openedYear"><dt>Տեղադրում</dt><dd>{{ monument.installedYear }} թ.</dd></div>
+            <div v-else-if="monument.installedPeriod"><dt>Տեղադրում</dt><dd>{{ monument.installedPeriod }}</dd></div>
             <div v-if="monument.sculptor"><dt>Քանդակագործ</dt><dd>{{ monument.sculptor }}</dd></div>
             <div v-if="monument.architect"><dt>Ճարտարապետ</dt><dd>{{ monument.architect }}</dd></div>
           </dl>

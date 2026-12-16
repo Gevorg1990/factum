@@ -11,6 +11,7 @@ export interface Person {
   category?: PersonCategory
   source?: { name: string; url: string }
   portrait?: string
+  portraitFrame?: { src: string; bounds: [number, number, number, number, number, number] }
   portraitCredit?: { label: string; url: string }
   portraitTitle?: string
   portraitLanguage?: 'hy' | 'en'

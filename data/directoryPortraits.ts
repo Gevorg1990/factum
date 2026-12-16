@@ -297,9 +297,9 @@ export const directoryPortraits: Record<string, Required<Pick<Person, 'portrait'
     }
   },
   "hrachya-nersisyan": {
-    portrait: "/images/armenian-people/directory/hrachya-nersisyan.webp",
+    portrait: "/images/armenian-people/portraits/hrachya-nersisyan.webp",
     portraitCredit: {
-      label: "Նամականիշ · David Dovlatyan (HayPost) · Հանրային սեփականություն",
+      label: "Նամականիշ · David Dovlatyan (HayPost) · Հանրային սեփականություն · մակագրությունները հեռացվել են ԱԲ-ով",
       url: "https://commons.wikimedia.org/wiki/File:Hrachia_Nersisyan_2020_stamp_of_Armenia.jpg"
     }
   },

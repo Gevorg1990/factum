@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {Mic} from 'lucide-vue-next'
+import {Pencil} from 'lucide-vue-next'
 import {geographyGames,type GeographyGame} from '~/data/geography/gameQuestions'
 defineProps<{mapAnswer?:{code:string;requestId:number};paused?:boolean}>()
 const emit=defineEmits<{mapTask:[task:{label:string}|null];mapVisit:[];mapReveal:[code:string];showOnMap:[code:string]}>()
@@ -7,8 +7,8 @@ const selected=ref<'capitals'|GeographyGame>('capitals')
 </script>
 <template>
   <section id="globe-knowledge" class="panel knowledge-games" aria-label="Փորձիր քո գիտելիքները">
-    <header class="knowledge-header"><span><Mic :size="16" aria-hidden="true"/> ՓՈՐՁԻՐ ՔՈ ԳԻՏԵԼԻՔՆԵՐԸ</span><nav aria-label="Աշխարհագրական խաղեր"><button type="button" :aria-pressed="selected==='capitals'" @click="selected='capitals'">Երկիր և մայրաքաղաք</button><button v-for="game in geographyGames" :key="game.id" type="button" :aria-pressed="selected===game.id" @click="selected=game.id">{{game.title}}</button></nav></header>
-    <CapitalVoiceQuiz v-if="selected==='capitals'" embedded silent-questions :paused="paused" @show-on-map="emit('showOnMap',$event)"/>
+    <header class="knowledge-header"><span><Pencil :size="16" aria-hidden="true"/> ՓՈՐՁԻՐ ՔՈ ԳԻՏԵԼԻՔՆԵՐԸ</span><nav aria-label="Աշխարհագրական խաղեր"><button type="button" :aria-pressed="selected==='capitals'" @click="selected='capitals'">Երկիր և մայրաքաղաք</button><button v-for="game in geographyGames" :key="game.id" type="button" :aria-pressed="selected===game.id" @click="selected=game.id">{{game.title}}</button></nav></header>
+    <CapitalVoiceQuiz v-if="selected==='capitals'" embedded text-only :paused="paused" @show-on-map="emit('showOnMap',$event)"/>
     <LazyGlobeGeographyGames v-else embedded :game="selected" :map-answer="mapAnswer" @map-task="emit('mapTask',$event)" @map-visit="emit('mapVisit')" @map-reveal="emit('mapReveal',$event)"/>
   </section>
 </template>

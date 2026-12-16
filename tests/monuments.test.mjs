@@ -18,8 +18,8 @@ let code = compileScript(descriptor, { id: 'monuments-test', inlineTemplate: tru
   .replaceAll("from 'vue'", `from '${vueUrl}'`)
   .replaceAll('from "vue"', `from '${vueUrl}'`)
   .replaceAll("from 'lucide-vue-next'", `from '${new URL('file://' + require.resolve('lucide-vue-next')).href}'`)
-  .replace("from '~/data/personMonuments'", `from '${monumentsUrl}'`)
-code = `const usePublishedContent=async(_kind,fallback)=>fallback;import {ref,computed,watch} from '${vueUrl}';` + code
+  .replace("from '~/utils/monumentMap'", `from '${monumentsUrl}'`)
+code = `const usePublishedContent=async(_kind,_fallback,{subject})=>${JSON.stringify(personMonuments)}.filter(site=>site.personId===subject);import {ref,computed,watch} from '${vueUrl}';` + code
 const component = (await import('data:text/javascript;base64,' + Buffer.from(ts.transpileModule(code, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64'))).default
 
 test('each monument identifies a real profile, site, opening year and credited photograph', () => {
@@ -69,8 +69,8 @@ test('Raffi profile renders its monument without inventing an opening date', asy
 
 test('Komitas profile renders both distinct Yerevan monuments', async () => {
   const html = await renderToString(createSSRApp(component, { personId: 'komitas', name: 'Կոմիտաս' }))
-  assert.equal(personMonuments.filter(item => item.personId === 'komitas').length, 2)
-  for (const text of ['1955', '1988', 'պանթեոն', 'կոնսերվատորիայի', 'GeoO', 'Գրիգոր Աղաբաբյան']) assert.ok(html.includes(text), text)
+  assert.equal(personMonuments.filter(item => item.personId === 'komitas').length, 4)
+  for (const text of ['1955', '1988', 'Վաղարշապատ', 'Փարիզ', '2003 թ. ապրիլի 24', 'պանթեոն', 'կոնսերվատորիայի', 'GeoO', 'Գրիգոր Աղաբաբյան']) assert.ok(html.includes(text), text)
 })
 
 test('Hambardzumyan renders the statue and memorial with distinct dates and images', async () => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CSSProperties } from 'vue'
-import { Atom, ArrowLeft, Search, X, Mic } from 'lucide-vue-next'
+import { Atom, ArrowLeft, Search, X, Pencil } from 'lucide-vue-next'
 import { elementFamilies, periodicElements, periodicSource, type ElementFamily, type PeriodicElement } from '~/data/periodicTable'
 
 useHead({ title: 'Մենդելեևի պարբերական աղյուսակ — COGNITIO', meta: [{ name: 'description', content: 'Բացահայտիր բոլոր 118 քիմիական տարրերը․ հայերեն անուններ, ատոմային զանգված, էլեկտրոնային կառուցվածք և ինտերակտիվ քարտեր։' }] })
@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
       <p class="encyclopedia-eyebrow">COGNITIO · ՔԻՄԻԱ</p>
       <h1><Atom :size="32" aria-hidden="true" /> Մենդելեևի աղյուսակ</h1>
       <p class="muted">118 տարր, մի ամբողջ աշխարհ։ Պահիր ցուցիչը տարրի վրա կամ սեղմիր՝ դրա հատկությունները բացահայտելու համար։</p>
-      <a v-if="labTab === 'table'" href="#element-quiz-title" class="btn-secondary periodic-game-link"><Mic :size="17" /> Փորձիր տարրերի խաղը</a>
+      <a v-if="labTab === 'table'" href="#element-quiz-title" class="btn-secondary periodic-game-link"><Pencil :size="17" /> Փորձիր տարրերի խաղը</a>
     </header>
 
     <nav class="chemistry-lab-tabs" role="tablist" aria-label="Քիմիական լաբորատորիա" @keydown="labTabKeyboard">
@@ -176,7 +176,7 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <ClientOnly v-if="labTab === 'table'"><CapitalVoiceQuiz topic="chemistry" silent-questions @show-in-table="showInTable" /></ClientOnly>
+    <ClientOnly v-if="labTab === 'table'"><CapitalVoiceQuiz topic="chemistry" text-only @show-in-table="showInTable" /></ClientOnly>
 
     <footer class="periodic-notes muted">
       <p>Տվյալների աղբյուր՝ <a :href="periodicSource" target="_blank" rel="noopener noreferrer" class="gold">PubChem ↗</a> · տվյալների պատճեն՝ 28.10.2026։ Դասակարգումը հետևում է այս աղբյուրին։</p>

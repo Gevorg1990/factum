@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import {coverProjection} from './bookFront'
 import type {LibraryBook} from '../../data/library/catalog'
 
 type Edition = Pick<LibraryBook, 'id' | 'cover' | 'color' | 'shelfPreview'>
@@ -72,6 +73,23 @@ export function createShelfCovers(mobile: boolean, loader = new THREE.TextureLoa
 
  return {
   attach(mesh: THREE.InstancedMesh, face: Face, book: Edition) {
+   // Sample the same four corners on the preview and its high resolution map.
+   // The divide belongs in the fragment shader, including on an unsplit face.
+   const projection = coverProjection(book.cover)
+   if (projection) {
+     const board = new THREE.Matrix3().set(...projection)
+     face.onBeforeCompile = shader => {
+       shader.uniforms.frontBoard = {value:board}
+       shader.fragmentShader = 'uniform mat3 frontBoard;\n' + shader.fragmentShader.replace(
+         '#include <map_fragment>',
+         `#ifdef USE_MAP
+           vec3 coord = frontBoard * vec3(vMapUv.x, 1.0 - vMapUv.y, 1.0);
+           vec2 frontUv = vec2(coord.x / coord.z, 1.0 - coord.y / coord.z);
+           ${THREE.ShaderChunk.map_fragment.replaceAll('vMapUv', 'frontUv')}
+         #endif`
+       )
+     }
+   }
    // A tiny WebP is already in the CMS hall response. No distant book needs
    // a separate network request, and releasing its high-res map restores this one.
    if (book.shelfPreview) {

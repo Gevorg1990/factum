@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Mic, MicOff, Volume2, Trophy, ArrowRight, RotateCcw, Check, X, MapPin, Lightbulb, Square, LoaderCircle } from 'lucide-vue-next'
+import { Pencil, Mic, MicOff, Volume2, Trophy, ArrowRight, RotateCcw, Check, X, MapPin, Lightbulb, Square, LoaderCircle } from 'lucide-vue-next'
 import { capitalPairs } from '~/data/capitalQuiz'
 import { periodicElements } from '~/data/periodicTable'
 import { getElementLife } from '~/data/elementLife'
@@ -7,9 +7,10 @@ import { createCapitalRounds, type CapitalQuizMode } from '~/utils/capitalQuiz'
 
 import { createElementRounds, symbolSpeechAliases } from '~/utils/elementQuiz'
 import { formatVoiceTranscript, isVoiceAnswerCorrect, type VoiceQuestion } from '~/utils/voiceQuiz'
-const props = withDefaults(defineProps<{ topic?: 'geography' | 'chemistry'; paused?: boolean; embedded?: boolean; silentQuestions?: boolean }>(), { topic: 'geography', paused: false })
+const props = withDefaults(defineProps<{ topic?: 'geography' | 'chemistry'; paused?: boolean; embedded?: boolean; silentQuestions?: boolean; textOnly?: boolean }>(), { topic: 'geography', paused: false })
+const muteSpeech = computed(() => props.silentQuestions || props.textOnly)
 const feedbackAudio = useMillionAudio()
-feedbackAudio.enabled.value = true
+feedbackAudio.enabled.value = !props.textOnly
 const chemistry = computed(() => props.topic === 'chemistry')
 const titleId = computed(() => chemistry.value ? 'element-quiz-title' : 'capital-quiz-title')
 const allElements = ref(false)
@@ -52,7 +53,7 @@ let audioUrl = ''
 let audioRequest: AbortController | undefined
 let readGeneration = 0
 const autoRead = ref(true)
-const autoListen = ref(!props.silentQuestions)
+const autoListen = ref(!muteSpeech.value)
 let recognitionConstructor: RecognitionConstructor | undefined
 let recognition: Recognition | undefined
 let listenTimeout: ReturnType<typeof setTimeout> | undefined
@@ -105,7 +106,7 @@ function stopReading() {
   readLoading.value = false
 }
 async function readQuestion() {
-  if (props.silentQuestions || !question.value || !voiceAvailable.value) return
+  if (muteSpeech.value || !question.value || !voiceAvailable.value) return
   stopAudio()
   speechError.value = ''
   const current = question.value
@@ -154,7 +155,7 @@ async function readQuestion() {
 function start() {
   clearFeedbackTimer()
   stopAudio()
-  void feedbackAudio.unlock()
+  if (!props.textOnly) void feedbackAudio.unlock()
   rounds.value = chemistry.value ? createElementRounds('capital', allElements.value) : createCapitalRounds(capitalPairs, mode.value).map(({ pair, direction }) => ({
     direction: direction === 'capital' ? 'forward' : 'reverse',
     prompt: direction === 'capital' ? pair.country : pair.capital,
@@ -172,13 +173,14 @@ function start() {
   correct.value = false
   speechError.value = ''
   status.value = 'playing'
-  if (!props.silentQuestions && autoRead.value) readQuestion()
+  if (!muteSpeech.value && autoRead.value) readQuestion()
   else startAutoListening()
 }
 function startAutoListening() {
   if (active && autoListen.value && speechSupported.value && status.value === 'playing' && !checked.value && !listening.value) listen()
 }
 function listen() {
+  if (props.textOnly) return
   if (listening.value) { recognition?.stop(); return }
   if (!recognitionConstructor || checked.value || status.value !== 'playing') return
   stopAudio()
@@ -237,7 +239,7 @@ function check(skipped = false) {
   correct.value = !skipped && isVoiceAnswerCorrect(question.value, answer.value)
   checked.value = true
   if (correct.value) { score.value += 100; correctCount.value++ }
-  if (!skipped) void feedbackAudio.play(correct.value ? 'correct' : 'wrong')
+  if (!skipped && !props.textOnly) void feedbackAudio.play(correct.value ? 'correct' : 'wrong')
   clearFeedbackTimer()
   const answeredIndex = index.value
   if (correct.value) {
@@ -256,19 +258,20 @@ function next() {
   checked.value = false
   correct.value = false
   speechError.value = ''
-  if (!props.silentQuestions && autoRead.value) readQuestion()
+  if (!muteSpeech.value && autoRead.value) readQuestion()
   else startAutoListening()
 }
 function exit() { clearFeedbackTimer(); stopAudio(); status.value = 'idle'; speechError.value = '' }
 watch(() => props.paused, paused => { if (paused) { clearFeedbackTimer(); stopAudio() } })
 watch(autoListen, enabled => { if (!enabled) stopListening() })
 onMounted(() => {
-  if (!props.silentQuestions) {
+  if (!muteSpeech.value) {
     questionAudio = new Audio()
     void $fetch<{ available: boolean }>('/api/game-speech').then(result => {
       if (active) cloudAvailable.value = result.available
     }).catch(() => {})
   }
+  if (props.textOnly) return
   const browser = window as unknown as { SpeechRecognition?: RecognitionConstructor; webkitSpeechRecognition?: RecognitionConstructor }
   recognitionConstructor = browser.SpeechRecognition ?? browser.webkitSpeechRecognition
   speechSupported.value = !!recognitionConstructor
@@ -283,25 +286,27 @@ onBeforeUnmount(() => {
 <template>
   <section class="panel capital-quiz" :class="{ 'capital-embedded': embedded }" :aria-labelledby="titleId">
     <div class="capital-intro">
-      <span v-if="!embedded" class="capital-eyebrow"><Mic :size="16" /> ՓՈՐՁԻՐ ՔՈ ԳԻՏԵԼԻՔՆԵՐԸ</span>
+      <span v-if="!embedded" class="capital-eyebrow"><Pencil v-if="textOnly" :size="16" /><Mic v-else :size="16" /> ՓՈՐՁԻՐ ՔՈ ԳԻՏԵԼԻՔՆԵՐԸ</span>
       <h2 :id="titleId">{{ chemistry ? 'Ճանաչիր քիմիական տարրերը' : 'Երկիր և մայրաքաղաք' }}</h2>
-      <p>{{ chemistry ? 'Մենք ցույց ենք տալիս քիմիական նշանը, դու ասում ես տարրի հայերեն անունը։ Պատասխանիր ձայնով կամ գրիր պատասխանը և ստուգիր քո գիտելիքները։' : 'Գտիր երկրի մայրաքաղաքը կամ մայրաքաղաքի երկիրը։ Պատասխանիր գրելով կամ ձայնով։' }}</p>
+      <p v-if="textOnly && chemistry">Տեսնելով քիմիական նշանը՝ գրիր տարրի հայերեն անվանումը և ստուգիր պատասխանդ։</p>
+      <p v-else-if="textOnly">Ընտրիր խաղի ուղղությունը։ Գրիր երկրի կամ մայրաքաղաքի անունը և ստուգիր պատասխանդ։</p>
+      <p v-else>{{ chemistry ? 'Մենք ցույց ենք տալիս քիմիական նշանը, դու ասում ես տարրի հայերեն անունը։ Պատասխանիր ձայնով կամ գրիր պատասխանը և ստուգիր քո գիտելիքները։' : 'Գտիր երկրի մայրաքաղաքը կամ մայրաքաղաքի երկիրը։ Պատասխանիր գրելով կամ ձայնով։' }}</p>
     </div>
     <div class="capital-play">
-      <VoiceChoice v-if="!silentQuestions && status !== 'finished'" v-model="readerVoice" :name="`${titleId}-voice`" class="capital-reader-settings" />
+      <VoiceChoice v-if="!muteSpeech && status !== 'finished'" v-model="readerVoice" :name="`${titleId}-voice`" class="capital-reader-settings" />
       <template v-if="status === 'idle'">
         <div v-if="!chemistry" class="capital-modes" role="group" aria-label="Խաղի ուղղությունը"><button v-for="item in modes" :key="item.id" :aria-pressed="mode === item.id" :class="{ 'is-selected': mode === item.id }" @click="mode = item.id">{{ item.label }}</button></div>
         <div v-if="chemistry" class="capital-settings"><label :for="`${titleId}-pool`">Տարրերի ընտրությունը</label><select :id="`${titleId}-pool`" v-model="allElements" class="input"><option :value="false">30 հիմնական տարր</option><option :value="true">Բոլոր 118 տարրերը</option></select></div>
-        <p class="capital-description">10 հարց · յուրաքանչյուր ճիշտ պատասխան՝ 100 միավոր։ Խոսքն ավարտելուց հետո ճանաչված պատասխանը ստուգվում է ինքնաբերաբար։ Կարող ես նաև գրել պատասխանը։</p>
-        <button class="btn capital-main" @click="start"><Mic :size="18" /> Սկսել խաղը</button>
+        <p class="capital-description">10 հարց · յուրաքանչյուր ճիշտ պատասխան՝ 100 միավոր։ <template v-if="!textOnly">Խոսքն ավարտելուց հետո ճանաչված պատասխանը ստուգվում է ինքնաբերաբար։ Կարող ես նաև գրել պատասխանը։</template></p>
+        <button class="btn capital-main" @click="start"><Pencil v-if="textOnly" :size="18" /><Mic v-else :size="18" /> Սկսել խաղը</button>
       </template>
       <template v-else-if="status === 'playing' && question">
         <div class="capital-score"><span>Հարց {{ index + 1 }} / {{ rounds.length }}</span><strong><Trophy :size="16" /> {{ score }} միավոր</strong></div>
         <div class="capital-progress" role="progressbar" aria-label="Խաղի առաջընթաց" :aria-valuenow="index + (checked ? 1 : 0)" :aria-valuemin="0" :aria-valuemax="rounds.length"><span :style="{ width: `${(index + (checked ? 1 : 0)) / rounds.length * 100}%` }" /></div>
-        <p class="capital-question-label">{{ chemistry ? (question.direction === 'forward' ? 'Ո՞ր տարրի քիմիական նշանն է' : 'Ասա այս տարրի քիմիական նշանը') : (question.direction === 'forward' ? 'Ասա այս երկրի մայրաքաղաքը' : 'Ո՞ր երկրի մայրաքաղաքն է') }}</p>
+        <p class="capital-question-label">{{ chemistry ? (question.direction === 'forward' ? 'Ո՞ր տարրի քիմիական նշանն է' : 'Ո՞րն է այս տարրի քիմիական նշանը') : (question.direction === 'forward' ? 'Ո՞րն է այս երկրի մայրաքաղաքը' : 'Ո՞ր երկրի մայրաքաղաքն է') }}</p>
         <h3 class="capital-prompt">{{ prompt }}</h3>
         <div class="capital-question-actions">
-          <button v-if="!silentQuestions" class="capital-read" :disabled="!voiceAvailable || listening" :aria-busy="readLoading" :aria-label="readLoading ? 'Հարցի ձայնը պատրաստվում է․ սեղմիր՝ չեղարկելու համար' : reading ? 'Դադարեցնել ընթերցումը' : 'Լսել հարցը'" @click="reading || readLoading ? stopAudio() : readQuestion()"><LoaderCircle v-if="readLoading" :size="17" class="capital-read-spinner" aria-hidden="true" /><Square v-else-if="reading" :size="17" aria-hidden="true" /><Volume2 v-else :size="17" aria-hidden="true" /> {{ reading ? 'Դադարեցնել ընթերցումը' : 'Լսել հարցը' }}</button>
+          <button v-if="!muteSpeech" class="capital-read" :disabled="!voiceAvailable || listening" :aria-busy="readLoading" :aria-label="readLoading ? 'Հարցի ձայնը պատրաստվում է․ սեղմիր՝ չեղարկելու համար' : reading ? 'Դադարեցնել ընթերցումը' : 'Լսել հարցը'" @click="reading || readLoading ? stopAudio() : readQuestion()"><LoaderCircle v-if="readLoading" :size="17" class="capital-read-spinner" aria-hidden="true" /><Square v-else-if="reading" :size="17" aria-hidden="true" /><Volume2 v-else :size="17" aria-hidden="true" /> {{ reading ? 'Դադարեցնել ընթերցումը' : 'Լսել հարցը' }}</button>
           <button class="capital-read" @click="showOnMap"><MapPin :size="17" /> {{ chemistry ? 'Տեսնել աղյուսակում' : 'Տեսնել քարտեզում' }}</button>
         </div>
         <section v-if="elementLife" class="capital-element-life" :aria-labelledby="`${titleId}-life-title`">
@@ -314,8 +319,8 @@ onBeforeUnmount(() => {
         </section>
         <form class="capital-answer" @submit.prevent="check()">
           <label :for="`${titleId}-answer`">{{ listening ? 'Լսում ենք…' : 'Քո պատասխանը' }}</label>
-          <div class="capital-answer-row"><input :id="`${titleId}-answer`" v-model="answer" class="input" type="text" autocomplete="off" :disabled="checked" placeholder="Ասա կամ գրիր պատասխանը" lang="hy" /><button type="button" class="capital-mic" :class="{ 'is-listening': listening }" :disabled="!speechSupported || checked" :aria-pressed="listening" :aria-label="listening ? 'Ավարտել ձայնի ճանաչումը' : 'Պատասխանել ձայնով'" @click="listen"><MicOff v-if="listening" :size="22" /><Mic v-else :size="22" /></button></div>
-          <p v-if="chemistry && question.direction === 'reverse' && !checked" class="capital-note">Նշանը կարող ես ասել տառերով, օրինակ՝ Fe՝ «էֆ ի», կամ գրել լատինատառ։</p>
+          <div class="capital-answer-row"><input :id="`${titleId}-answer`" v-model="answer" class="input" type="text" autocomplete="off" :disabled="checked" :placeholder="textOnly ? 'Գրիր պատասխանը' : 'Ասա կամ գրիր պատասխանը'" lang="hy" /><button v-if="!textOnly" type="button" class="capital-mic" :class="{ 'is-listening': listening }" :disabled="!speechSupported || checked" :aria-pressed="listening" :aria-label="listening ? 'Ավարտել ձայնի ճանաչումը' : 'Պատասխանել ձայնով'" @click="listen"><MicOff v-if="listening" :size="22" /><Mic v-else :size="22" /></button></div>
+          <p v-if="!textOnly && chemistry && question.direction === 'reverse' && !checked" class="capital-note">Նշանը կարող ես ասել տառերով, օրինակ՝ Fe՝ «էֆ ի», կամ գրել լատինատառ։</p>
           <p v-if="speechError" class="capital-error" role="alert">{{ speechError }}</p>
           <p v-else-if="listening" class="capital-listening" role="status">Ասա պատասխանը հստակ։ Ճանաչված խոսքը կհայտնվի դաշտում։</p>
           <div v-if="checked" class="capital-feedback" :class="{ 'is-correct': correct }" role="status"><strong><Check v-if="correct" :size="19" /><X v-else :size="19" />{{ correct ? 'Ճիշտ է․ +100 միավոր' : 'Սխալ է․ ճիշտ պատասխանը՝ ' + expected }}</strong><p>{{ question.summary }}</p><p class="capital-note">{{ !correct ? 'Սեղմիր ներքևի կոճակը՝ շարունակելու համար։' : index + 1 === rounds.length ? 'Քիչ անց կտեսնես խաղի արդյունքը։' : 'Հաջորդ հարցը կբացվի ինքնաբերաբար։' }}</p></div>
@@ -328,11 +333,11 @@ onBeforeUnmount(() => {
         <GameResultShare :mode="chemistry ? 'chemistry' : 'geography'" :score="score" class="capital-share" />
         <button class="btn capital-main" @click="start"><RotateCcw :size="17" /> Խաղալ կրկին</button><button class="capital-text-button capital-exit" @click="exit">{{ chemistry ? 'Փոխել խաղի կարգավորումները' : 'Փոխել խաղի ուղղությունը' }}</button>
       </template>
-      <p v-if="!speechSupported" class="capital-note">Այս բրաուզերում ձայնի ճանաչումը հասանելի չէ։ Կարող ես պատասխանել գրելով։</p>
-      <p v-if="!silentQuestions && !voiceAvailable" class="capital-note" role="status">Հայերեն ձայնային ծառայությունը դեռ միացված չէ․ կարող ես շարունակել խաղը։</p>
-      <label v-if="!silentQuestions && voiceAvailable" class="capital-auto"><input v-model="autoRead" type="checkbox" /> Հարցերը կարդալ ձայնով</label>
-      <label v-if="speechSupported" class="capital-auto"><input v-model="autoListen" type="checkbox" /> Հարցից հետո ինքնաբերաբար միացնել միկրոֆոնը</label>
-      <p v-if="speechSupported" class="capital-note">Ձայնի ճանաչումն իրականացնում է բրաուզերը՝ միկրոֆոնի թույլտվությամբ։ Այն կարող է պահանջել ինտերնետ կապ։</p>
+      <p v-if="!textOnly && !speechSupported" class="capital-note">Այս բրաուզերում ձայնի ճանաչումը հասանելի չէ։ Կարող ես պատասխանել գրելով։</p>
+      <p v-if="!muteSpeech && !voiceAvailable" class="capital-note" role="status">Հայերեն ձայնային ծառայությունը դեռ միացված չէ․ կարող ես շարունակել խաղը։</p>
+      <label v-if="!muteSpeech && voiceAvailable" class="capital-auto"><input v-model="autoRead" type="checkbox" /> Հարցերը կարդալ ձայնով</label>
+      <label v-if="!textOnly && speechSupported" class="capital-auto"><input v-model="autoListen" type="checkbox" /> Հարցից հետո ինքնաբերաբար միացնել միկրոֆոնը</label>
+      <p v-if="!textOnly && speechSupported" class="capital-note">Ձայնի ճանաչումն իրականացնում է բրաուզերը՝ միկրոֆոնի թույլտվությամբ։ Այն կարող է պահանջել ինտերնետ կապ։</p>
     </div>
   </section>
 </template>

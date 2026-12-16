@@ -9,7 +9,13 @@ import type { Person } from './personTypes'
 
 export const directoryPeople: Person[] = [...additionalArmenianPeople, karen, nikol]
   .filter(person => Object.hasOwn(directoryPortraits, person.id))
-  .map(person => ({ ...person, ...biographies[person.id], ...directoryPortraits[person.id] }))
+  .map(person => {
+    const profile = biographies[person.id]
+    const workInformation = { ...person.workInformation, ...profile?.workInformation }
+    // The position is part of /works/:id/:index. Append titles only.
+    const works = [...new Set([...person.works, ...Object.keys(workInformation)])]
+    return { ...person, ...profile, ...directoryPortraits[person.id], works, workInformation }
+  })
 
 export const extraMonuments = [
   ...directoryMonuments,

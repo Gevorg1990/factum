@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Globe2, Mic, Layers, MapPin } from 'lucide-vue-next'
+import { Globe2, Pencil, Layers, MapPin } from 'lucide-vue-next'
 import '~/assets/css/geography.css'
 import type {MapLocation} from '~/utils/geography/types'
 import type { CountryFeature } from '~/utils/globe'
@@ -61,7 +61,7 @@ useHead({ title: 'Երկրագունդ — COGNITIO', meta: [{ name: 'descriptio
       <a v-show="mode === 'globe'" href="#armenia-regions" class="btn-secondary globe-game-link" @click.prevent="scrollToSection('armenia-regions')"><MapPin :size="17"/>Հայաստանի մարզերը</a>
       <a v-show="mode === 'globe'" href="#globe-atlas" class="btn-secondary globe-game-link" @click.prevent="scrollToSection('globe-atlas')">Աշխարհագրական հանրագիտարան ↓</a>
       <a v-show="mode === 'globe'" @click.prevent="scrollToSection('world-facts-title')" href="#world-facts-title" class="btn-secondary globe-game-link"><Globe2 :size="17" /> Աշխարհը՝ հարց ու պատասխանով</a>
-      <a v-show="mode === 'globe'" @click.prevent="scrollToSection('globe-knowledge')" href="#globe-knowledge" class="btn-secondary globe-game-link"><Mic :size="17" /> Փորձիր քո գիտելիքները</a>
+      <a v-show="mode === 'globe'" @click.prevent="scrollToSection('globe-knowledge')" href="#globe-knowledge" class="btn-secondary globe-game-link"><Pencil :size="17" /> Փորձիր քո գիտելիքները</a>
       </div>
     </header>
     <div v-show="mode === 'globe'">
