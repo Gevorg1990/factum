@@ -59,8 +59,8 @@ function setup(topic = 'geography', fakeTimers = false, silentQuestions = false,
   const quiz = exports.default.setup(props, { expose() {}, emit() {} })
   mounted.forEach(callback => callback())
   return { quiz, props, audios, requests, statusRequests, utterances, recognitions, cues, roundModes,
-    advanceFeedback: () => { for (const [id, timer] of [...timers]) if (timer.delay === 2500) { timers.delete(id); timer.fn() } },
-    feedbackCount: () => [...timers.values()].filter(timer => timer.delay === 2500).length, setFetcher: fn => { fetcher = fn }, dispose: () => unmounted.forEach(callback => callback()) }
+    advanceFeedback: () => { for (const [id, timer] of [...timers]) { timers.delete(id); timer.fn() } },
+    feedbackCount: () => timers.size, setFetcher: fn => { fetcher = fn }, dispose: () => unmounted.forEach(callback => callback()) }
 }
 test('silent questions skip speech requests while preserving typed and microphone answers', async () => {
   for (const [topic, answer] of [['geography', 'Երևան'], ['chemistry', 'Երկաթ']]) {
@@ -208,9 +208,9 @@ test('checking while audio loads does not cancel the pending question', async ()
   assert.equal(app.quiz.reading.value, true)
   app.dispose()
 })
-test('feedback stays visible before automatically advancing, including the last result', () => {
-  for (const answer of ['Երևան']) {
-    const app = setup('geography', true)
+test('correct answers stay visible until the player requests the next question or final result', () => {
+  for (const [topic, answer] of [['chemistry', 'Երկաթ'], ['geography', 'Երևան']]) {
+    const app = setup(topic, true, false, true)
     app.quiz.autoRead.value = false
     app.quiz.start()
     app.quiz.rounds.value = [app.quiz.rounds.value[0], app.quiz.rounds.value[0]]
@@ -218,21 +218,28 @@ test('feedback stays visible before automatically advancing, including the last 
     app.quiz.check()
     assert.equal(app.quiz.index.value, 0)
     assert.equal(app.quiz.checked.value, true)
-    assert.equal(app.quiz.correct.value, answer === 'Երևան')
-    assert.equal(app.feedbackCount(), 1)
+    assert.equal(app.quiz.correct.value, true)
+    assert.equal(app.feedbackCount(), 0)
     app.advanceFeedback()
+    assert.equal(app.quiz.index.value, 0)
+    assert.equal(app.quiz.checked.value, true)
+    app.quiz.next()
     assert.equal(app.quiz.index.value, 1)
     assert.equal(app.quiz.checked.value, false)
     app.quiz.answer.value = answer
     app.quiz.check()
     app.advanceFeedback()
+    assert.equal(app.quiz.status.value, 'playing')
+    assert.equal(app.quiz.checked.value, true)
+    assert.equal(app.quiz.score.value, 200)
+    app.quiz.next()
     assert.equal(app.quiz.status.value, 'finished')
     app.dispose()
   }
 })
-test('manual next, exit, restart and unmount cancel automatic advancement', () => {
+test('no delayed navigation remains after manual next, exit, restart or unmount', () => {
   for (const action of ['next', 'exit', 'start', 'dispose']) {
-    const app = setup('geography', true)
+    const app = setup('geography', true, false, true)
     app.quiz.autoRead.value = false
     app.quiz.start()
     app.quiz.rounds.value = [app.quiz.rounds.value[0], app.quiz.rounds.value[0], app.quiz.rounds.value[0]]

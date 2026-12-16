@@ -57,8 +57,6 @@ const autoListen = ref(!muteSpeech.value)
 let recognitionConstructor: RecognitionConstructor | undefined
 let recognition: Recognition | undefined
 let listenTimeout: ReturnType<typeof setTimeout> | undefined
-let feedbackTimer: ReturnType<typeof setTimeout> | undefined
-function clearFeedbackTimer() { clearTimeout(feedbackTimer); feedbackTimer = undefined }
 let active = true
 const question = computed(() => rounds.value[index.value])
 const elementLife = computed(() => chemistry.value && question.value ? getElementLife(Number(question.value.reference)) : undefined)
@@ -153,7 +151,6 @@ async function readQuestion() {
 }
 
 function start() {
-  clearFeedbackTimer()
   stopAudio()
   if (!props.textOnly) void feedbackAudio.unlock()
   rounds.value = chemistry.value ? createElementRounds('capital', allElements.value) : createCapitalRounds(capitalPairs, mode.value).map(({ pair, direction }) => ({
@@ -240,16 +237,8 @@ function check(skipped = false) {
   checked.value = true
   if (correct.value) { score.value += 100; correctCount.value++ }
   if (!skipped && !props.textOnly) void feedbackAudio.play(correct.value ? 'correct' : 'wrong')
-  clearFeedbackTimer()
-  const answeredIndex = index.value
-  if (correct.value) {
-    feedbackTimer = setTimeout(() => {
-      if (active && status.value === 'playing' && checked.value && index.value === answeredIndex) next()
-    }, 2500)
-  }
 }
 function next() {
-  clearFeedbackTimer()
   if (!checked.value) return
   stopAudio()
   if (index.value + 1 === rounds.value.length) { status.value = 'finished'; return }
@@ -261,8 +250,8 @@ function next() {
   if (!muteSpeech.value && autoRead.value) readQuestion()
   else startAutoListening()
 }
-function exit() { clearFeedbackTimer(); stopAudio(); status.value = 'idle'; speechError.value = '' }
-watch(() => props.paused, paused => { if (paused) { clearFeedbackTimer(); stopAudio() } })
+function exit() { stopAudio(); status.value = 'idle'; speechError.value = '' }
+watch(() => props.paused, paused => { if (paused) stopAudio() })
 watch(autoListen, enabled => { if (!enabled) stopListening() })
 onMounted(() => {
   if (!muteSpeech.value) {
@@ -278,7 +267,6 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   active = false
-  clearFeedbackTimer()
   stopAudio()
 })
 </script>
@@ -307,7 +295,7 @@ onBeforeUnmount(() => {
         <h3 class="capital-prompt">{{ prompt }}</h3>
         <div class="capital-question-actions">
           <button v-if="!muteSpeech" class="capital-read" :disabled="!voiceAvailable || listening" :aria-busy="readLoading" :aria-label="readLoading ? 'Հարցի ձայնը պատրաստվում է․ սեղմիր՝ չեղարկելու համար' : reading ? 'Դադարեցնել ընթերցումը' : 'Լսել հարցը'" @click="reading || readLoading ? stopAudio() : readQuestion()"><LoaderCircle v-if="readLoading" :size="17" class="capital-read-spinner" aria-hidden="true" /><Square v-else-if="reading" :size="17" aria-hidden="true" /><Volume2 v-else :size="17" aria-hidden="true" /> {{ reading ? 'Դադարեցնել ընթերցումը' : 'Լսել հարցը' }}</button>
-          <button class="capital-read" @click="showOnMap"><MapPin :size="17" /> {{ chemistry ? 'Տեսնել աղյուսակում' : 'Տեսնել քարտեզում' }}</button>
+          <button type="button" class="capital-read capital-locate" @click="showOnMap"><MapPin :size="17" aria-hidden="true" /> {{ chemistry ? 'Տեսնել աղյուսակում' : 'Տեսնել քարտեզում' }}</button>
         </div>
         <section v-if="elementLife" class="capital-element-life" :aria-labelledby="`${titleId}-life-title`">
           <h4 :id="`${titleId}-life-title`"><Lightbulb :size="17" aria-hidden="true" /> Տարրը մեր կյանքում</h4>
@@ -366,6 +354,32 @@ onBeforeUnmount(() => {
 .capital-prompt { margin: 9px 0 12px; font-size: 32px; font-weight: 850; color: #dfc38f; }
 .capital-read { display: flex; align-items: center; gap: 7px; min-height: 48px; color: #dfc38f; font-size: 12px; line-height: 1.6; }
 .capital-read > svg { flex-shrink: 0; }
+.capital-locate {
+  --locate-accent: #f2ce8a;
+  --locate-ink: #10213a;
+  padding: 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--locate-accent) 50%, transparent);
+  border-radius: 12px;
+  color: var(--locate-accent);
+  background: color-mix(in srgb, var(--locate-accent) 7%, transparent);
+  font-weight: 650;
+  justify-content: center;
+}
+.capital-locate:only-child { grid-column: 1 / -1; justify-self: start; }
+html.factum-light .capital-locate {
+  --locate-accent: #734610;
+  --locate-ink: #fffaf1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .capital-question-actions .capital-locate:hover {
+    background: var(--locate-accent);
+    color: var(--locate-ink);
+    border-color: var(--locate-accent);
+    filter: none;
+  }
+  .capital-question-actions .capital-locate:hover:not(:focus-visible) { outline: none; }
+}
+.capital-question-actions .capital-locate:focus-visible { outline: 2px solid var(--locate-accent); outline-offset: 3px; }
 .capital-question-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 12px; }
 .capital-read-spinner { animation: capital-read-spin .9s linear infinite; }
 @keyframes capital-read-spin { to { transform: rotate(360deg); } }
