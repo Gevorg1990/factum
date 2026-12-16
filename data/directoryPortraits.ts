@@ -1,7 +1,7 @@
 import type { Person } from './personTypes'
 
 // CMS publication data. The browser gets just the portrait paths for visible cards.
-export const directoryPortraits: Record<string, Required<Pick<Person, 'portrait' | 'portraitCredit'>>> = {
+export const directoryPortraits: Record<string, Required<Pick<Person, 'portrait' | 'portraitCredit'>> & Pick<Person, 'portraitFrame'>> = {
   "proshyan": {
     portrait: "/images/armenian-people/directory/proshyan.webp",
     portraitCredit: {
@@ -381,10 +381,14 @@ export const directoryPortraits: Record<string, Required<Pick<Person, 'portrait'
     }
   },
   "aronian": {
-    portrait: "/images/armenian-people/directory/aronian.webp",
+    portrait: "/images/armenian-people/portraits/aronian-2023.webp",
+    portraitFrame: {
+      src: "/images/armenian-people/portraits/aronian-2023.webp",
+      bounds: [660, 649, 0, 0, 660, 595],
+    },
     portraitCredit: {
-      label: "Andreas Kontokanis · CC BY-SA 2.0",
-      url: "https://commons.wikimedia.org/wiki/File:Levon_Aronian_2011.jpg"
+      label: "Frans Peeters · CC BY-SA 2.0",
+      url: "https://commons.wikimedia.org/wiki/File:Levon_Aronian_in_2023.jpg"
     }
   },
   "shahinyan": {

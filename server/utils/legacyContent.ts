@@ -10,7 +10,7 @@ import { facts } from '../../data/facts'
 import { directoryPeople, extraMonuments } from '../../data/directoryPeople'
 import { personMonuments } from '../../data/personMonuments'
 import { workDetails } from '../../data/peopleWorks'
-import { extendProfile } from '../../data/profileAdditions'
+import { extendProfile, workReferences } from '../../data/profileAdditions'
 import { geniusStatements } from '../../data/geniusStatements'
 import { logicPuzzles } from '../../data/logicPuzzles'
 import { millionaireQuestionPairs } from '../../data/factum_millionaire_45'
@@ -31,7 +31,7 @@ export function legacyContent(): LegacyRecord[] {
     ...profiles.flatMap(person => person.works.map((title, index) => {
       const details = person.workInformation?.[title] || workDetails[person.id]?.[title]
       return { kind:'WORK' as const, key:`${person.id}:${index}`, title,
-        data:{personId:person.id, index, title, ...details, description:details?.description || ''} }
+        data:{personId:person.id, index, title, ...details, sources:details?.sources ?? workReferences[person.id], description:details?.description || ''} }
     })),
     ...geniusStatements.map((x,i)=>({kind:'GAME' as const,key:`genius-${i}`,title:x.statement,data:{...x,mode:'genius'}})),
     ...logicPuzzles.map((x,i)=>({kind:'GAME' as const,key:`logic-${i}`,title:x.title,data:{...x,mode:'logic'}})),

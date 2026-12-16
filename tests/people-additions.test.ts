@@ -37,3 +37,12 @@ test('server responses keep work details separate and preserve the first Olympic
     assert.ok(work.data.sources.length)
   }
 })
+
+test('every published work points to further reading', () => {
+  const published = new Set([...Object.keys(additionalWorks), ...directoryPeople.map(profile => profile.id)])
+  const works = getLegacyContent().filter(row => row.kind === 'WORK' && published.has(row.data.personId))
+  for (const work of works) {
+    assert.ok(work.data.sources?.length, work.key)
+    for (const link of work.data.sources) assert.equal(new URL(link.url).protocol, 'https:')
+  }
+})

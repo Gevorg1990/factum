@@ -91,7 +91,7 @@ const selectable: THREE.Object3D[] = []
 const artworkMeshes=new Map<string,THREE.Mesh>()
 const pendingArtworks: {room:number;load:()=>Promise<void>}[] = []
 const artworkViews = new Map<string,{room:number;x:number;z:number;rotation:number;width:number;height:number;centerY:number}>()
-const loadedRooms = new Set<number>()
+const loadedRooms = new Map<number, Promise<void>>()
 const textures: THREE.Texture[] = []
 const geometries: THREE.BufferGeometry[] = []
 const materials: THREE.Material[] = []
@@ -226,9 +226,13 @@ function startJourney(route:GalleryPoint[],room:number,speed?:number){
   host.value?.focus({preventScroll:true})
 }
 function loadRoom(index:number) {
-  if(loadedRooms.has(index))return
-  loadedRooms.add(index)
-  return Promise.allSettled(pendingArtworks.filter(item=>item.room===index).map(item=>item.load()))
+  // Nearby-room prefetch may already have started this room. Readiness must
+  // still wait for that request, without issuing a second set of downloads.
+  const existing = loadedRooms.get(index)
+  if (existing) return existing
+  const pending = Promise.allSettled(pendingArtworks.filter(item=>item.room===index).map(item=>item.load())).then(() => {})
+  loadedRooms.set(index, pending)
+  return pending
 }
 function loadNearbyRooms(){
   for(let index=0;index<6;index++){
@@ -731,6 +735,7 @@ function walkToward(point:THREE.Vector3){
   routeTo({x,z},galleryBranchedRoomAt(x,z,extraRooms.value,branches.value),{artwork:true})
 }
 function keyDown(event:KeyboardEvent) {
+  if (loading.value || failed.value) return
   if(event.key==='Escape'&&fullscreenFallback.value){fullscreenFallback.value=false;syncFullscreen()}
   if(!host.value?.contains(document.activeElement)||document.activeElement instanceof Element&&document.activeElement.closest('[role="dialog"]'))return
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.code)) {
@@ -831,9 +836,22 @@ onMounted(async()=>{
       if(id===loupePointer)loupePointer=undefined
     }
     listen(renderer.domElement,'pointercancel',cancelDrag);listen(renderer.domElement,'lostpointercapture',cancelDrag)
-    listen(renderer.domElement,'webglcontextlost',((event:Event)=>{event.preventDefault();failed.value=true;emit('error')}) as EventListener)
+    listen(renderer.domElement,'webglcontextlost',((event:Event)=>{event.preventDefault();renderer?.setAnimationLoop(null);failed.value=true;loading.value=false;emit('error')}) as EventListener)
     const firstRoom = galleryBranchedRoomAt(camera.position.x,camera.position.z,extraRooms.value,branches.value)
-    const initialArtwork = loadRoom(firstRoom)
+    // The lobby is empty. The opening camera looks into the north hall,
+    // whose images have already been requested by loadNearbyRooms().
+    const northHall = 3
+    const initialArtwork = Promise.all([loadRoom(firstRoom), loadRoom(northHall)])
+    // A slow painting can finish later. Only a rendered room can replace
+    // the loader, including when the animation loop is paused off screen.
+    let artworkTimeout: ReturnType<typeof setTimeout> | undefined
+    try {
+      await Promise.race([initialArtwork, new Promise(resolve => { artworkTimeout = setTimeout(resolve, 5_000) })])
+    } finally {
+      clearTimeout(artworkTimeout)
+    }
+    if (disposed || failed.value || !renderer) return
+    renderer.render(scene, camera)
     renderer.setAnimationLoop(time=>{
       if(disposed||!visible||document.hidden||!renderer)return
       const moving=keys.size>0||Math.abs(joystick.value.x)+Math.abs(joystick.value.y)>.05||Boolean(journey)
@@ -910,13 +928,6 @@ onMounted(async()=>{
       }else{positionArtworkControls();if(loupeEnabled.value)positionLoupe()}
       updateAim(time,!moving&&!turning&&!drag&&touchId===undefined&&walkVelocity.lengthSq()<=.01)
     })
-    let artworkTimeout: ReturnType<typeof setTimeout> | undefined
-    try {
-      await Promise.race([initialArtwork, new Promise(resolve => { artworkTimeout = setTimeout(resolve, 5_000) })])
-    } finally {
-      clearTimeout(artworkTimeout)
-    }
-    if (disposed) return
     loading.value=false;emit('ready')
   } catch(error) {console.error('Art gallery WebGL initialization failed',error);failed.value=true;loading.value=false;emit('error')}
 })
@@ -936,24 +947,25 @@ onUnmounted(()=>{
 
 <template>
  <Teleport to="body" :disabled="!fullscreenFallback">
-  <div ref="host" :class="['virtual-gallery',{expanded:fullscreenFallback}]" tabindex="0" aria-label="Ինտերակտիվ արվեստի պատկերասրահ">
+  <div ref="host" :class="['virtual-gallery',{expanded:fullscreenFallback}]" :tabindex="loading || failed ? -1 : 0" aria-label="Ինտերակտիվ արվեստի պատկերասրահ">
     <div ref="canvasHost" class="gallery-canvas" />
-    <SiteLoader v-if="loading" label="Բացվում են արվեստի սրահները…" />
-    <div v-else-if="failed" class="gallery-loading" role="status">3D ցուցադրությունը հասանելի չէ․ գործերը կարող ես դիտել ներքևում։</div>
-    <div v-if="!failed" class="gallery-hud">
+    <div v-if="failed" class="gallery-loading" role="status">3D ցուցադրությունը հասանելի չէ․ գործերը կարող ես դիտել ներքևում։</div>
+    <template v-else-if="!loading">
+    <div class="gallery-hud">
       <span class="gallery-room-label">{{galleryRooms[activeRoom]?.name||galleryBranchName(activeRoom)||`Պատկերասրահի նոր սրահ ${activeRoom-5}`}}</span>
       <span v-if="indicatedArtwork" class="gallery-controls-hint gallery-hover-artwork"><strong>{{indicatedArtwork.title}}</strong><small>{{[indicatedArtwork.creator,indicatedArtwork.date].filter(Boolean).join(' · ')}}</small></span>
     </div>
-    <div v-if="loupeImage&&!failed" ref="artworkLens" class="gallery-artwork-lens" :style="{backgroundImage:loupeBackground}" aria-hidden="true"/>
-    <div v-if="focusedArtwork&&!failed" ref="artworkControls" class="gallery-artwork-controls" role="group" aria-label="Նկարը դիտել պատին">
+    <div v-if="loupeImage" ref="artworkLens" class="gallery-artwork-lens" :style="{backgroundImage:loupeBackground}" aria-hidden="true"/>
+    <div v-if="focusedArtwork" ref="artworkControls" class="gallery-artwork-controls" role="group" aria-label="Նկարը դիտել պատին">
       <button type="button" aria-label="Խոշորացույց" title="Խոշորացույց" :aria-pressed="loupeEnabled" @click="toggleLoupe" @keydown="loupeKeys"><Search :size="19" aria-hidden="true"/></button>
       <button type="button" class="gallery-artwork-info" aria-label="Տեղեկություն" title="Տեղեկություն" @click="emit('select',focusedArtwork)"><Info :size="19" aria-hidden="true"/></button>
     </div>
     <button type="button" class="gallery-fullscreen" :aria-label="fullscreen?'Փակել լիաէկրանը':'Բացել լիաէկրան'" :aria-pressed="fullscreen" :title="fullscreen?'Փակել լիաէկրանը':'Բացել լիաէկրան'" @click="toggleFullscreen"><Minimize2 v-if="fullscreen" :size="19"/><Maximize2 v-else :size="19"/></button>
-    <div v-if="mobile && !failed" class="gallery-touch-controls">
+    <div v-if="mobile" class="gallery-touch-controls">
       <div class="gallery-joystick" aria-label="Քայլելու կառավարում" @pointerdown="touchStart" @pointermove="touchMove" @pointerup="touchEnd" @pointercancel="touchEnd"><span :style="{transform:`translate(${joystick.x*28}px,${joystick.y*28}px)`}"/></div>
     </div>
-    <span v-if="mobile&&!loading&&!failed&&!focusedArtwork&&!detailOpen" class="gallery-reticle" :class="{'is-aimed':aimArtwork}" aria-hidden="true"><AimProgressRing v-if="aimProgress>0" :progress="aimProgress"/></span>
+    <span v-if="mobile&&!focusedArtwork&&!detailOpen" class="gallery-reticle" :class="{'is-aimed':aimArtwork}" aria-hidden="true"><AimProgressRing v-if="aimProgress>0" :progress="aimProgress"/></span>
+    </template>
   </div>
  </Teleport>
 </template>

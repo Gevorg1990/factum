@@ -271,8 +271,8 @@ useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
 .edition-card>.edition-main{display:flex;align-items:flex-start;gap:17px;width:100%;min-width:0;text-align:left}
 .edition-card>.edition-main:focus-visible,.edition-card>button:not(.edition-main):focus-visible{outline:2px solid #e8cc91;outline-offset:4px}
 .edition-card>.edition-main:disabled{opacity:1}
-.edition-card .edition-cover{display:block;position:relative;z-index:0;flex:0 0 108px;width:108px;height:154px;overflow:hidden;border:2px solid color-mix(in srgb,var(--book-accent) 60%,#152234);border-radius:5px;background:#142231;box-shadow:-5px 12px 12px #000a,inset -2px 0 #ffffff22}
-.edition-card .edition-cover .book-face{display:block;width:100%;max-width:100%;height:100%;object-fit:contain;object-position:center;border-radius:0 2px 2px 0;box-shadow:none;background:#142231}
+.edition-card .edition-cover{display:block;position:relative;z-index:0;flex:0 0 108px;width:108px;height:154px;overflow:hidden;border:0;border-radius:5px;background:#142231;box-shadow:-5px 12px 12px #000a,inset -2px 0 #ffffff22}
+.edition-card .edition-cover .book-face{display:block;width:100%;max-width:100%;height:100%;object-position:center;border-radius:0 2px 2px 0;box-shadow:none;background:#142231}
 .edition-card .edition-details{position:relative;overflow-wrap:anywhere;z-index:1;display:flex;flex:1;flex-direction:column;align-self:stretch;gap:9px;min-width:0;min-height:154px;padding:11px 12px;border:1px solid #ffffff19;border-radius:9px;background:#061421;box-shadow:inset 0 1px #ffffff0c}
 .edition-card .edition-details small{align-self:flex-start;padding:0;color:#c8d5df;font-size:11px;font-weight:650;line-height:1.5}
 .edition-card .edition-details strong{font-size:clamp(16px,1.35vw,19px);line-height:1.5;font-weight:800;color:#fff;text-shadow:0 1px 2px #000}

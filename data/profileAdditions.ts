@@ -695,3 +695,594 @@ export function extendProfile(person: Person): Person {
     } : {}),
   }
 }
+
+// Additional reading for the original entries that predate per-work sources.
+// Preserve an edition-specific bibliography whenever it exists.
+export const workReferences: Record<string, NonNullable<PersonWork['sources']>> = {
+  khachaturian: [
+    {
+      url: "https://akhachaturianmuseum.am/en/khachaturian/works/",
+      name: "Արամ Խաչատրյանի տուն-թանգարան"
+    },
+    {
+      url: "https://www.cba.am/file_manager/Currency/Programs/Dram_2023.pdf#page=23",
+      name: "ՀՀ կենտրոնական բանկ · հայկական դրամի տեղեկագիր"
+    }
+  ],
+  abovyan: [
+    {
+      name: "Վիքիդարան · Խաչատուր Աբովյան",
+      url: "https://hy.wikisource.org/wiki/Հեղինակ:Խաչատուր_Աբովյան"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Խաչատուր Աբովյան",
+      url: "https://hy.wikipedia.org/wiki/%D4%BD%D5%A1%D5%B9%D5%A1%D5%BF%D5%B8%D6%82%D6%80_%D4%B1%D5%A2%D5%B8%D5%BE%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  "abraham-alikhanov": [
+    {
+      url: "https://www.itep.ru/about/scientists_itep/detail.php?ID=1672",
+      name: "ԻՏԷՖ · Աբրահամ Ալիխանով"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Աբրահամ Ալիխանով",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D5%A2%D6%80%D5%A1%D5%B0%D5%A1%D5%B4_%D4%B1%D5%AC%D5%AB%D5%AD%D5%A1%D5%B6%D5%B8%D5%BE"
+    }
+  ],
+  adamian: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Հովհաննես Ադամյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%80%D5%B8%D5%BE%D5%B0%D5%A1%D5%B6%D5%B6%D5%A5%D5%BD_%D4%B1%D5%A4%D5%A1%D5%B4%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  aghayan: [
+    {
+      name: "Վիքիդարան · Ղազարոս Աղայան",
+      url: "https://hy.wikisource.org/wiki/Հեղինակ:Ղազարոս_Աղայան"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Ղազարոս Աղայան",
+      url: "https://hy.wikipedia.org/wiki/%D5%82%D5%A1%D5%A6%D5%A1%D6%80%D5%B8%D5%BD_%D4%B1%D5%B2%D5%A1%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  "ara-sargsyan": [
+    {
+      name: "Հայերեն Վիքիպեդիա · Արա Սարգսյան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D6%80%D5%A1_%D5%8D%D5%A1%D6%80%D5%A3%D5%BD%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  "armen-tigranyan": [
+    {
+      name: "Հայերեն Վիքիպեդիա · Արմեն Տիգրանյան (երգահան)",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D6%80%D5%B4%D5%A5%D5%B6_%D5%8F%D5%AB%D5%A3%D6%80%D5%A1%D5%B6%D5%B5%D5%A1%D5%B6_%28%D5%A5%D6%80%D5%A3%D5%A1%D5%B0%D5%A1%D5%B6%29"
+    }
+  ],
+  "artem-alikhanian": [
+    {
+      name: "Հայերեն Վիքիպեդիա · Արտեմ Ալիխանյան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D6%80%D5%BF%D5%A5%D5%B4_%D4%B1%D5%AC%D5%AB%D5%AD%D5%A1%D5%B6%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  arutiunian: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Ալեքսանդր Հարությունյան (կոմպոզիտոր)",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D5%AC%D5%A5%D6%84%D5%BD%D5%A1%D5%B6%D5%A4%D6%80_%D5%80%D5%A1%D6%80%D5%B8%D6%82%D5%A9%D5%B5%D5%B8%D6%82%D5%B6%D5%B5%D5%A1%D5%B6_%28%D5%AF%D5%B8%D5%B4%D5%BA%D5%B8%D5%A6%D5%AB%D5%BF%D5%B8%D6%80%29"
+    }
+  ],
+  ayvazovsky: [
+    {
+      url: "https://www.tretyakovgallerymagazine.com/articles/1-2017-54/father-town-ivan-aivazovsky-and-feodosia-lifelong-attachment",
+      name: "Տրետյակովյան պատկերասրահի հանդես"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Հովհաննես Այվազովսկի",
+      url: "https://hy.wikipedia.org/wiki/%D5%80%D5%B8%D5%BE%D5%B0%D5%A1%D5%B6%D5%B6%D5%A5%D5%BD_%D4%B1%D5%B5%D5%BE%D5%A1%D5%A6%D5%B8%D5%BE%D5%BD%D5%AF%D5%AB"
+    }
+  ],
+  aznavour: [
+    {
+      url: "https://aznavourfoundation.org/am/charles_aznavour/biography",
+      name: "«Ազնավուր» հիմնադրամ · կենսագրություն"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Շառլ Ազնավուր",
+      url: "https://hy.wikipedia.org/wiki/%D5%87%D5%A1%D5%BC%D5%AC_%D4%B1%D5%A6%D5%B6%D5%A1%D5%BE%D5%B8%D6%82%D6%80"
+    }
+  ],
+  babajanyan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Առնո Բաբաջանյան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D5%BC%D5%B6%D5%B8_%D4%B2%D5%A1%D5%A2%D5%A1%D5%BB%D5%A1%D5%B6%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  babayan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Բորիս Բաբայան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B2%D5%B8%D6%80%D5%AB%D5%BD_%D4%B2%D5%A1%D5%A2%D5%A1%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  bakunts: [
+    {
+      name: "Վիքիդարան · Ակսել Բակունց",
+      url: "https://hy.wikisource.org/wiki/Հեղինակ:Ակսել_Բակունց"
+    },
+    {
+      url: "https://gatmuseum.am/hy/branches/bakunc",
+      name: "Ակսել Բակունցի տուն-թանգարան · ԳԱԹ"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Ակսել Բակունց",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D5%AF%D5%BD%D5%A5%D5%AC_%D4%B2%D5%A1%D5%AF%D5%B8%D6%82%D5%B6%D6%81"
+    }
+  ],
+  beknazarian: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Համո Բեկնազարյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%80%D5%A1%D5%B4%D5%B8_%D4%B2%D5%A5%D5%AF%D5%B6%D5%A1%D5%A6%D5%A1%D6%80%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  chamchian: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Միքայել Չամչյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%84%D5%AB%D6%84%D5%A1%D5%B5%D5%A5%D5%AC_%D5%89%D5%A1%D5%B4%D5%B9%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  charents: [
+    {
+      url: "https://charents.am/en/",
+      name: "Եղիշե Չարենցի տուն-թանգարան"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Եղիշե Չարենց",
+      url: "https://hy.wikipedia.org/wiki/%D4%B5%D5%B2%D5%AB%D5%B7%D5%A5_%D5%89%D5%A1%D6%80%D5%A5%D5%B6%D6%81"
+    }
+  ],
+  chukhajian: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Տիգրան Չուխաջյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%8F%D5%AB%D5%A3%D6%80%D5%A1%D5%B6_%D5%89%D5%B8%D6%82%D5%AD%D5%A1%D5%BB%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  demirchyan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Դերենիկ Դեմիրճյան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B4%D5%A5%D6%80%D5%A5%D5%B6%D5%AB%D5%AF_%D4%B4%D5%A5%D5%B4%D5%AB%D6%80%D5%B3%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  "djivan-gasparyan": [
+    {
+      url: "https://realworldrecords.com/artists/djivan-gasparyan-michael-brook/",
+      name: "Real World Records · Ջիվան Գասպարյան"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Ջիվան Գասպարյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%8B%D5%AB%D5%BE%D5%A1%D5%B6_%D4%B3%D5%A1%D5%BD%D5%BA%D5%A1%D6%80%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  dussap: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Սրբուհի Տյուսաբ",
+      url: "https://hy.wikipedia.org/wiki/%D5%8D%D6%80%D5%A2%D5%B8%D6%82%D5%B0%D5%AB_%D5%8F%D5%B5%D5%B8%D6%82%D5%BD%D5%A1%D5%A2"
+    }
+  ],
+  frunzik: [
+    {
+      url: "https://www.frunzikmkrtchyan.com/biography",
+      name: "Մհեր Մկրտչյան · Կենսագրություն և թանգարան"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Մհեր Մկրտչյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%84%D5%B0%D5%A5%D6%80_%D5%84%D5%AF%D6%80%D5%BF%D5%B9%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  "gohar-gasparyan": [
+    {
+      name: "Հայերեն Վիքիպեդիա · Գոհար Գասպարյան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B3%D5%B8%D5%B0%D5%A1%D6%80_%D4%B3%D5%A1%D5%BD%D5%BA%D5%A1%D6%80%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  gorky: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Արշիլ Գորկի",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D6%80%D5%B7%D5%AB%D5%AC_%D4%B3%D5%B8%D6%80%D5%AF%D5%AB"
+    }
+  ],
+  herouni: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Պարիս Հերունի",
+      url: "https://hy.wikipedia.org/wiki/%D5%8A%D5%A1%D6%80%D5%AB%D5%BD_%D5%80%D5%A5%D6%80%D5%B8%D6%82%D5%B6%D5%AB"
+    }
+  ],
+  "hrachya-nersisyan": [
+    {
+      name: "Հայերեն Վիքիպեդիա · Հրաչյա Ներսիսյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%80%D6%80%D5%A1%D5%B9%D5%B5%D5%A1_%D5%86%D5%A5%D6%80%D5%BD%D5%AB%D5%BD%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  iosifyan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Անդրանիկ Իոսիֆյան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D5%B6%D5%A4%D6%80%D5%A1%D5%B6%D5%AB%D5%AF_%D4%BB%D5%B8%D5%BD%D5%AB%D6%86%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  isahakyan: [
+    {
+      url: "https://isahakyanmuseum.am/htmls_eng/isahakyan_about.html",
+      name: "Ավետիք Իսահակյանի տուն-թանգարան"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Ավետիք Իսահակյան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D5%BE%D5%A5%D5%BF%D5%AB%D6%84_%D4%BB%D5%BD%D5%A1%D5%B0%D5%A1%D5%AF%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  israelyan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Ռաֆայել Իսրայելյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%8C%D5%A1%D6%86%D5%A1%D5%B5%D5%A5%D5%AC_%D4%BB%D5%BD%D6%80%D5%A1%D5%B5%D5%A5%D5%AC%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  kaputikyan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Սիլվա Կապուտիկյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%8D%D5%AB%D5%AC%D5%BE%D5%A1_%D4%BF%D5%A1%D5%BA%D5%B8%D6%82%D5%BF%D5%AB%D5%AF%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  kochar: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Երվանդ Քոչար",
+      url: "https://hy.wikipedia.org/wiki/%D4%B5%D6%80%D5%BE%D5%A1%D5%B6%D5%A4_%D5%94%D5%B8%D5%B9%D5%A1%D6%80"
+    }
+  ],
+  kojoyan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Հակոբ Կոջոյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%80%D5%A1%D5%AF%D5%B8%D5%A2_%D4%BF%D5%B8%D5%BB%D5%B8%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  komitas: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Կոմիտաս",
+      url: "https://hy.wikipedia.org/wiki/%D4%BF%D5%B8%D5%B4%D5%AB%D5%BF%D5%A1%D5%BD"
+    }
+  ],
+  mahari: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Գուրգեն Մահարի",
+      url: "https://hy.wikipedia.org/wiki/%D4%B3%D5%B8%D6%82%D6%80%D5%A3%D5%A5%D5%B6_%D5%84%D5%A1%D5%B0%D5%A1%D6%80%D5%AB"
+    }
+  ],
+  malyan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Հենրիկ Մալյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%80%D5%A5%D5%B6%D6%80%D5%AB%D5%AF_%D5%84%D5%A1%D5%AC%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  mansurian: [
+    {
+      url: "https://ecmrecords.com/artists/tigran-mansurian/",
+      name: "ECM Records · Տիգրան Մանսուրյան"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Տիգրան Մանսուրյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%8F%D5%AB%D5%A3%D6%80%D5%A1%D5%B6_%D5%84%D5%A1%D5%B6%D5%BD%D5%B8%D6%82%D6%80%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  markarian: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Բենիամին Մարգարյան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B2%D5%A5%D5%B6%D5%AB%D5%A1%D5%B4%D5%AB%D5%B6_%D5%84%D5%A1%D6%80%D5%A3%D5%A1%D6%80%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  mashtots: [
+    {
+      url: "https://www.iranicaonline.org/articles/mesrop-mastoc%CA%BF/",
+      name: "Encyclopaedia Iranica · Մեսրոպ Մաշտոց"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Մեսրոպ Մաշտոց",
+      url: "https://hy.wikipedia.org/wiki/%D5%84%D5%A5%D5%BD%D6%80%D5%B8%D5%BA_%D5%84%D5%A1%D5%B7%D5%BF%D5%B8%D6%81"
+    }
+  ],
+  matevosyan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Հրանտ Մաթևոսյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%80%D6%80%D5%A1%D5%B6%D5%BF_%D5%84%D5%A1%D5%A9%D6%87%D5%B8%D5%BD%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  mergelyan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Սերգեյ Մերգելյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%8D%D5%A5%D6%80%D5%A3%D5%A5%D5%B5_%D5%84%D5%A5%D6%80%D5%A3%D5%A5%D5%AC%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  metsarents: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Միսաք Մեծարենց",
+      url: "https://hy.wikipedia.org/wiki/%D5%84%D5%AB%D5%BD%D5%A1%D6%84_%D5%84%D5%A5%D5%AE%D5%A1%D6%80%D5%A5%D5%B6%D6%81"
+    }
+  ],
+  minas: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Մինաս Ավետիսյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%84%D5%AB%D5%B6%D5%A1%D5%BD_%D4%B1%D5%BE%D5%A5%D5%BF%D5%AB%D5%BD%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  mirzoyan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Էդվարդ Միրզոյան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B7%D5%A4%D5%BE%D5%A1%D6%80%D5%A4_%D5%84%D5%AB%D6%80%D5%A6%D5%B8%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  momik: [
+    {
+      name: "Մեծանուն հայեր · Մոմիկ",
+      url: "https://haymard.am/index.php/persons/p1387543510"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Մոմիկ",
+      url: "https://hy.wikipedia.org/wiki/%D5%84%D5%B8%D5%B4%D5%AB%D5%AF"
+    }
+  ],
+  nalbandian: [
+    {
+      name: "Վիքիդարան · Միքայել Նալբանդյան",
+      url: "https://hy.wikisource.org/wiki/Հեղինակ:Միքայել_Նալբանդյան"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Միքայել Նալբանդյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%84%D5%AB%D6%84%D5%A1%D5%B5%D5%A5%D5%AC_%D5%86%D5%A1%D5%AC%D5%A2%D5%A1%D5%B6%D5%A4%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  "nar-dos": [
+    {
+      name: "Հայերեն Վիքիպեդիա · Նար-Դոս",
+      url: "https://hy.wikipedia.org/wiki/%D5%86%D5%A1%D6%80-%D4%B4%D5%B8%D5%BD"
+    }
+  ],
+  papazian: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Վահրամ Փափազյան (դերասան)",
+      url: "https://hy.wikipedia.org/wiki/%D5%8E%D5%A1%D5%B0%D6%80%D5%A1%D5%B4_%D5%93%D5%A1%D6%83%D5%A1%D5%A6%D5%B5%D5%A1%D5%B6_%28%D5%A4%D5%A5%D6%80%D5%A1%D5%BD%D5%A1%D5%B6%29"
+    }
+  ],
+  parajanov: [
+    {
+      url: "https://parajanov.com/maestro/",
+      name: "Փարաջանով–Վարդանով ինստիտուտ · Ժամանակագրություն"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Սերգեյ Փարաջանով",
+      url: "https://hy.wikipedia.org/wiki/%D5%8D%D5%A5%D6%80%D5%A3%D5%A5%D5%B5_%D5%93%D5%A1%D6%80%D5%A1%D5%BB%D5%A1%D5%B6%D5%B8%D5%BE"
+    }
+  ],
+  paronyan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Հակոբ Պարոնյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%80%D5%A1%D5%AF%D5%B8%D5%A2_%D5%8A%D5%A1%D6%80%D5%B8%D5%B6%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  patapoutian: [
+    {
+      url: "https://www.nobelprize.org/prizes/medicine/2021/advanced-information/",
+      name: "Նոբելյան մրցանակ · գիտական հիմնավորում"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Արտեմ Փաթափության",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D6%80%D5%BF%D5%A5%D5%B4_%D5%93%D5%A1%D5%A9%D5%A1%D6%83%D5%B8%D6%82%D5%A9%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  peleshyan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Արտավազդ Փելեշյան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D6%80%D5%BF%D5%A1%D5%BE%D5%A1%D5%A6%D5%A4_%D5%93%D5%A5%D5%AC%D5%A5%D5%B7%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  petrosian: [
+    {
+      url: "https://museum.fide.com/champions/tigran-petrosian",
+      name: "ՖԻԴԵ · Շախմատի թանգարան"
+    }
+  ],
+  proshyan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Պերճ Պռոշյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%8A%D5%A5%D6%80%D5%B3_%D5%8A%D5%BC%D5%B8%D5%B7%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  raffi: [
+    {
+      name: "Վիքիդարան · Րաֆֆի",
+      url: "https://hy.wikisource.org/wiki/Հեղինակ:Րաֆֆի"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Րաֆֆի",
+      url: "https://hy.wikipedia.org/wiki/%D5%90%D5%A1%D6%86%D6%86%D5%AB"
+    }
+  ],
+  "ruben-sevak": [
+    {
+      name: "Հայերեն Վիքիպեդիա · Ռուբեն Սևակ",
+      url: "https://hy.wikipedia.org/wiki/%D5%8C%D5%B8%D6%82%D5%A2%D5%A5%D5%B6_%D5%8D%D6%87%D5%A1%D5%AF"
+    }
+  ],
+  sahyan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Համո Սահյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%80%D5%A1%D5%B4%D5%B8_%D5%8D%D5%A1%D5%B0%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  saroyan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Վիլյամ Սարոյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%8E%D5%AB%D5%AC%D5%B5%D5%A1%D5%B4_%D5%8D%D5%A1%D6%80%D5%B8%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  saryan: [
+    {
+      url: "https://sarian.am/index_eng.html",
+      name: "Մարտիրոս Սարյանի տուն-թանգարան"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Մարտիրոս Սարյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%84%D5%A1%D6%80%D5%BF%D5%AB%D6%80%D5%B8%D5%BD_%D5%8D%D5%A1%D6%80%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  sevak: [
+    {
+      url: "https://www.sevak.am/biography",
+      name: "Պարույր Սևակ · Կենսագրություն"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Պարույր Սևակ",
+      url: "https://hy.wikipedia.org/wiki/%D5%8A%D5%A1%D6%80%D5%B8%D6%82%D5%B5%D6%80_%D5%8D%D6%87%D5%A1%D5%AF"
+    }
+  ],
+  shiraz: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Հովհաննես Շիրազ",
+      url: "https://hy.wikipedia.org/wiki/%D5%80%D5%B8%D5%BE%D5%B0%D5%A1%D5%B6%D5%B6%D5%A5%D5%BD_%D5%87%D5%AB%D6%80%D5%A1%D5%A6"
+    }
+  ],
+  shirvanzade: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Ալեքսանդր Շիրվանզադե",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D5%AC%D5%A5%D6%84%D5%BD%D5%A1%D5%B6%D5%A4%D6%80_%D5%87%D5%AB%D6%80%D5%BE%D5%A1%D5%B6%D5%A6%D5%A1%D5%A4%D5%A5"
+    }
+  ],
+  siamanto: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Սիամանթո",
+      url: "https://hy.wikipedia.org/wiki/%D5%8D%D5%AB%D5%A1%D5%B4%D5%A1%D5%B6%D5%A9%D5%B8"
+    }
+  ],
+  "sos-sargsyan": [
+    {
+      name: "Հայերեն Վիքիպեդիա · Սոս Սարգսյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%8D%D5%B8%D5%BD_%D5%8D%D5%A1%D6%80%D5%A3%D5%BD%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  spendiaryan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Ալեքսանդր Սպենդիարյան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D5%AC%D5%A5%D6%84%D5%BD%D5%A1%D5%B6%D5%A4%D6%80_%D5%8D%D5%BA%D5%A5%D5%B6%D5%A4%D5%AB%D5%A1%D6%80%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  sundukyan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Գաբրիել Սունդուկյան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B3%D5%A1%D5%A2%D6%80%D5%AB%D5%A5%D5%AC_%D5%8D%D5%B8%D6%82%D5%B6%D5%A4%D5%B8%D6%82%D5%AF%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  sureniants: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Վարդգես Սուրենյանց",
+      url: "https://hy.wikipedia.org/wiki/%D5%8E%D5%A1%D6%80%D5%A4%D5%A3%D5%A5%D5%BD_%D5%8D%D5%B8%D6%82%D6%80%D5%A5%D5%B6%D5%B5%D5%A1%D5%B6%D6%81"
+    }
+  ],
+  tamanyan: [
+    {
+      url: "https://www.ysu.am/en/museum/52793",
+      name: "Երևանի պետական համալսարան"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Ալեքսանդր Թամանյան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D5%AC%D5%A5%D6%84%D5%BD%D5%A1%D5%B6%D5%A4%D6%80_%D4%B9%D5%A1%D5%B4%D5%A1%D5%B6%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  tchakmakchian: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Արտո Չաքմաքչյան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D6%80%D5%BF%D5%B8_%D5%89%D5%A1%D6%84%D5%B4%D5%A1%D6%84%D5%B9%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  terian: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Ալենուշ Տերյան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D5%AC%D5%A5%D5%B6%D5%B8%D6%82%D5%B7_%D5%8F%D5%A5%D6%80%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  terlemezyan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Փանոս Թերլեմեզյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%93%D5%A1%D5%B6%D5%B8%D5%BD_%D4%B9%D5%A5%D6%80%D5%AC%D5%A5%D5%B4%D5%A5%D5%A6%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  terterian: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Ավետ Տերտերյան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B1%D5%BE%D5%A5%D5%BF_%D5%8F%D5%A5%D6%80%D5%BF%D5%A5%D6%80%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  teryan: [
+    {
+      name: "Վիքիդարան · Վահան Տերյան",
+      url: "https://hy.wikisource.org/wiki/Հեղինակ:Վահան_Տերյան"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Վահան Տերյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%8E%D5%A1%D5%B0%D5%A1%D5%B6_%D5%8F%D5%A5%D6%80%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  totovents: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Վահան Թոթովենց",
+      url: "https://hy.wikipedia.org/wiki/%D5%8E%D5%A1%D5%B0%D5%A1%D5%B6_%D4%B9%D5%B8%D5%A9%D5%B8%D5%BE%D5%A5%D5%B6%D6%81"
+    }
+  ],
+  tumanyan: [
+    {
+      name: "Վիքիդարան · Հովհաննես Թումանյան",
+      url: "https://hy.wikisource.org/wiki/Հեղինակ:Հովհաննես_Թումանյան"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Հովհաննես Թումանյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%80%D5%B8%D5%BE%D5%B0%D5%A1%D5%B6%D5%B6%D5%A5%D5%BD_%D4%B9%D5%B8%D6%82%D5%B4%D5%A1%D5%B6%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  varoujan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Դանիել Վարուժան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B4%D5%A1%D5%B6%D5%AB%D5%A5%D5%AC_%D5%8E%D5%A1%D6%80%D5%B8%D6%82%D5%AA%D5%A1%D5%B6"
+    }
+  ],
+  "vazgen-sargsyan": [
+    {
+      name: "ՀՀ կառավարություն · Վազգեն Սարգսյան",
+      url: "https://www.gov.am/am/prime-ministers/info/90/"
+    },
+    {
+      name: "Հայերեն Վիքիպեդիա · Վազգեն Սարգսյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%8E%D5%A1%D5%A6%D5%A3%D5%A5%D5%B6_%D5%8D%D5%A1%D6%80%D5%A3%D5%BD%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  yeghishe: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Եղիշե",
+      url: "https://hy.wikipedia.org/wiki/%D4%B5%D5%B2%D5%AB%D5%B7%D5%A5"
+    }
+  ],
+  yekmalyan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Մակար Եկմալյան",
+      url: "https://hy.wikipedia.org/wiki/%D5%84%D5%A1%D5%AF%D5%A1%D6%80_%D4%B5%D5%AF%D5%B4%D5%A1%D5%AC%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  yesayan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Զապել Եսայան",
+      url: "https://hy.wikipedia.org/wiki/%D4%B6%D5%A1%D5%BA%D5%A5%D5%AC_%D4%B5%D5%BD%D5%A1%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  zakaryan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Լուսինե Զաքարյան",
+      url: "https://hy.wikipedia.org/wiki/%D4%BC%D5%B8%D6%82%D5%BD%D5%AB%D5%B6%D5%A5_%D4%B6%D5%A1%D6%84%D5%A1%D6%80%D5%B5%D5%A1%D5%B6"
+    }
+  ],
+  zoryan: [
+    {
+      name: "Հայերեն Վիքիպեդիա · Ստեփան Զորյան (գրող)",
+      url: "https://hy.wikipedia.org/wiki/%D5%8D%D5%BF%D5%A5%D6%83%D5%A1%D5%B6_%D4%B6%D5%B8%D6%80%D5%B5%D5%A1%D5%B6_%28%D5%A3%D6%80%D5%B8%D5%B2%29"
+    }
+  ]
+}

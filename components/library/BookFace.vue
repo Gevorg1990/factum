@@ -29,6 +29,6 @@ watchPostEffect(onCleanup => {
 
 <style scoped>
 .book-face{display:block;position:relative;width:100%;height:100%;overflow:hidden;isolation:isolate;flex-shrink:0}
-.book-face img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
-.book-face img.projected{object-fit:fill;transform-origin:0 0}
+.book-face img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:fill}
+.book-face img.projected{transform-origin:0 0}
 </style>

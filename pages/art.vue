@@ -9,7 +9,7 @@ const requestFetch=useRequestFetch()
 const route=useRoute()
 const linkedArtist=computed(()=>typeof route.query.artist==='string'?route.query.artist:'')
 const linkedArtwork=computed(()=>typeof route.query.artwork==='string'?route.query.artwork:'')
-const {data:cmsPage}=await useAsyncData('art-gallery-cms',async()=>{
+const {data:cmsPage}=await useLazyAsyncData('art-gallery-cms',async()=>{
   try{return await requestFetch<{core:GalleryArtwork[];items:GalleryArtwork[];total:number;branches:number[]}>('/api/art/gallery',{query:{offset:0,limit:24}})}
   catch{return {core:visibleGalleryArtworks,items:[],total:0,branches:[]}}
 })
@@ -17,6 +17,14 @@ const coreArtworks=ref<GalleryArtwork[]>(cmsPage.value?.core||[])
 const cmsArtworks=ref<GalleryArtwork[]>(cmsPage.value?.items||[])
 const cmsTotal=ref(cmsPage.value?.total||0)
 const branchRooms=ref(cmsPage.value?.branches??[])
+// Client navigation can display the frame while the catalog is on its way.
+watch(cmsPage, page => {
+  if (!page) return
+  coreArtworks.value = page.core
+  cmsArtworks.value = page.items
+  cmsTotal.value = page.total
+  branchRooms.value = page.branches
+})
 const loadingMore=ref(false)
 const allArtworks=computed(()=>[...coreArtworks.value,...cmsArtworks.value])
 const locatedArtwork=ref<GalleryArtwork>()
@@ -57,6 +65,12 @@ let previousBodyOverflow=''
 const room=ref(0)
 const ready=ref(false)
 const galleryFailed=ref(false)
+const galleryKey=computed(() => [coreArtworks.value.length, cmsArtworks.value.length, extraArtwork.value?.id ?? ''].join('-'))
+watch(galleryKey, () => {
+  ready.value=false
+  galleryFailed.value=false
+}, {flush:'sync'})
+const openingGallery=computed(() => !ready.value && !galleryFailed.value)
 let pendingArtwork:GalleryArtwork|undefined
 const artistGroups=computed(()=>Array.from(allArtworks.value.reduce((groups,item)=>{
   const works=groups.get(item.creator)||[]
@@ -100,7 +114,6 @@ async function loadMore(){
     const page=await $fetch<{items:GalleryArtwork[];total:number;branches:number[]}>('/api/art/gallery',{query:{offset:cmsArtworks.value.length,limit:24}})
     cmsTotal.value=page.total
     branchRooms.value=page.branches
-    ready.value=false
     cmsArtworks.value=[...cmsArtworks.value,...page.items]
   }finally{loadingMore.value=false}
 }
@@ -114,7 +127,6 @@ function visitSearchResult(item:GalleryArtwork){
   if(galleryFailed.value){linkedArtworkError.value=true;return}
   frame.value?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'})
   if(!loadedArtwork(item.id)&&locatedArtwork.value?.id!==item.id){
-    ready.value=false
     locatedArtwork.value=item
   }
   if(ready.value)jumpToArtwork(item)
@@ -129,6 +141,7 @@ function galleryReady(){
   jumpToArtwork(item)
 }
 function galleryError(){
+  ready.value=false
   galleryFailed.value=true
   if(pendingArtwork)linkedArtworkError.value=true
   pendingArtwork=undefined
@@ -190,8 +203,18 @@ useHead({title:'Արվեստի վիրտուալ պատկերասրահ — COGNI
       <div class="hero-mark" aria-hidden="true"><Images :size="43" :stroke-width="1"/><span>COGNITIO</span></div>
     </header>
     <p v-if="linkedArtworkError" class="art-search-status" role="status">Չհաջողվեց բացել պատկերասրահի այս գործը։</p>
-    <section ref="frame" class="art-frame" aria-label="Եռաչափ արվեստի պատկերասրահ">
-      <ClientOnly><LazyArtVirtualGallery :key="`${coreArtworks.length}-${cmsArtworks.length}-${extraArtwork?.id??''}`" ref="gallery" :core-artworks="coreArtworks" :cms-artworks="galleryArtworks" :last-room="lastRoom" :branch-rooms="branchRooms" :detail-open="Boolean(selected)" @ready="galleryReady" @error="galleryError" @room="room=$event" @select="select" @fullscreen="modalTarget=$event||'body'"/><template #fallback><SiteLoader label="Բացվում են արվեստի սրահները…" /></template></ClientOnly>
+    <section ref="frame" class="art-frame" aria-label="Եռաչափ արվեստի պատկերասրահ" :aria-busy="openingGallery">
+      <SiteLoader v-if="openingGallery" label="Բացվում են արվեստի սրահները…" />
+      <ClientOnly>
+        <NuxtErrorBoundary v-if="cmsPage" :key="galleryKey" @error="galleryError">
+          <LazyArtVirtualGallery ref="gallery" :core-artworks="coreArtworks" :cms-artworks="galleryArtworks"
+            :last-room="lastRoom" :branch-rooms="branchRooms" :detail-open="Boolean(selected)"
+            @ready="galleryReady" @error="galleryError" @room="room=$event" @select="select" @fullscreen="modalTarget=$event||'body'"/>
+          <template #error>
+            <p class="art-model-error" role="status">Սրահը չհաջողվեց բեռնել։ Գործերը կարող ես դիտել ներքևում։</p>
+          </template>
+        </NuxtErrorBoundary>
+      </ClientOnly>
     </section>
     <div class="art-frame-caption"><span>Ընթացիկ սրահ՝ {{roomName(room)}}</span></div>
     <button v-if="cmsArtworks.length<cmsTotal" type="button" class="art-load-rooms" :disabled="loadingMore" @click="loadMore">{{loadingMore?'Բեռնվում են…':`Բացել հաջորդ սրահները (${cmsTotal-cmsArtworks.length} գործ)`}}</button>
@@ -212,6 +235,9 @@ useHead({title:'Արվեստի վիրտուալ պատկերասրահ — COGNI
 </template>
 
 <style scoped>
+.art-frame{position:relative;isolation:isolate}
+.art-frame>.site-loader{z-index:10}
+.art-model-error{display:grid;height:100%;place-items:center;text-align:center;padding:1.5rem;color:#f4dfb4}
 .art-page{max-width:1500px;margin:auto;padding:26px 32px 65px;color:#f0ebe2}.art-breadcrumb{display:flex;justify-content:space-between;gap:15px;align-items:center;font-size:12px;letter-spacing:1.5px;color:#a6aeb5}.art-breadcrumb a{display:flex;align-items:center;gap:8px;letter-spacing:0;color:#d7c6a8}.art-hero{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:40px 0 30px}.eyebrow{color:#d8b97e;font-size:12px;font-weight:700;letter-spacing:2.2px}.art-hero h1{margin-top:10px;font-size:clamp(32px,4vw,58px);font-weight:500;line-height:1.25}.art-hero h1 em{font-style:normal;color:#e3c58e}.art-hero>div>p:last-child{margin-top:14px;color:#b9c4cb;font-size:16px;line-height:1.7;max-width:650px}.hero-mark{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:110px;height:110px;flex-shrink:0;border:1px solid #c5a77866;border-radius:50%;color:#d9bf91}.hero-mark span{font-size:9px;letter-spacing:2px}.art-frame{height:min(71vh,740px);min-height:540px;overflow:hidden;border:1px solid #bba16d8c;border-radius:18px;background:#151d25;box-shadow:0 26px 65px #0006}.art-placeholder{display:grid;place-items:center;height:100%;color:#dec694}.art-frame-caption{display:flex;justify-content:space-between;gap:15px;padding:16px 2px;color:#aebbc3;font-size:13px}.art-frame-caption span:first-child{display:flex;align-items:center;gap:9px}.art-room-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:20px 0 44px}.art-room-nav button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-height:80px;padding:15px 19px;border:1px solid #bfa57854;border-radius:10px;background:#122130;color:#dfd2b7;text-align:left;font-size:15px;transition:background .2s,border-color .2s}.art-room-nav button:first-child{flex-direction:row;justify-content:flex-start;align-items:center}.art-room-nav button small{font-size:12px;color:#c3a679}.art-room-nav button:hover,.art-room-nav button.active{background:#253749;border-color:#e4c68d;color:#fff2d7}.art-room-nav button:disabled{opacity:.45}.art-room-nav button:focus-visible,.art-card-main:focus-visible,.art-detail button:focus-visible,.art-detail a:focus-visible{outline:2px solid #efd49f;outline-offset:3px}.collection-heading{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:22px}.collection-heading h2{font-size:clamp(24px,2.5vw,35px);font-weight:500;margin-top:9px}.collection-heading>p{font-size:13px;color:#a7b6bf}.art-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.art-card{overflow:hidden;border:1px solid #b6a07a5c;border-radius:14px;background:#111f2e}.art-card-main{display:block;width:100%;height:100%;text-align:left}.art-card img{display:block;width:100%;height:220px;object-fit:contain;background:#1a2025;padding:12px;transition:transform .3s}.art-card:hover img{transform:scale(1.035)}.art-card-info{display:flex;flex-direction:column;gap:10px;padding:19px}.art-card-info small{font-size:12px;color:#d1ad73}.art-card-info strong{font-size:19px;line-height:1.4;color:#f4ede0}.art-card-info>span{font-size:14px;line-height:1.5;color:#b8c6cc}.art-card-info b{display:flex;align-items:center;gap:8px;margin-top:5px;padding-top:11px;border-top:1px solid #ffffff20;color:#e5ca98;font-size:13px;font-weight:600}.art-modal-backdrop{position:fixed;z-index:10000;inset:0;display:grid;place-items:center;overflow-y:auto;padding:20px;background:#030a12db}.art-detail{position:relative;z-index:1;display:grid;grid-template-columns:minmax(250px,48%) 1fr;max-width:900px;width:100%;max-height:min(88vh,800px);overflow:auto;border:1px solid #c8a76d92;border-radius:15px;background:#122131;box-shadow:0 30px 90px #000b}.art-detail>img{width:100%;height:100%;min-height:420px;max-height:800px;object-fit:contain;background:#1c2228;padding:20px}.art-detail-copy{padding:42px 33px 30px}.art-detail-copy h2{margin:10px 0;font-size:clamp(24px,2.5vw,34px);line-height:1.35}.original-title{color:#aebec8;font-size:14px}.art-detail dl{display:grid;gap:12px;margin:26px 0;padding:18px 0;border-top:1px solid #ffffff26;border-bottom:1px solid #ffffff26}.art-detail dl div{display:grid;grid-template-columns:90px 1fr;gap:10px;font-size:15px}.art-detail dt{color:#bb9d6d}.art-detail dd{color:#f0e5d2}.art-description{font-size:16px;line-height:1.8;color:#d6dee1}.art-detail-copy>a{display:inline-flex;align-items:center;gap:7px;margin-top:22px;color:#edce8e;font-size:14px;text-decoration:underline}.image-credit{margin-top:26px;font-size:12px;line-height:1.6;color:#9dabb4}.image-credit a{text-decoration:underline}.art-detail-close{position:absolute;right:15px;top:15px;display:grid;place-items:center;width:37px;height:37px;border:1px solid #ffffff73;border-radius:50%;background:#0b1728e0;color:white}
 .art-frame{height:min(82vh,920px);min-height:620px}.art-room-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.art-detail{max-width:1120px;grid-template-columns:minmax(300px,48%) 1fr;max-height:90vh}.art-detail-image{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:500px;padding:24px;background:#1c2228}.art-detail-image img{display:block;width:100%;max-height:70vh;object-fit:contain}.art-detail-image p{margin-top:15px;color:#aeb9bd;font-size:12px}.art-detail-copy h3{margin:22px 0 7px;color:#e6c68e;font-size:16px}.art-description+.art-description{margin-top:15px}.art-look{margin-top:22px;padding:16px 18px;border-left:3px solid #d2af72;background:#ffffff0b;color:#d6dee1;line-height:1.7}.art-look strong{color:#e5c58f}.art-look p{margin-top:7px}.art-detail dl div{grid-template-columns:115px 1fr}
 .artist-section{margin:0 0 52px}.artist-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.artist-card{overflow:hidden;border:1px solid #c9ae785c;border-radius:14px;background:#111f2e}.artist-preview small{color:#c4a773;font-size:12px}.artist-preview h3{margin-top:7px;color:#f5ead5;font-size:18px;line-height:1.4}.artist-credit{display:inline-block;margin-top:7px;color:#b5c2ca;font-size:10px;text-decoration:underline;text-underline-offset:2px}.artist-credit:hover{color:#f1d49c}.artist-credit:focus-visible{outline:2px solid #efd49f;outline-offset:2px}.artist-works{display:flex;flex-direction:column;padding:0 14px 14px}.artist-works button{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 4px;border-top:1px solid #ffffff20;color:#e6d6b9;text-align:left;font-size:13px}.artist-works button{border-left:3px solid transparent;padding-left:10px;transition:background .18s,color .18s,border-color .18s}.artist-works button:hover,.artist-works button:focus-visible{color:#fff5dd;background:#ddba7530;border-left-color:#e4c68d}.artist-works button:hover small,.artist-works button:focus-visible small{color:#f4d49a}.artist-works button:disabled{opacity:.5}.artist-works button:focus-visible{outline:2px solid #efd49f;outline-offset:2px}.artist-works small{flex-shrink:0;color:#bb9d6d;font-size:11px}
