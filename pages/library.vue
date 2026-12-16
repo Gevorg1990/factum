@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {ArrowLeft,ArrowUpRight,Columns3,Landmark,Search,Heart,Bookmark,Clock3,DoorClosed} from 'lucide-vue-next'
-import {normalizeBookSearch,secretDoorTopics} from '~/utils/library/navigation'
+import {secretDoorTopics} from '~/utils/library/navigation'
+import {bookSearchTerms,bookSearchText,mergeBookResults,normalizeBookSearch} from '~/utils/library/search'
 import {shuffleByTopic,orderByTopic} from '~/utils/library/shuffle'
 import {latestReadingBookmark} from '~/utils/library/reading'
 import {libraryTopics,type LibraryBook} from '~/data/library/catalog'
@@ -92,7 +93,59 @@ const readerStart=ref<'beginning'|'bookmark'|'resume'>('resume')
 const readerListen=ref(false)
 const personal=ref<'all'|'favorites'|'reading'|'bookmarks'>('all')
 const query=ref(''),limit=ref(12),reader=ref<LibraryBook|null>(null),roomFrame=ref<HTMLElement>()
-const filteredBooks=computed(()=>{const term=normalizeBookSearch(query.value);return libraryBooks.value.filter(book=>(personal.value==='all'||personal.value==='favorites'&&library.value.includes(book.id)||personal.value==='reading'&&Boolean(records.value[book.id]?.updatedAt)&&(library.value.includes(book.id)||Boolean(records.value[book.id]?.bookmarks.length))||personal.value==='bookmarks'&&Boolean(records.value[book.id]?.bookmarks.length))&&(active.value===null||book.shelf===active.value)&&normalizeBookSearch(`${book.title} ${book.originalTitle} ${book.author}`).includes(term))})
+const searchTerm=computed(()=>normalizeBookSearch(query.value))
+const searchIndex=computed(()=>libraryBooks.value.map(book=>({book,text:bookSearchText(book)})))
+const localMatches=computed(()=>{
+ if(!searchTerm.value)return libraryBooks.value
+ const terms=bookSearchTerms(searchTerm.value)
+ return searchIndex.value.filter(({text})=>terms.every(term=>text.includes(term))).map(({book})=>book)
+})
+const remoteMatches=shallowRef<readonly LibraryBook[]>([])
+const searching=ref(false),searchFailed=ref(false)
+const needsLookup=computed(()=>Boolean(searchTerm.value)&&(catalogIncomplete.value||localMatches.value.length===0))
+const nextSearchPage=ref<number|null>(null),searchTotal=ref(0)
+let searchController:AbortController|undefined
+async function fetchMatches(page=1){
+ const ctrl=searchController
+ if(!ctrl||ctrl.signal.aborted)return
+ searching.value=true
+ searchFailed.value=false
+ try{
+  const result=await $fetch('/api/library',{query:{q:searchTerm.value,page},signal:ctrl.signal,timeout:10000,retry:0})
+  if(ctrl.signal.aborted)return
+  result.items.forEach(book=>load(book.id))
+  remoteMatches.value=mergeBookResults(remoteMatches.value,result.items)
+  searchTotal.value=result.total
+  nextSearchPage.value=result.hasMore&&result.items.length?page+1:null
+ }catch{
+  if(!ctrl.signal.aborted)searchFailed.value=true
+ }finally{if(!ctrl.signal.aborted)searching.value=false}
+}
+// Search independently of the hall. A slow page must not hide a book or
+// replace a newer query. More matching pages are requested only on demand.
+watch([searchTerm,needsLookup],([,lookup],_old,onCleanup)=>{
+ remoteMatches.value=[]
+ nextSearchPage.value=null
+ searchTotal.value=0
+ searchFailed.value=false
+ searching.value=lookup
+ if(!lookup)return
+ const ctrl=new AbortController()
+ searchController=ctrl
+ const timer=setTimeout(()=>fetchMatches(),220)
+ onCleanup(()=>{clearTimeout(timer);ctrl.abort()})
+})
+const filteredBooks=computed(()=>{
+ const matches=mergeBookResults(localMatches.value,remoteMatches.value)
+ return matches.filter(book=>{
+  if(active.value!==null&&book.shelf!==active.value)return false
+  if(personal.value==='all')return true
+  if(personal.value==='favorites')return library.value.includes(book.id)
+  const record=records.value[book.id]
+  if(personal.value==='bookmarks')return Boolean(record?.bookmarks.length)
+  return record?.updatedAt&&(library.value.includes(book.id)||record.bookmarks.length)
+ })
+})
 const availableTopics=computed(()=>{
  const counts=new Map<string,number>()
  for(const {topic} of libraryBooks.value)counts.set(topic,(counts.get(topic)??0)+1)
@@ -102,6 +155,9 @@ const availableTopics=computed(()=>{
   return {...topic,count,door:count===0&&topic.id==='science'}
  }).filter(topic=>topic.count>0||topic.door||!secretDoorTopics.some(id=>id===topic.id))
 })
+const resultCount=computed(()=>active.value===null&&personal.value==='all'
+ ? Math.max(filteredBooks.value.length,searchTotal.value)
+ : filteredBooks.value.length)
 const visibleBooks=computed(()=>filteredBooks.value.slice(0,limit.value))
 onMounted(()=>{
  libraryBooks.value.forEach(book=>load(book.id))
@@ -110,12 +166,22 @@ onMounted(()=>{
  void finishCatalog()
 })
 async function showNextBooks(){
- if(visibleBooks.value.length===filteredBooks.value.length)await finishCatalog()
+ if(searchTerm.value){
+  if(nextSearchPage.value&&!searching.value&&limit.value+12>filteredBooks.value.length){
+   await fetchMatches(nextSearchPage.value)
+  }
+ }else if(visibleBooks.value.length===filteredBooks.value.length)await finishCatalog()
  limit.value+=12
 }
+watch(searchTerm,term=>{if(term)active.value=null})
 watch([query,active,personal],()=>{limit.value=12})
 function visit(index:number){active.value=index;hall.value?.visit(index)}
-function findBook(book:LibraryBook){active.value=book.shelf;hall.value?.focusBook(book.id);roomFrame.value?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'})}
+function findBook(book:LibraryBook){
+ if(!libraryBooks.value.some(item=>item.id===book.id)){
+  void router.replace({path:route.path,query:{...route.query,book:book.id}})
+  return
+ }
+ active.value=book.shelf;hall.value?.focusBook(book.id);roomFrame.value?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'})}
 async function openLinkedBook(book:LibraryBook){
  active.value=book.shelf
  roomFrame.value?.scrollIntoView({behavior:'instant',block:'center'})
@@ -148,7 +214,7 @@ async function onHallReady(){
  }finally{loadingTargetId=''}
 }
 watch(()=>route.query.book,()=>{focusedTargetId='';targetNotice.value='';if(ready.value)void onHallReady()})
-function readBook(id:string,start:'beginning'|'bookmark'|'resume'='resume',listen=false){readerStart.value=start;readerListen.value=listen;reader.value=libraryBooks.value.find(book=>book.id===id&&book.file)||null}
+function readBook(id:string,start:'beginning'|'bookmark'|'resume'='resume',listen=false){readerStart.value=start;readerListen.value=listen;reader.value=libraryBooks.value.find(book=>book.id===id&&book.file)??remoteMatches.value.find(book=>book.id===id&&book.file)??null}
 
 useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
 </script>
@@ -169,11 +235,11 @@ useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
     </template>
    </div>
   </nav>
-  <section class="library-editions" aria-label="Գրքերը և բաժինները"><nav class="personal-library-tabs" aria-label="Իմ գրադարանը"><button :aria-pressed="personal==='all'" @click="personal='all'">Բոլոր գրքերը</button><button :aria-pressed="personal==='favorites'" @click="personal='favorites';active=null"><Heart :size="15"/>Պահպանված գրքեր</button><button :aria-pressed="personal==='reading'" @click="personal='reading';active=null"><Clock3 :size="15"/>Շարունակել կարդալ</button><button :aria-pressed="personal==='bookmarks'" @click="personal='bookmarks';active=null"><Bookmark :size="15"/>Էջանշաններով</button></nav><header><div><h2>Գտիր քո գիրքը</h2><p>{{catalog?.total||libraryBooks.length}} տարբեր գիրք · Հայերեն բնագրեր</p></div><label class="catalog-search"><Search :size="17"/><input v-model="query" type="search" placeholder="Գրքի անուն կամ հեղինակ…" aria-label="Որոնել գրադարանի գրքերը"/></label></header><p class="catalog-results" role="status">{{filteredBooks.length}} գիրք{{active!==null?' · '+libraryTopics.find(topic=>topic.shelf===active)?.short:''}}</p><div class="edition-grid"><article v-for="book in visibleBooks" :key="book.id" class="edition-card" :style="{'--book-accent':book.color}"><button type="button" class="edition-main" :disabled="!ready" :aria-label="`${book.title}՝ գտնել դարակում`" @click="findBook(book)"><span class="edition-cover"><img :src="book.cover" :alt="`${book.title} գրքի շապիկ`" width="108" height="154" loading="lazy" decoding="async"/></span><span class="edition-details"><small>{{libraryTopics.find(topic=>topic.id===book.topic)?.short}}</small><strong>{{book.title}}</strong><span>{{book.author}}</span><b>Գտնել դարակում <ArrowUpRight :size="13" aria-hidden="true"/></b></span></button>
+  <section class="library-editions" aria-label="Գրքերը և բաժինները"><nav class="personal-library-tabs" aria-label="Իմ գրադարանը"><button :aria-pressed="personal==='all'" @click="personal='all'">Բոլոր գրքերը</button><button :aria-pressed="personal==='favorites'" @click="personal='favorites';active=null"><Heart :size="15"/>Պահպանված գրքեր</button><button :aria-pressed="personal==='reading'" @click="personal='reading';active=null"><Clock3 :size="15"/>Շարունակել կարդալ</button><button :aria-pressed="personal==='bookmarks'" @click="personal='bookmarks';active=null"><Bookmark :size="15"/>Էջանշաններով</button></nav><header><div><h2>Գտիր քո գիրքը</h2><p>{{catalog?.total||libraryBooks.length}} տարբեր գիրք · Հայերեն բնագրեր</p></div><label class="catalog-search"><Search :size="17"/><input v-model="query" maxlength="160" type="search" placeholder="Գրքի անուն կամ հեղինակ…" aria-label="Որոնել գրադարանի գրքերը"/></label></header><p class="catalog-results" role="status">{{searching&&!filteredBooks.length?'Որոնում ենք…':resultCount+' գիրք'}}{{active!==null?' · '+libraryTopics.find(topic=>topic.shelf===active)?.short:''}}</p><div class="edition-grid"><article v-for="book in visibleBooks" :key="book.id" class="edition-card" :style="{'--book-accent':book.color}"><button type="button" class="edition-main" :disabled="!ready" :aria-label="`${book.title}՝ գտնել դարակում`" @click="findBook(book)"><span class="edition-cover"><img :src="book.cover" :alt="`${book.title} գրքի շապիկ`" width="108" height="154" loading="lazy" decoding="async"/></span><span class="edition-details"><small>{{libraryTopics.find(topic=>topic.id===book.topic)?.short}}</small><strong>{{book.title}}</strong><span>{{book.author}}</span><b>Գտնել դարակում <ArrowUpRight :size="13" aria-hidden="true"/></b></span></button>
     <LibraryBookActions :book="book" :saved="library.includes(book.id)" :bookmark="resumeBookmarks[book.id]"
       @read="readBook(book.id,'beginning')" @listen="readBook(book.id,'resume',true)"
       @save="toggleBook(book.id)" @resume="readBook(book.id,'bookmark')"/>
-   </article></div><p v-if="catalogError" role="status">Բոլոր գրքերը բեռնել չհաջողվեց։ Փորձիր կրկին։</p><div v-else-if="!filteredBooks.length" class="catalog-empty">{{active!==null&&!query.trim() ? catalogIncomplete ? 'Բաժնի գրքերը բեռնվում են…' : 'Այս բաժնում դեռ գրքեր չկան։' : 'Գիրք չի գտնվել։ Փոխիր որոնումը կամ ընտրիր «Ամբողջ սրահը»։'}}</div><button v-if="visibleBooks.length<filteredBooks.length||catalogIncomplete" class="catalog-more" :disabled="loadingCatalog&&visibleBooks.length===filteredBooks.length" @click="showNextBooks">Ցույց տալ հաջորդ գրքերը</button></section>
+   </article></div><p v-if="searchFailed" role="status">Որոնումը չհաջողվեց։ <button type="button" @click="fetchMatches(nextSearchPage??1)">Կրկին փորձել</button></p><p v-else-if="catalogError&&!searchTerm" role="status">Բոլոր գրքերը բեռնել չհաջողվեց։ Փորձիր կրկին։</p><div v-else-if="!searching&&!nextSearchPage&&!filteredBooks.length" class="catalog-empty">{{active!==null&&!query.trim() ? catalogIncomplete ? 'Բաժնի գրքերը բեռնվում են…' : 'Այս բաժնում դեռ գրքեր չկան։' : 'Գիրք չի գտնվել։ Փոխիր որոնումը կամ ընտրիր «Ամբողջ սրահը»։'}}</div><button v-if="visibleBooks.length<filteredBooks.length||nextSearchPage||(catalogIncomplete&&!searchTerm)" class="catalog-more" :disabled="(searchTerm?searching:loadingCatalog)&&visibleBooks.length===filteredBooks.length" @click="showNextBooks">Ցույց տալ հաջորդ գրքերը</button></section>
   <LazyLibraryBookReader v-if="reader" :key="reader.id+':'+readerStart+':'+readerListen" :book="reader" :start="readerStart" :listen="readerListen" :has-hidden-key="reader.id===hiddenKeyBook?.id" @close="reader=null"/>
  </main>
 </template>

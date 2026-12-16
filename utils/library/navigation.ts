@@ -14,7 +14,7 @@ export function constrainPosition(x:number,z:number){
  if(Math.abs(x)<2.5&&Math.abs(z)<1.7){if(Math.abs(x)/2.5>Math.abs(z)/1.7)x=Math.sign(x||1)*2.5;else z=Math.sign(z||1)*1.7}
  return {x,z}
 }
-export function normalizeBookSearch(value:string){return value.normalize('NFC').toLocaleLowerCase('hy-AM').trim()}
+export {normalizeBookSearch} from './search'
 export function splitReadingPages(text:string,maxLength=5200){
  const paragraphs=text.replace(/\r\n/g,'\n').split(/\n\s*\n/),pages:string[]=[]
  let current=''

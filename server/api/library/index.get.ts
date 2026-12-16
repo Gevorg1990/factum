@@ -1,4 +1,5 @@
 import {z} from 'zod'
+import {bookSearchTerms,bookSearchText} from '../../../utils/library/search'
 import {Prisma} from '@prisma/client'
 import {bookMetadata,hallBookMetadata} from '../../utils/libraryMetadata'
 import {libraryBooks,libraryTopics,type LibraryBook} from '../../../data/library/catalog'
@@ -6,7 +7,7 @@ import {chamberBookIds} from '../../../shared/chamberProgress'
 import {db,databaseEnabled} from '../../utils/db'
 const knownCoverAccents:Record<string,string>={cinderella:'#9b8a72','hansel-gretel':'#c95778','little-match-girl':'#8e8175'}
 const priorityBookIds=new Set<string>(chamberBookIds)
-const publishedBooks=Prisma.sql`kind = 'BOOK' AND "publishedData" IS NOT NULL AND "publishedData" <> 'null'::jsonb`
+const published=Prisma.sql`kind = 'BOOK' AND "publishedData" IS NOT NULL AND "publishedData" <> 'null'::jsonb`
 type BookRow={key:string;metadata:Record<string,unknown>}
 
 export default defineEventHandler(async event=>{
@@ -15,7 +16,10 @@ export default defineEventHandler(async event=>{
  if(!parsed.success)throw createError({statusCode:400,statusMessage:'Էջավորման սխալ տվյալներ'})
  const selectedId=query.book===undefined?undefined:z.string().min(1).max(160).safeParse(query.book)
  if(selectedId&&!selectedId.success)throw createError({statusCode:400,statusMessage:'Գրքի սխալ հասցե'})
- const hall=query.view==='hall'&&!selectedId
+ const search=z.string().max(160).safeParse(query.q??'')
+ if(!search.success)throw createError({statusCode:400,statusMessage:'Գրքի որոնման սխալ հարցում'})
+ const terms=selectedId?[]:bookSearchTerms(search.data)
+ const hall=query.view==='hall'&&!selectedId&&!terms.length
  const page=parsed.data,limit=hall?128:48,offset=(page-1)*limit
  // The room needs the book cards, but not the full editorial and source records.
  const projection=hall
@@ -27,9 +31,18 @@ export default defineEventHandler(async event=>{
    const items=libraryBooks.filter(book=>book.id===selectedId.data)
    return {items,total:items.length,page,hasMore:false}
   }
-  const ordered=[...libraryBooks.filter(book=>priorityBookIds.has(book.id)),...libraryBooks.filter(book=>!priorityBookIds.has(book.id))]
+  const matches=terms.length?libraryBooks.filter(book=>{
+   const text=bookSearchText(book)
+   return terms.every(term=>text.includes(term))
+  }):libraryBooks
+  const ordered=[...matches.filter(book=>priorityBookIds.has(book.id)),...matches.filter(book=>!priorityBookIds.has(book.id))]
   return {items:ordered.slice(offset,offset+limit),total:ordered.length,page,hasMore:page*limit<ordered.length}
  }
+ // Match title and author before pagination. Treat punctuation as literal input.
+ const searchText=Prisma.sql`replace(lower(coalesce("publishedData"->>'title','') || ' ' || coalesce("publishedData"->>'author','')), 'եւ', 'և')`
+ const publishedBooks=terms.length
+  ? Prisma.sql`${published} AND ${Prisma.join(terms.map(term=>Prisma.sql`strpos(${searchText},${term})>0`),' AND ')}`
+  : published
  // The reader retrieves the text and audio metadata separately.
  const [rows,count]=selectedId
   ? [await db.$queryRaw<BookRow[]>`
