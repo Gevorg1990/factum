@@ -85,6 +85,7 @@ function backToModes() {
 function continueStage() { cancelNext(); stageTransition.value = false; stopSound(); sound('question') }
 
 onMounted(() => {
+  if (!isMillion.value) return
   unlockedMillionIndex.value = readMillionProgress()
   const requested = String(route.query.level || '')
   if (['easy', 'medium', 'hard'].includes(requested) && difficultyIndex(requested) <= unlockedMillionIndex.value) {
