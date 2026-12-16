@@ -142,6 +142,10 @@ useSavedScroll(
       <span class="sr-only">Որոնել հետաքրքիր փաստերը</span>
       <input v-model="search" type="search" maxlength="160" placeholder="Որոնիր՝ տիեզերք, ութոտնուկ, ԴՆԹ…">
     </label>
+    <select v-model="category" class="panel w-full px-4 py-3 text-sm md:hidden" aria-label="Փաստերի թեմաներ">
+      <option value="all">Բոլոր թեմաները · {{ categories.length }}</option>
+      <option v-for="item in categories" :key="item.id" :value="item.id">{{ item.symbol }} {{ item.name }} · {{ categoryCounts[item.id] }}</option>
+    </select>
     <div id="facts-topics" class="facts-categories" :class="{ expanded }" role="group" aria-label="Փաստերի թեմաներ">
       <button type="button" :aria-pressed="category === 'all'" @click="category = 'all'">Բոլորը <span>{{ catalog.count }}</span></button>
       <button v-for="item in displayed" :key="item.id" type="button" :aria-pressed="category === item.id" :class="{ 'search-match': matchingCategories.has(item.id) }" @click="category = item.id">
@@ -214,7 +218,6 @@ useSavedScroll(
 @media (max-width: 560px) {
   .fact-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .fact-body { padding: 14px 16px; }
-  .facts-categories:not(.expanded) button:nth-child(n+3):not(.all-topics) { display: none; }
   .fact-footer .save-control { width: 42px; height: 42px; }
 }
 .facts-source { display: block; font-size: 11px; line-height: 1.7; color: #a8b8d4; text-decoration: underline; text-underline-offset: 3px; }
@@ -222,7 +225,7 @@ useSavedScroll(
 .facts-page :is(button,a):focus-visible { outline: 2px solid #dfc38f; outline-offset: 3px; }
 :global(html.factum-light) .facts-source { color: #4e6481; }
 :global(html.factum-light) .facts-categories button[aria-pressed="true"] { color: #78501b; border-color: #a87e3a; }
-@media(max-width:640px) { .facts-categories { gap: 6px; } .facts-categories button { padding: 8px 11px; } }
+@media (width < 48rem) { .facts-categories { display: none; } }
 .facts-categories button.search-match { border-color: #65b7ce; background: #409fb51c; box-shadow: inset 0 0 0 1px #65b7ce55; }
 .match-label { color: #85d7e8; font-size: 10px; }
 .facts-page mark { color: #172033; background: #f0d18d; border-radius: 3px; padding: 0 2px; }

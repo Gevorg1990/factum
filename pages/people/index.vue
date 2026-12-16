@@ -80,6 +80,10 @@ useHead({ title: 'Հայ հայտնիներ — COGNITIO', meta: [{ name: 'descr
       <span class="sr-only">Որոնել հայ հայտնի գործիչներին</span>
       <input v-model="search" type="search" placeholder="Որոնիր անունը, մասնագիտությունը կամ գործը…">
     </label>
+    <select v-model="category" class="panel w-full px-4 py-3 text-sm md:hidden" aria-label="Գործիչների բնագավառներ">
+      <option value="all">Բոլոր բնագավառները · {{ categories.length }}</option>
+      <option v-for="item in categories" :key="item" :value="item">{{ item }}</option>
+    </select>
     <div class="people-categories" role="group" aria-label="Գործիչների բնագավառներ">
       <button type="button" :aria-pressed="category === 'all'" @click="category = 'all'">Բոլորը</button>
       <button v-for="item in categories" :key="item" type="button" :aria-pressed="category === item" @click="category = item">{{ item }}</button>
@@ -118,6 +122,7 @@ useHead({ title: 'Հայ հայտնիներ — COGNITIO', meta: [{ name: 'descr
 .people-search input { flex: 1; width: 100%; min-width: 0; background: transparent; color: inherit; outline: none; }
 .people-search:focus-within { outline: 2px solid #dfc38f; outline-offset: 3px; }
 .people-categories { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (width < 48rem) { .people-categories { display: none; } }
 .people-categories button { padding: 9px 13px; border: 1px solid #8997c044; border-radius: 20px; font-size: 12px; transition: background-color .18s ease, border-color .18s ease; }
 .people-categories button[aria-pressed="true"] { color: #dfc38f; border-color: #dfc38f; background: #dfc38f18; }
 .people-directory :is(a,button):focus-visible { outline: 2px solid #dfc38f; outline-offset: 3px; }

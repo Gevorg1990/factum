@@ -10,7 +10,8 @@ import { homeStatsDefaults, type HomeContentStats } from '~/shared/homeContentSt
 
 const { data: contentStats, status: statsStatus, refresh: refreshContentStats } = useLazyFetch<HomeContentStats>('/api/home-content-stats')
 const { data: homeQuestions, refresh: refreshHomeQuestions } = useLazyFetch<string[]>('/api/home-questions')
-const statsFormat = new Intl.NumberFormat('hy-AM')
+// Keep the server and browsers with different Armenian locale data in sync.
+const statsFormat = new Intl.NumberFormat('hy-AM', { useGrouping: false })
 const statsItems = [
   { key: 'articles', label: 'հանրագիտարանի հոդված', icon: BookOpen },
   { key: 'questions', label: 'խաղերի հարց', icon: CircleHelp },
@@ -223,7 +224,14 @@ async function nextPerson(direction: number) {
 }
 
 .factum-home .discovery-grid .fact-highlight { overflow: hidden; }
-.factum-home .discovery-grid .fact-highlight > img { display: block; width: 100%; object-fit: cover; object-position: center; border-top-left-radius: inherit; border-top-right-radius: inherit; background: #081321; filter: none; }
+.factum-home .discovery-grid .fact-highlight .discovery-copy { padding: 13px 17px 0; overflow: hidden; }
+.factum-home .discovery-grid .fact-highlight .discovery-copy :is(h3, p) {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+  overflow: hidden; overflow-wrap: anywhere; white-space: normal; flex-shrink: 0;
+}
+.factum-home .discovery-grid .fact-highlight .discovery-copy h3 { line-height: 1.36; }
+.factum-home .discovery-grid .fact-highlight .discovery-copy p { margin: 6px 0 0; line-height: 1.55; font-size: 13px; }
+.factum-home .discovery-grid .fact-highlight > img { display: block; width: 100%; height: 145px; object-fit: cover; object-position: center; border-top-left-radius: inherit; border-top-right-radius: inherit; background: #081321; filter: none; }
 .home-subject-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 13px; padding: 8px 0 12px; }
 .home-subject-grid > .subject-tile { width: 100%; min-width: 0; max-width: none; height: 148px; }
 @media (max-width: 1100px) { .home-subject-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
