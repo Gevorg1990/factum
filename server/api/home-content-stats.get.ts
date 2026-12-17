@@ -40,9 +40,7 @@ const loadHomeStats = defineCachedFunction(async (): Promise<HomeContentStats> =
       (count(*) FILTER (WHERE kind = 'BOOK'))::integer AS books,
       (count(*) FILTER (WHERE kind = 'ARTWORK' AND status = 'PUBLISHED'
         AND key NOT IN (${Prisma.join(galleryHiddenSculptureIds)})))::integer AS artworks,
-      max(NULLIF(btrim("publishedData"->>'homeFreeAccess'), '')) FILTER (WHERE kind = 'SETTING') AS "homeFreeAccess",
-      max(NULLIF(btrim("publishedData"->>'homeLanguageCount'), '')) FILTER (WHERE kind = 'SETTING') AS "homeLanguageCount",
-      max(NULLIF(btrim("publishedData"->>'homeLanguagePlan'), '')) FILTER (WHERE kind = 'SETTING') AS "homeLanguagePlan"
+      max(NULLIF(btrim("publishedData"->>'homeFreeAccess'), '')) FILTER (WHERE kind = 'SETTING') AS "homeFreeAccess"
     FROM "Content"
     WHERE (kind IN ('ARTICLE', 'GAME', 'BOOK', 'ARTWORK') OR (kind = 'SETTING' AND key = 'footer'))
       AND "publishedData" IS NOT NULL AND "publishedData" <> 'null'::jsonb
@@ -50,8 +48,6 @@ const loadHomeStats = defineCachedFunction(async (): Promise<HomeContentStats> =
   return {
     ...stats!,
     homeFreeAccess: stats!.homeFreeAccess ?? homeStatsDefaults.homeFreeAccess,
-    homeLanguageCount: stats!.homeLanguageCount ?? homeStatsDefaults.homeLanguageCount,
-    homeLanguagePlan: stats!.homeLanguagePlan ?? homeStatsDefaults.homeLanguagePlan,
   }
 }, { name: 'home-content-stats', maxAge: 30, swr: false, getKey: () => databaseEnabled() ? 'database' : 'files' })
 

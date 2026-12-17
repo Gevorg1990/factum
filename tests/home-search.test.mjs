@@ -58,3 +58,30 @@ test('quick search debounces requests, ignores stale responses, and supports key
  props.modelValue='այլ հարց';await settle();runTimers();requests.at(-1).reject(new Error('offline'));await settle()
  assert.equal(search.failed.value,true);assert.equal(search.pending.value,false)
 })
+
+test('one suggested question at a time cycles both ways and resets with a new selection',async()=>{
+ const {descriptor}=parse(read('components/HomeQuestion.vue'))
+ assert.deepEqual(compileTemplate({source:descriptor.template.content,filename:'HomeQuestion.vue',id:'home-question'}).errors,[])
+ const componentSource=compileScript(descriptor,{id:'home-question'}).content
+   .replaceAll("from 'vue'",`from '${vueUrl}'`)
+   .replaceAll("from 'lucide-vue-next'",`from '${new URL('file://'+require.resolve('lucide-vue-next')).href}'`)
+ const component=(await import(url(`import {ref,computed,watch} from '${vueUrl}';`+componentSource))).default
+ const long='Ինչպե՞ս է ջուրը ծառի արմատներից բարձրանում մինչև ամենավերին տերևները'
+ const props=reactive({questions:['Առաջին',long,'Երրորդ','Չորրորդ']})
+ const {move,question}=component.setup(props,{expose(){}})
+ assert.equal(question.value,'Առաջին')
+ move(-1);assert.equal(question.value,'Չորրորդ')
+ move(1);move(1);assert.equal(question.value,long)
+ props.questions=['Մեկ հարց'];await nextTick()
+ move(1);assert.equal(question.value,'Մեկ հարց')
+ props.questions=[];await nextTick()
+ move(-1);assert.equal(question.value,undefined)
+})
+
+test('home statistics omit the retired language claim and still include free access',()=>{
+ const home=read('pages/index.vue')
+ assert.match(home,/homeFreeAccess/)
+ for (const source of [home,read('shared/homeContentStats.ts'),read('server/api/home-content-stats.get.ts')]) {
+   assert.doesNotMatch(source,/homeLanguageCount|homeLanguagePlan|3 լեզու/)
+ }
+})
