@@ -721,4 +721,581 @@ export const directoryPortraits: Record<string, Required<Pick<Person, 'portrait'
       url: "https://azdararmagazine.wordpress.com/about/"
     }
   },
+  "levon-ter-petrosyan": {
+    portrait: "/images/armenian-people/directory/levon-ter-petrosyan.webp",
+    portraitCredit: {
+      label: "Satanik · Wikimedia Commons · CC BY-SA 4.0",
+      url: "https://commons.wikimedia.org/wiki/File:%D4%BC%D5%A5%D6%82%D5%B8%D5%B6_%D5%8F%D5%A5%D6%80%D6%8A%D5%8A%D5%A5%D5%BF%D6%80%D5%B8%D5%BD%D5%B5%D5%A1%D5%B6.jpg"
+    }
+  },
+  "robert-kocharyan": {
+    portrait: "/images/armenian-people/directory/robert-kocharyan.webp",
+    portraitCredit: {
+      label: "Hasmiktergulanyan12 · Wikimedia Commons · CC0",
+      url: "https://commons.wikimedia.org/wiki/File:Khocharyan12.jpg"
+    }
+  },
+  "serzh-sargsyan": {
+    portrait: "/images/armenian-people/directory/serzh-sargsyan.webp",
+    portraitCredit: {
+      label: "president.am · Wikimedia Commons · CC BY-SA 3.0",
+      url: "https://commons.wikimedia.org/wiki/File:Serzh_Sargsyan_184.jpg"
+    }
+  },
+  "armen-sarkissian": {
+    portrait: "/images/armenian-people/directory/armen-sarkissian.webp",
+    portraitCredit: {
+      label: "ՀՀ նախագահի աշխատակազմ · Wikimedia Commons · CC BY-SA 3.0",
+      url: "https://commons.wikimedia.org/wiki/File:President_of_the_Republic_of_Armenia_Armen_Sarkissian_%28cropped%29.jpg"
+    }
+  },
+  "vahagn-khachaturyan": {
+    portrait: "/images/armenian-people/directory/vahagn-khachaturyan.webp",
+    portraitCredit: {
+      label: "ՀՀ նախագահի աշխատակազմ · Wikimedia Commons · CC BY-SA 3.0",
+      url: "https://commons.wikimedia.org/wiki/File:President_of_the_RA_Vahagn_Khachaturyan.jpg"
+    }
+  },
+  "vazgen-manukyan": {
+    portrait: "/images/armenian-people/directory/vazgen-manukyan.webp",
+    portraitFrame: {
+      src: "/images/armenian-people/directory/vazgen-manukyan.webp",
+      bounds: [
+        500,
+        488,
+        68,
+        0,
+        447,
+        488
+      ]
+    },
+    portraitCredit: {
+      label: "hovikmusayelyan · Wikimedia Commons · CC BY-SA 2.0",
+      url: "https://commons.wikimedia.org/wiki/File:Vazgen_Manukyan.jpg"
+    }
+  },
+  "hrant-bagratyan": {
+    portrait: "/images/armenian-people/directory/hrant-bagratyan.webp",
+    portraitFrame: {
+      src: "/images/armenian-people/directory/hrant-bagratyan.webp",
+      bounds: [
+        500,
+        564,
+        136,
+        47,
+        423,
+        554
+      ]
+    },
+    portraitCredit: {
+      label: "infomartuni · Wikimedia Commons · CC BY 3.0",
+      url: "https://commons.wikimedia.org/wiki/File:Hrant_Bagratyan_cropped.jpg"
+    }
+  },
+  "tigran-sargsyan": {
+    portrait: "/images/armenian-people/directory/tigran-sargsyan.webp",
+    portraitFrame: {
+      src: "/images/armenian-people/directory/tigran-sargsyan.webp",
+      bounds: [
+        500,
+        333,
+        24,
+        8,
+        186,
+        257
+      ]
+    },
+    portraitCredit: {
+      label: "517design · Wikimedia Commons · CC BY-SA 4.0",
+      url: "https://commons.wikimedia.org/wiki/File:Tigran-Sargsyan-portrait03.jpg"
+    }
+  },
+  "karen-karapetyan": {
+    portrait: "/images/armenian-people/directory/karen-karapetyan.webp",
+    portraitCredit: {
+      label: "ՀՀ նախագահի աշխատակազմ · Wikimedia Commons · CC BY-SA 3.0",
+      url: "https://commons.wikimedia.org/wiki/File:%D0%9A%D0%B0%D1%80%D0%B0%D0%BD_%D0%9A%D0%B0%D1%80%D0%B0%D0%BF%D0%B5%D1%82%D1%8F%D0%BD_%2809-04-2018%29_%28cropped%29.jpg"
+    }
+  },
+  "anahit-aghabekyan": {
+    portrait: "/images/armenian-people/directory/anahit-aghabekyan.webp",
+    portraitCredit: {
+      label: "Հեղինակն անհայտ է · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:Diana_Aghabegyan.jpg"
+    }
+  },
+  "perchuhi-partizpanyan-barseghyan": {
+    portrait: "/images/armenian-people/directory/perchuhi-partizpanyan-barseghyan.webp",
+    portraitFrame: {
+      src: "/images/armenian-people/directory/perchuhi-partizpanyan-barseghyan.webp",
+      bounds: [
+        500,
+        588,
+        209,
+        10,
+        416,
+        280
+      ]
+    },
+    portraitCredit: {
+      label: "Հեղինակն անհայտ է · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:Berdjouhi_et_son_fils_Armen.jpg"
+    }
+  },
+  "katarine-zalyan-manukyan": {
+    portrait: "/images/armenian-people/directory/katarine-zalyan-manukyan.webp",
+    portraitCredit: {
+      label: "Հեղինակն անհայտ է · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:Katarine_Zalyan-Manukyan.jpg"
+    }
+  },
+  "varvara-sahakyan": {
+    portrait: "/images/armenian-people/directory/varvara-sahakyan.webp",
+    portraitFrame: {
+      src: "/images/armenian-people/directory/varvara-sahakyan.webp",
+      bounds: [
+        500,
+        811,
+        34,
+        30,
+        167,
+        231
+      ]
+    },
+    portraitCredit: {
+      label: "Հեղինակն անհայտ է · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:Avetik_Sahakyan_wife_Varvare_Beirut.jpg"
+    }
+  },
+  "garegin-pastrmachyan": {
+    portrait: "/images/armenian-people/directory/garegin-pastrmachyan.webp",
+    portraitCredit: {
+      label: "Հեղինակն անհայտ է · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:Karekin_Pastermadjian.jpg"
+    }
+  },
+  "mikayel-papajanyan": {
+    portrait: "/images/armenian-people/directory/mikayel-papajanyan.webp",
+    portraitCredit: {
+      label: "Հեղինակն անհայտ է · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:Papadjanov_Mikael.jpg"
+    }
+  },
+  "tovmas-nazarbekyan": {
+    portrait: "/images/armenian-people/directory/tovmas-nazarbekyan.webp",
+    portraitCredit: {
+      label: "Հեղինակն անհայտ է · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:General_Nazarbekian.jpg"
+    }
+  },
+  "hamazasp-babajanyan": {
+    portrait: "/images/armenian-people/directory/hamazasp-babajanyan.webp",
+    portraitCredit: {
+      label: "ՌԴ պաշտպանության նախարարություն · Wikimedia Commons · CC BY 4.0",
+      url: "https://commons.wikimedia.org/wiki/File:Hamazasp_Babadzhanian_4.jpg"
+    }
+  },
+  "armenak-khanperiants": {
+    portrait: "/images/armenian-people/directory/armenak-khanperiants.webp",
+    portraitCredit: {
+      label: "ՌԴ պաշտպանության նախարարության արխիվ · Wikimedia Commons · CC BY 4.0",
+      url: "https://commons.wikimedia.org/wiki/File:Sergei_Khudyakov.jpg"
+    }
+  },
+  "anastas-mikoyan": {
+    portrait: "/images/armenian-people/directory/anastas-mikoyan.webp",
+    portraitCredit: {
+      label: "G. Weil / TASS · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:A.I._Mikoyan_TASS_Portrait_Trim_Edit.jpg"
+    }
+  },
+  "yervand-otian": {
+    portrait: "/images/armenian-people/directory/yervand-otian.webp",
+    portraitCredit: {
+      label: "Հեղինակն անհայտ է · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:%D4%B5%D6%80%D5%BE%D5%A1%D5%B6%D5%A4_%D5%95%D5%BF%D5%B5%D5%A1%D5%B6.jpg"
+    }
+  },
+  "levon-nahashpetyan": {
+    portrait: "/images/armenian-people/directory/levon-nahashpetyan.webp",
+    portraitCredit: {
+      label: "Հեղինակն անհայտ է · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:Levon_Shant_1.jpg"
+    }
+  },
+  "shushanik-kurghinyan": {
+    portrait: "/images/armenian-people/directory/shushanik-kurghinyan.webp",
+    portraitCredit: {
+      label: "Shushan Avagyan · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:Kurghinians.jpg"
+    }
+  },
+  "zaruhi-kavaljyan": {
+    portrait: "/images/armenian-people/directory/zaruhi-kavaljyan.webp",
+    portraitCredit: {
+      label: "Հեղինակն անհայտ է · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:Dr._Zaruhi_Kavaljian_-_1903_portrait.png"
+    }
+  },
+  "yuri-oganessian": {
+    portrait: "/images/armenian-people/directory/yuri-oganessian.webp",
+    portraitCredit: {
+      label: "VPRO · Wikimedia Commons · CC BY-SA 3.0 nl",
+      url: "https://commons.wikimedia.org/wiki/File:Yuri_Oganessian.jpg"
+    }
+  },
+  "hakob-manandyan": {
+    portrait: "/images/armenian-people/directory/hakob-manandyan.webp",
+    portraitFrame: {
+      src: "/images/armenian-people/directory/hakob-manandyan.webp",
+      bounds: [
+        500,
+        678,
+        4,
+        0,
+        496,
+        531
+      ]
+    },
+    portraitCredit: {
+      label: "Հեղինակն անհայտ է · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:Hakob_Manandyan_Archive.jpg"
+    }
+  },
+  "stepan-malkhasyants": {
+    portrait: "/images/armenian-people/directory/stepan-malkhasyants.webp",
+    portraitCredit: {
+      label: "Constantin Shapiro · Wikimedia Commons · CC BY 3.0",
+      url: "https://commons.wikimedia.org/wiki/File:Stepan_Malkhasyants_2.jpg"
+    }
+  },
+  "rouben-mamoulian": {
+    portrait: "/images/armenian-people/directory/rouben-mamoulian.webp",
+    portraitCredit: {
+      label: "Հեղինակն անհայտ է · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:Rouben_Mamoulian_-_publicity.JPG"
+    }
+  },
+  "atom-egoyan": {
+    portrait: "/images/armenian-people/directory/atom-egoyan.webp",
+    portraitFrame: {
+      src: "/images/armenian-people/directory/atom-egoyan.webp",
+      bounds: [
+        500,
+        666,
+        3,
+        0,
+        497,
+        592
+      ]
+    },
+    portraitCredit: {
+      label: "SedaGrig · Wikimedia Commons · CC BY-SA 4.0",
+      url: "https://commons.wikimedia.org/wiki/File:Atom_Egoyan_in_Stepanakert_%28cropped%29.jpg"
+    }
+  },
+  "arsinee-khanjian": {
+    portrait: "/images/armenian-people/directory/arsinee-khanjian.webp",
+    portraitCredit: {
+      label: "Canadian Film Centre · Wikimedia Commons · CC BY 2.0",
+      url: "https://commons.wikimedia.org/wiki/File:Arsin%C3%A9e_Khanjian_at_a_CFC_event_%289263601974%29.jpg"
+    }
+  },
+  "armen-dzhigarkhanyan": {
+    portrait: "/images/armenian-people/directory/armen-dzhigarkhanyan.webp",
+    portraitCredit: {
+      label: "mos.ru · Wikimedia Commons · CC BY 4.0",
+      url: "https://commons.wikimedia.org/wiki/File:Armen_Dzigarkhanyan_%28cropped%29.jpg"
+    }
+  },
+  "hovhannes-abelyan": {
+    portrait: "/images/armenian-people/directory/hovhannes-abelyan.webp",
+    portraitCredit: {
+      label: "Հեղինակն անհայտ է · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:Hovhannes_Harutyuni_Abelian.jpg"
+    }
+  },
+  "edgar-chahine": {
+    portrait: "/images/armenian-people/directory/edgar-chahine.webp",
+    portraitCredit: {
+      label: "Հեղինակն անհայտ է · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:Edgar_Chahine.jpg"
+    }
+  },
+  "georgy-yakulov": {
+    portrait: "/images/armenian-people/directory/georgy-yakulov.webp",
+    portraitCredit: {
+      label: "Պյոտր Կոնչալովսկի · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:George_Yakulov_by_P.Konchalovsky_%281910%2C_GTG%29.jpg"
+    }
+  },
+  "serj-tankian": {
+    portrait: "/images/armenian-people/directory/serj-tankian.webp",
+    portraitCredit: {
+      label: "Californipedia · Wikimedia Commons · CC0",
+      url: "https://commons.wikimedia.org/wiki/File:Serj_Tankian_performing_2026.png"
+    }
+  },
+  "daron-malakian": {
+    portrait: "/images/armenian-people/directory/daron-malakian.webp",
+    portraitCredit: {
+      label: "DM · Wikimedia Commons · CC BY-SA 3.0",
+      url: "https://commons.wikimedia.org/wiki/File:DM-photo.jpg"
+    }
+  },
+  "tigran-hamasyan": {
+    portrait: "/images/armenian-people/directory/tigran-hamasyan.webp",
+    portraitCredit: {
+      label: "Vahan Stepanyan · Wikimedia Commons · CC BY 3.0",
+      url: "https://commons.wikimedia.org/wiki/File:Tigran-Hamasyan-Portrait.jpg"
+    }
+  },
+  "isabel-bayrakdarian": {
+    portrait: "/images/armenian-people/directory/isabel-bayrakdarian.webp",
+    portraitCredit: {
+      label: "ArmenianEmbassy · Wikimedia Commons · CC BY-SA 4.0",
+      url: "https://commons.wikimedia.org/wiki/File:CT7Q0680.jpg"
+    }
+  },
+  "hasmik-papian": {
+    portrait: "/images/armenian-people/directory/hasmik-papian.webp",
+    portraitCredit: {
+      label: "Konrad Kuhn · Wikimedia Commons · CC BY 3.0",
+      url: "https://commons.wikimedia.org/wiki/File:Hasmik_Papian_07.jpg"
+    }
+  },
+  "avetik-abrahamyan": {
+    portrait: "/images/armenian-people/directory/avetik-abrahamyan.webp",
+    portraitCredit: {
+      label: "Sven Mandel · Wikimedia Commons · CC BY-SA 4.0",
+      url: "https://commons.wikimedia.org/wiki/File:Arthur_Abraham%2C_2016209185710_2016-07-27_Champions_for_Charity_-_Sven_-_1D_X_-_0128_-_DV3P4721_mod.jpg"
+    }
+  },
+  "elina-danielian": {
+    portrait: "/images/armenian-people/directory/elina-danielian.webp",
+    portraitCredit: {
+      label: "Frank Hoppe · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:Danieljan_elina_20081119_olympiade_dresden.jpg"
+    }
+  },
+  "lilit-mkrtchian": {
+    portrait: "/images/armenian-people/directory/lilit-mkrtchian.webp",
+    portraitCredit: {
+      label: "Yunfan Zhao / lichess.org · Wikimedia Commons · CC BY-SA 4.0",
+      url: "https://commons.wikimedia.org/wiki/File:Lilit_Mkrtchian_2026_Olympiad_%28cropped%29.jpg"
+    }
+  },
+  "gabriel-sargissian": {
+    portrait: "/images/armenian-people/directory/gabriel-sargissian.webp",
+    portraitCredit: {
+      label: "karpidis · Wikimedia Commons · CC BY 2.0",
+      url: "https://commons.wikimedia.org/wiki/File:Sargissian_Gabriel.jpg"
+    }
+  },
+  "simon-martirosyan": {
+    portrait: "/images/armenian-people/directory/simon-martirosyan.webp",
+    portraitFrame: {
+      src: "/images/armenian-people/directory/simon-martirosyan.webp",
+      bounds: [
+        500,
+        333,
+        105,
+        2,
+        389,
+        305
+      ]
+    },
+    portraitCredit: {
+      label: "Hrant Khachatryan · Wikimedia Commons · CC BY 3.0",
+      url: "https://commons.wikimedia.org/wiki/File:Simon_Martirosyan.jpg"
+    }
+  },
+  "nazik-avdalyan": {
+    portrait: "/images/armenian-people/directory/nazik-avdalyan.webp",
+    portraitCredit: {
+      label: "Nazik Avdalyan · Wikimedia Commons · CC0",
+      url: "https://commons.wikimedia.org/wiki/File:Nazik_Avdalyan.jpg"
+    }
+  },
+  "susianna-kentikian": {
+    portrait: "/images/armenian-people/directory/susianna-kentikian.webp",
+    portraitFrame: {
+      src: "/images/armenian-people/directory/susianna-kentikian.webp",
+      bounds: [
+        500,
+        750,
+        171,
+        7,
+        478,
+        495
+      ]
+    },
+    portraitCredit: {
+      label: "9EkieraM1 · Wikimedia Commons · CC BY-SA 3.0",
+      url: "https://commons.wikimedia.org/wiki/File:AV0A1110_Susianna_Kentikian.jpg"
+    }
+  },
+  "alexis-ohanian": {
+    portrait: "/images/armenian-people/directory/alexis-ohanian.webp",
+    portraitFrame: {
+      src: "/images/armenian-people/directory/alexis-ohanian.webp",
+      bounds: [
+        500,
+        889,
+        126,
+        89,
+        470,
+        507
+      ]
+    },
+    portraitCredit: {
+      label: "Xuthoria · Wikimedia Commons · CC BY-SA 4.0",
+      url: "https://commons.wikimedia.org/wiki/File:CES_2026_-_Alexis_Ohanian_02.jpg"
+    }
+  },
+  "vartan-gregorian": {
+    portrait: "/images/armenian-people/directory/vartan-gregorian.webp",
+    portraitCredit: {
+      label: "Financial Times · Wikimedia Commons · CC BY 2.0",
+      url: "https://commons.wikimedia.org/wiki/File:Vartan_Gregorian_and_Lionel_Barber_%285122576496%29_%28cropped%29.jpg"
+    }
+  },
+  "grigor-zohrab": {
+    portrait: "/images/armenian-people/directory/grigor-zohrab.webp",
+    portraitCredit: {
+      label: "Հեղինակն անհայտ է · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:Krikor_Zohrab.JPG"
+    }
+  },
+  "yervand-lalayan": {
+    portrait: "/images/armenian-people/directory/yervand-lalayan.webp",
+    portraitCredit: {
+      label: "Փանոս Թերլեմեզյան · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:Terlemezian-Lalayan.jpg"
+    }
+  },
+  "zabel-boyajian": {
+    portrait: "/images/armenian-people/directory/zabel-boyajian.webp",
+    portraitCredit: {
+      label: "John Furley Lewis · Wikimedia Commons · Հանրային սեփականություն",
+      url: "https://commons.wikimedia.org/wiki/File:Portrait_of_Zabelle_C._Boyajian.jpg"
+    }
+  },
+  "harout-pamboukjian": {
+    portrait: "/images/armenian-people/directory/harout-pamboukjian.webp",
+    portraitCredit: {
+      label: "Kevorkmail · Wikimedia Commons · CC BY-SA 3.0",
+      url: "https://commons.wikimedia.org/wiki/File:Harout_Pamboukjian_in_Aleppo%2C_2007.jpg"
+    }
+  },
+  "hayk-hakobyan": {
+    portrait: "/images/armenian-people/directory/hayk-hakobyan.webp",
+    portraitCredit: {
+      label: "Indrek Galetin · Wikimedia Commons · Nagi BY SA",
+      url: "https://commons.wikimedia.org/wiki/File:ESC_2007_Armenia_-_Hayko.jpg"
+    }
+  },
+  "shushan-petrosyan": {
+    portrait: "/images/armenian-people/directory/shushan-petrosyan.webp",
+    portraitCredit: {
+      label: "BENEFIS00 · Wikimedia Commons · CC BY-SA 4.0",
+      url: "https://commons.wikimedia.org/wiki/File:Shushan_Petrosyan.jpg"
+    }
+  },
+  "ofelya-hambardzumyan": {
+    portrait: "/images/armenian-people/directory/ofelya-hambardzumyan.webp",
+    portraitCredit: {
+      label: "Vahan Kochar · Wikimedia Commons · CC BY-SA 4.0",
+      url: "https://commons.wikimedia.org/wiki/File:OFELYA_HAMBARCUMYAN.jpg"
+    }
+  },
+  "hovhannes-badalyan": {
+    portrait: "/images/armenian-people/directory/hovhannes-badalyan.webp",
+    portraitCredit: {
+      label: "Tzolag Hovsepian · Wikimedia Commons · CC BY-SA 4.0",
+      url: "https://commons.wikimedia.org/wiki/File:Hovhannes_Badalyan.JPG"
+    }
+  },
+  "iveta-mukuchyan": {
+    portrait: "/images/armenian-people/directory/iveta-mukuchyan.webp",
+    portraitFrame: {
+      src: "/images/armenian-people/directory/iveta-mukuchyan.webp",
+      bounds: [
+        500,
+        722,
+        84,
+        2,
+        418,
+        372
+      ]
+    },
+    portraitCredit: {
+      label: "Albin Olsson · Wikimedia Commons · CC BY-SA 4.0",
+      url: "https://commons.wikimedia.org/wiki/File:ESC2016_-_Armenia_08.jpg"
+    }
+  },
+  "sevak-khanagyan": {
+    portrait: "/images/armenian-people/directory/sevak-khanagyan.webp",
+    portraitFrame: {
+      src: "/images/armenian-people/directory/sevak-khanagyan.webp",
+      bounds: [
+        500,
+        333,
+        161,
+        46,
+        336,
+        299
+      ]
+    },
+    portraitCredit: {
+      label: "Wouter van Vliet, EuroVisionary · Wikimedia Commons · CC BY-SA 4.0",
+      url: "https://commons.wikimedia.org/wiki/File:ESC2018_-_Armenia_02.jpg"
+    }
+  },
+  "sona-rubenyan": {
+    portrait: "/images/armenian-people/directory/sona-rubenyan.webp",
+    portraitCredit: {
+      label: "Զինուժ Media · Wikimedia Commons · CC BY 3.0",
+      url: "https://commons.wikimedia.org/wiki/File:Sona_Rubenyan_2019.jpg"
+    }
+  },
+  "aram-sargsyan": {
+    portrait: "/images/armenian-people/directory/aram-sargsyan.webp",
+    portraitFrame: {
+      src: "/images/armenian-people/directory/aram-sargsyan.webp",
+      bounds: [
+        500,
+        334,
+        152,
+        51,
+        339,
+        298
+      ]
+    },
+    portraitCredit: {
+      label: "Albin Olsson · Wikimedia Commons · CC BY-SA 3.0",
+      url: "https://commons.wikimedia.org/wiki/File:ESC2014_-_Armenia_01.jpg"
+    }
+  },
+  "gegham-grigoryan": {
+    portrait: "/images/armenian-people/directory/gegham-grigoryan.webp",
+    portraitCredit: {
+      label: "Astghik.dallakyan2015 · Wikimedia Commons · CC BY-SA 4.0",
+      url: "https://commons.wikimedia.org/wiki/File:Gegam_Grigorian.jpg"
+    }
+  },
+  "asmik-grigorian": {
+    portrait: "/images/armenian-people/directory/asmik-grigorian.webp",
+    portraitCredit: {
+      label: "Augustas Didžgalvis · Wikimedia Commons · CC BY-SA 4.0",
+      url: "https://commons.wikimedia.org/wiki/File:Asmik_Grigorian_by_Augustas_Didzgalvis.jpg"
+    }
+  },
+  "varduhi-vardanyan": {
+    portrait: "/images/armenian-people/directory/varduhi-vardanyan.webp",
+    portraitCredit: {
+      label: "«Զարկ» հիմնադրամ · Հայարտիստ · Ազատ արտոնագիր նշված չէ",
+      url: "https://zarkfoundation.com/library/%D5%BE%D5%A1%D6%80%D5%A4%D5%B8%D6%82%D5%B0%D5%AB-%D5%BE%D5%A1%D6%80%D5%A4%D5%A1%D5%B6%D5%B5%D5%A1%D5%B6/"
+    }
+  },
 }

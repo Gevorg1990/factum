@@ -1,3 +1,4 @@
+import { aliasIdsForTerm, matchesDirectoryTerm, normalizeDirectoryTerm } from '../../utils/personDirectorySearch'
 import { z } from 'zod'
 import { Prisma } from '@prisma/client'
 import { kindSchema } from '../../../shared/cms'
@@ -41,7 +42,8 @@ export default defineEventHandler(async event=>{
   const sampleFacts = kind === 'FACT' && !key && !subject && !q && query.view === 'carousel'
   const carousel = armenian && !key && query.view === 'carousel'
   const category = directory && typeof query.category === 'string' ? query.category.trim().slice(0,160) : ''
-  const term = q.normalize('NFC').toLocaleLowerCase('hy-AM').trim()
+  const term = normalizeDirectoryTerm(q)
+  const aliasIds = directory ? aliasIdsForTerm(term) : []
   if(!databaseEnabled()) {
     const {getLegacyContent}=await import('../../utils/legacyContent')
     const local = getLegacyContent()
@@ -55,9 +57,7 @@ export default defineEventHandler(async event=>{
       const categories = [...new Set(all.map(x => x.data.category).filter(Boolean))]
       const matches = all.filter(({data}) =>
         (!category || data.category === category) &&
-        (!term || [data.name, data.role, data.bio, ...(data.works || []),
-          ...(data.biographySections || []).flatMap((s:{title:string;text:string}) => [s.title,s.text]),
-        ].join(' ').normalize('NFC').toLocaleLowerCase('hy-AM').includes(term)))
+        matchesDirectoryTerm(data, term, aliasIds))
       const start = carousel && matches.length ? Math.floor(Math.random() * matches.length) : (page-1)*limit
       const rows = carousel ? matches.slice(start).concat(matches.slice(0,start)) : matches.slice(start)
       const items = rows.slice(0,limit).map(({data:{id,name,role,portrait,portraitFrame,years,category,bio}}) =>
@@ -79,11 +79,10 @@ export default defineEventHandler(async event=>{
     const featured = query.view === 'featured'
     const where = Prisma.sql`kind = 'PERSON' AND "publishedData" @> '{"isArmenian":true}'::jsonb
       ${category ? Prisma.sql`AND "publishedData"->>'category' = ${category}` : Prisma.empty}
-      ${term ? Prisma.sql`AND strpos(translate(lower(concat_ws(' ',
-        "publishedData"->>'name', "publishedData"->>'role', "publishedData"->>'bio',
-        "publishedData"->>'works', "publishedData"->>'biographySections')),
+      ${term ? Prisma.sql`AND (key = ANY(${aliasIds}::text[]) OR strpos(translate(lower(concat_ws(' ',
+        "publishedData"->>'name', "publishedData"->>'role', "publishedData"->>'works')),
         'ԱԲԳԴԵԶԷԸԹԺԻԼԽԾԿՀՁՂՃՄՅՆՇՈՉՊՋՌՍՎՏՐՑՒՓՔՕՖ',
-        'աբգդեզէըթժիլխծկհձղճմյնշոչպջռսվտրցւփքօֆ'), ${term}) > 0` : Prisma.empty}`
+        'աբգդեզէըթժիլխծկհձղճմյնշոչպջռսվտրցւփքօֆ'), ${term}) > 0)` : Prisma.empty}`
     const fields = Prisma.sql`key AS id, "publishedData"->>'name' AS name,
         "publishedData"->>'portrait' AS portrait, "publishedData"->'portraitFrame' AS "portraitFrame", "publishedData"->>'years' AS years,
         "publishedData"->>'role' AS role, "publishedData"->>'category' AS category,

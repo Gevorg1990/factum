@@ -1888,4 +1888,270 @@ export const directoryMonuments: PersonMonument[] = [
       url: "https://armenianchurchindia.com/armenians-in-madras/"
     }
   },
+  {
+    id: "hamazasp-babajanyan-avan",
+    personId: "hamazasp-babajanyan",
+    name: "Համազասպ Բաբաջանյանի արձանը",
+    city: "Երևան",
+    location: "Ավան, Բաբաջանյան փողոցին հարակից պուրակ",
+    sculptor: "Համլետ Մատինյան",
+    architect: "Միքայել Միսակյան",
+    openedYear: 2016,
+    openedDate: "23 մայիսի 2016 թ.",
+    image: {
+      src: "/images/monuments/people/hamazasp-babajanyan-avan.webp",
+      alt: "Համազասպ Բաբաջանյանի արձանը · Երևան",
+      credit: "Armineaghayan / Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Hamazasp_Babajanyan%27s_Monument%2C_Avan_%289%29.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+      fit: "contain"
+    },
+    source: {
+      name: "ՀՀ նախագահի աշխատակազմ",
+      url: "https://www.president.am/hy/press-release/item/2016/05/23/President-Serzh-Sargsyan-opening-ceremony-monument-Hamazasp-Babajanian/"
+    }
+  },
+  {
+    id: "hamazasp-babajanyan-moscow",
+    personId: "hamazasp-babajanyan",
+    name: "Համազասպ Բաբաջանյանի կիսանդրին",
+    city: "Մոսկվա",
+    location: "Ռուսաստան, Հայրենական մեծ պատերազմի կենտրոնական թանգարան",
+    sculptor: "Աշոտ Թադևոսյան",
+    openedYear: 2018,
+    openedDate: "14 հունիսի 2018 թ.",
+    image: {
+      src: "/images/monuments/people/hamazasp-babajanyan-moscow.webp",
+      alt: "Համազասպ Բաբաջանյանի կիսանդրին · Մոսկվա",
+      credit: "ՀՀ վարչապետի աշխատակազմ",
+      sourceUrl: "https://www.primeminister.am/en/press-release/item/2018/06/14/Nikol-Pashinyan-museum/",
+      license: "Ազատ արտոնագիր նշված չէ",
+      licenseUrl: "https://www.primeminister.am/en/press-release/item/2018/06/14/Nikol-Pashinyan-museum/",
+      fit: "contain"
+    },
+    source: {
+      name: "ՀՀ վարչապետի աշխատակազմ",
+      url: "https://www.primeminister.am/en/press-release/item/2018/06/14/Nikol-Pashinyan-museum/"
+    }
+  },
+  {
+    id: "levon-nahashpetyan-beirut",
+    personId: "levon-nahashpetyan",
+    name: "Լևոն Շանթի կիսանդրին",
+    city: "Բեյրութ",
+    location: "Լիբանան, Համազգայինի ճեմարանի տարածք",
+    installedPeriod: "Կիսանդրին տեղում լուսանկարվել է 2011 թ. հունիսի 18-ին։",
+    image: {
+      src: "/images/monuments/people/levon-nahashpetyan-beirut.webp",
+      alt: "Լևոն Շանթի կիսանդրին · Բեյրութ",
+      credit: "RaffiNJ / Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Levon_Shan%27t_Statue.JPG",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+      fit: "contain"
+    },
+    source: {
+      name: "Ճեմարանի կիսանդրու թվագրված լուսանկարը · Wikimedia Commons",
+      url: "https://commons.wikimedia.org/wiki/File:Levon_Shan%27t_Statue.JPG"
+    }
+  },
+  {
+    id: "shushanik-kurghinyan-gyumri",
+    personId: "shushanik-kurghinyan",
+    name: "Շուշանիկ Կուրղինյանի կիսանդրին",
+    city: "Գյումրի",
+    location: "Թիվ 4 դպրոցի բակ",
+    installedPeriod: "Ընդգրկված է Շիրակի մարզի հուշարձանների 2004 թ. պետական ցուցակում։",
+    sculptor: "Ադիբեկ Գրիգորյան",
+    image: {
+      src: "/images/monuments/people/shushanik-kurghinyan-gyumri.webp",
+      alt: "Շուշանիկ Կուրղինյանի կիսանդրին · Գյումրի",
+      credit: "Armineaghayan / Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Shushanik_Kurghinyan_bust%2C_Gyumri_%281%29.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+      fit: "contain"
+    },
+    source: {
+      name: "Շիրակի մարզի հուշարձանների պետական ցուցակ · 8.1/4.884",
+      url: "https://www.arlis.am/en/acts/210719"
+    }
+  },
+  {
+    id: "shushanik-kurghinyan-pantheon",
+    personId: "shushanik-kurghinyan",
+    name: "Շուշանիկ Կուրղինյանի կիսանդրին",
+    city: "Երևան",
+    location: "Կոմիտասի անվան զբոսայգու պանթեոն",
+    installedPeriod: "Լուսանկարում 2017 թ. կիսանդրին է։ Գողացված քանդակը վերակերտվել և իր տեղն է վերադարձվել 2023 թ. օգոստոսի 30-ին։",
+    sculptor: "Սարգիս Բաղդասարյան, վերակերտումը՝ Աշոտ Բաղդասարյանի",
+    image: {
+      src: "/images/monuments/people/shushanik-kurghinyan-pantheon.webp",
+      alt: "Շուշանիկ Կուրղինյանի կիսանդրին · Երևան",
+      credit: "GeoO / Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Shushanik_Kurghinyan%27s_bust%2C_Yerevan_01.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+      fit: "contain"
+    },
+    source: {
+      name: "Արմենպրես",
+      url: "https://armenpress.am/hy/article/1118400"
+    }
+  },
+  {
+    id: "hakob-manandyan-teryan",
+    personId: "hakob-manandyan",
+    name: "Հակոբ Մանանդյանի հուշակոթողը",
+    city: "Երևան",
+    location: "Տերյան փողոց 62, «Մասնագետների տուն»",
+    installedYear: 1965,
+    architect: "Ռ․ Հասրաթյան",
+    image: {
+      src: "/images/monuments/people/hakob-manandyan-teryan.webp",
+      alt: "Հակոբ Մանանդյանի հուշակոթողը · Երևան",
+      credit: "Armineaghayan / Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Hakob_Manandyan%27s_plaque_%281%29.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+      fit: "contain"
+    },
+    source: {
+      name: "Երևանի հուշարձանների պետական ցուցակ · 60.2",
+      url: "https://www.arlis.am/hy/acts/198065/download/act_changes#page=13"
+    }
+  },
+  {
+    id: "armen-dzhigarkhanyan-moscow",
+    personId: "armen-dzhigarkhanyan",
+    name: "Արմեն Ջիգարխանյանի հուշարձանը",
+    city: "Մոսկվա",
+    location: "Ռուսաստան, Վագանկովյան գերեզմանատուն, դերասանի շիրիմին",
+    sculptor: "Վահե և Միքայել Սողոյաններ",
+    openedYear: 2021,
+    openedDate: "14 նոյեմբերի 2021 թ.",
+    image: {
+      src: "/images/monuments/people/armen-dzhigarkhanyan-moscow.webp",
+      alt: "Արմեն Ջիգարխանյանի հուշարձանը · Մոսկվա",
+      credit: "Театръ · հուշարձանի բացման հրապարակում",
+      sourceUrl: "https://oteatre.info/pamyatnik-dzhigarhanyanu/",
+      license: "Ազատ արտոնագիր նշված չէ",
+      licenseUrl: "https://oteatre.info/pamyatnik-dzhigarhanyanu/",
+      fit: "contain"
+    },
+    source: {
+      name: "Театръ",
+      url: "https://oteatre.info/pamyatnik-dzhigarhanyanu/"
+    }
+  },
+  {
+    id: "hovhannes-abelyan-vanadzor",
+    personId: "hovhannes-abelyan",
+    name: "Հովհաննես Աբելյանի հուշարձանը",
+    city: "Վանաձոր",
+    location: "Հովհաննես Աբելյանի անվան դրամատիկական թատրոնին հարակից պուրակ",
+    installedYear: 1965,
+    image: {
+      src: "/images/monuments/people/hovhannes-abelyan-vanadzor.webp",
+      alt: "Հովհաննես Աբելյանի հուշարձանը · Վանաձոր",
+      credit: "Voskanyan1 / Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:%D5%80._%D4%B1%D5%A2%D5%A5%D5%AC%D5%B5%D5%A1%D5%B6%D5%AB_%D5%A1%D6%80%D5%B1%D5%A1%D5%B6%D5%A8_%D5%8E%D5%A1%D5%B6%D5%A1%D5%B1%D5%B8%D6%80%D5%AB_%D5%A4%D6%80%D5%A1%D5%B4%D5%A1%D5%BF%D5%AB%D5%AF%D5%A1%D5%AF%D5%A1%D5%B6_%D5%A9%D5%A1%D5%BF%D6%80%D5%B8%D5%B6%D5%AB_%D5%B7%D5%A5%D5%B6%D6%84%D5%AB_%D5%A4%D5%AB%D5%B4%D5%A1%D6%81_01.jpg",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
+      fit: "contain"
+    },
+    source: {
+      name: "Արմենպրես · լուսանկարչական արխիվ",
+      url: "https://history.armenpress.am/photos/4401-%D5%B0%D5%B8%D5%BE%D5%B0%D5%A1%D5%B6%D5%B6%D5%A5%D5%BD-%D5%A1%D5%A2%D5%A5%D5%AC%D5%B5%D5%A1%D5%B6%D5%AB-%D5%B0%D5%B8%D6%82%D5%B7%D5%A1%D6%80%D5%B1%D5%A1%D5%B6%D5%A8-%D5%BE%D5%A1%D5%B6%D5%A1%D5%B1%D5%B8%D6%80%D5%B8%D6%82%D5%B4.html"
+    }
+  },
+  {
+    id: "ofelya-hambardzumyan-pantheon",
+    personId: "ofelya-hambardzumyan",
+    name: "Օֆելյա Համբարձումյանի հուշարձանը",
+    city: "Երևան",
+    location: "Կոմիտասի անվան զբոսայգու պանթեոն",
+    openedYear: 2017,
+    openedDate: "26 հուլիսի 2017 թ.",
+    image: {
+      src: "/images/monuments/people/ofelya-hambardzumyan-pantheon.webp",
+      alt: "Օֆելյա Համբարձումյանի հուշարձանը · Երևան",
+      credit: "Armineaghayan / Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Ofelya_Hambardzumyan%27s_Memorial.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+      fit: "contain"
+    },
+    source: {
+      name: "Արմենպրես",
+      url: "https://armenpress.am/hy/article/899902"
+    }
+  },
+  {
+    id: "ofelya-hambardzumyan-tamanyan",
+    personId: "ofelya-hambardzumyan",
+    name: "Օֆելյա Համբարձումյանի և Նորայր Հովհաննիսյանի հուշատախտակը",
+    city: "Երևան",
+    location: "Թամանյան փողոց 6",
+    openedYear: 2018,
+    openedDate: "16 հունիսի 2018 թ.",
+    image: {
+      src: "/images/monuments/people/ofelya-hambardzumyan-tamanyan.webp",
+      alt: "Օֆելյա Համբարձումյանի և Նորայր Հովհաննիսյանի հուշատախտակը · Երևան",
+      credit: "Armineaghayan / Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Ofelya_Hambardzumyan%27s_%26_Norayr_Hovhannisyan%27s_plaque.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+      fit: "contain"
+    },
+    source: {
+      name: "Արմենպրես",
+      url: "https://armenpress.am/en/article/1182110"
+    }
+  },
+  {
+    id: "hovhannes-badalyan-komitas",
+    personId: "hovhannes-badalyan",
+    name: "Հովհաննես Բադալյանի հուշատախտակը",
+    city: "Երևան",
+    location: "Կոմիտասի պողոտա, երգչի բնակության տուն",
+    installedPeriod: "Հուշատախտակը տեղում լուսանկարվել է 2014 թ. սեպտեմբերի 13-ին։",
+    image: {
+      src: "/images/monuments/people/hovhannes-badalyan-komitas.webp",
+      alt: "Հովհաննես Բադալյանի հուշատախտակը · Երևան",
+      credit: "Armineaghayan / Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Hovhannes_Badalyan%27s_Plaque.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+      fit: "contain"
+    },
+    source: {
+      name: "Հայերեն Վիքիպեդիա · Հովհաննես Բադալյան, հուշատախտակի տեղադրությունը",
+      url: "https://hy.wikipedia.org/wiki/%D5%80%D5%B8%D5%BE%D5%B0%D5%A1%D5%B6%D5%B6%D5%A5%D5%BD_%D4%B2%D5%A1%D5%A4%D5%A1%D5%AC%D5%B5%D5%A1%D5%B6"
+    }
+  },
+  {
+    id: "gegham-grigoryan-pantheon",
+    personId: "gegham-grigoryan",
+    name: "Գեղամ Գրիգորյանի հուշարձանը",
+    city: "Երևան",
+    location: "Կոմիտասի անվան զբոսայգու պանթեոն",
+    sculptor: "Թեյմուրազ Մուրվանիձե",
+    openedYear: 2018,
+    openedDate: "29 հունվարի 2018 թ.",
+    image: {
+      src: "/images/monuments/people/gegham-grigoryan-pantheon.webp",
+      alt: "Գեղամ Գրիգորյանի հուշարձանը · Երևան",
+      credit: "Armineaghayan / Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Gegham_Grigoryan%27s_Monument_%281%29.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+      fit: "contain"
+    },
+    source: {
+      name: "Արմենպրես",
+      url: "https://armenpress.am/hy/article/920677"
+    }
+  },
 ]

@@ -150,6 +150,68 @@ import { biography as idaKar } from './Ida_Kar_Biography'
 import { biography as sofyaPirbudaghyan } from './Sofya_Pirbudaghyan_Biography'
 import { biography as torosToramanyan } from './Toros_Toramanyan_Biography'
 import { biography as harutyunShmavonyan } from './Harutyun_Shmavonyan_Biography'
+import { biography as levonTerPetrosyan } from './Levon_Ter_Petrosyan_Biography'
+import { biography as robertKocharyan } from './Robert_Kocharyan_Biography'
+import { biography as serzhSargsyan } from './Serzh_Sargsyan_Biography'
+import { biography as armenSarkissian } from './Armen_Sarkissian_Biography'
+import { biography as vahagnKhachaturyan } from './Vahagn_Khachaturyan_Biography'
+import { biography as vazgenManukyan } from './Vazgen_Manukyan_Biography'
+import { biography as hrantBagratyan } from './Hrant_Bagratyan_Biography'
+import { biography as tigranSargsyan } from './Tigran_Sargsyan_Biography'
+import { biography as karenKarapetyan } from './Karen_Karapetyan_Biography'
+import { biography as anahitAghabekyan } from './Anahit_Aghabekyan_Biography'
+import { biography as perchuhiPartizpanyanBarseghyan } from './Perchuhi_Partizpanyan_Barseghyan_Biography'
+import { biography as katarineZalyanManukyan } from './Katarine_Zalyan_Manukyan_Biography'
+import { biography as varvaraSahakyan } from './Varvara_Sahakyan_Biography'
+import { biography as gareginPastrmachyan } from './Garegin_Pastrmachyan_Biography'
+import { biography as mikayelPapajanyan } from './Mikayel_Papajanyan_Biography'
+import { biography as tovmasNazarbekyan } from './Tovmas_Nazarbekyan_Biography'
+import { biography as hamazaspBabajanyan } from './Hamazasp_Babajanyan_Biography'
+import { biography as armenakKhanperiants } from './Armenak_Khanperiants_Biography'
+import { biography as anastasMikoyan } from './Anastas_Mikoyan_Biography'
+import { biography as yervandOtian } from './Yervand_Otian_Biography'
+import { biography as levonNahashpetyan } from './Levon_Nahashpetyan_Biography'
+import { biography as shushanikKurghinyan } from './Shushanik_Kurghinyan_Biography'
+import { biography as zaruhiKavaljyan } from './Zaruhi_Kavaljyan_Biography'
+import { biography as yuriOganessian } from './Yuri_Oganessian_Biography'
+import { biography as hakobManandyan } from './Hakob_Manandyan_Biography'
+import { biography as stepanMalkhasyants } from './Stepan_Malkhasyants_Biography'
+import { biography as roubenMamoulian } from './Rouben_Mamoulian_Biography'
+import { biography as atomEgoyan } from './Atom_Egoyan_Biography'
+import { biography as arsineeKhanjian } from './Arsinee_Khanjian_Biography'
+import { biography as armenDzhigarkhanyan } from './Armen_Dzhigarkhanyan_Biography'
+import { biography as hovhannesAbelyan } from './Hovhannes_Abelyan_Biography'
+import { biography as edgarChahine } from './Edgar_Chahine_Biography'
+import { biography as georgyYakulov } from './Georgy_Yakulov_Biography'
+import { biography as serjTankian } from './Serj_Tankian_Biography'
+import { biography as daronMalakian } from './Daron_Malakian_Biography'
+import { biography as tigranHamasyan } from './Tigran_Hamasyan_Biography'
+import { biography as isabelBayrakdarian } from './Isabel_Bayrakdarian_Biography'
+import { biography as hasmikPapian } from './Hasmik_Papian_Biography'
+import { biography as avetikAbrahamyan } from './Avetik_Abrahamyan_Biography'
+import { biography as elinaDanielian } from './Elina_Danielian_Biography'
+import { biography as lilitMkrtchian } from './Lilit_Mkrtchian_Biography'
+import { biography as gabrielSargissian } from './Gabriel_Sargissian_Biography'
+import { biography as simonMartirosyan } from './Simon_Martirosyan_Biography'
+import { biography as nazikAvdalyan } from './Nazik_Avdalyan_Biography'
+import { biography as susiannaKentikian } from './Susianna_Kentikian_Biography'
+import { biography as alexisOhanian } from './Alexis_Ohanian_Biography'
+import { biography as vartanGregorian } from './Vartan_Gregorian_Biography'
+import { biography as grigorZohrab } from './Grigor_Zohrab_Biography'
+import { biography as yervandLalayan } from './Yervand_Lalayan_Biography'
+import { biography as zabelBoyajian } from './Zabel_Boyajian_Biography'
+import { biography as haroutPamboukjian } from './Harout_Pamboukjian_Biography'
+import { biography as haykHakobyan } from './Hayk_Hakobyan_Biography'
+import { biography as shushanPetrosyan } from './Shushan_Petrosyan_Biography'
+import { biography as ofelyaHambardzumyan } from './Ofelya_Hambardzumyan_Biography'
+import { biography as hovhannesBadalyan } from './Hovhannes_Badalyan_Biography'
+import { biography as ivetaMukuchyan } from './Iveta_Mukuchyan_Biography'
+import { biography as sevakKhanagyan } from './Sevak_Khanagyan_Biography'
+import { biography as sonaRubenyan } from './Sona_Rubenyan_Biography'
+import { biography as aramSargsyan } from './Aram_Sargsyan_Biography'
+import { biography as geghamGrigoryan } from './Gegham_Grigoryan_Biography'
+import { biography as asmikGrigorian } from './Asmik_Grigorian_Biography'
+import { biography as varduhiVardanyan } from './Varduhi_Vardanyan_Biography'
 
 export const directoryBiographies = [
   hovhannesKajaznuni,
@@ -190,6 +252,68 @@ export const directoryBiographies = [
   sofyaPirbudaghyan,
   torosToramanyan,
   harutyunShmavonyan,
+  levonTerPetrosyan,
+  robertKocharyan,
+  serzhSargsyan,
+  armenSarkissian,
+  vahagnKhachaturyan,
+  vazgenManukyan,
+  hrantBagratyan,
+  tigranSargsyan,
+  karenKarapetyan,
+  anahitAghabekyan,
+  perchuhiPartizpanyanBarseghyan,
+  katarineZalyanManukyan,
+  varvaraSahakyan,
+  gareginPastrmachyan,
+  mikayelPapajanyan,
+  tovmasNazarbekyan,
+  hamazaspBabajanyan,
+  armenakKhanperiants,
+  anastasMikoyan,
+  yervandOtian,
+  levonNahashpetyan,
+  shushanikKurghinyan,
+  zaruhiKavaljyan,
+  yuriOganessian,
+  hakobManandyan,
+  stepanMalkhasyants,
+  roubenMamoulian,
+  atomEgoyan,
+  arsineeKhanjian,
+  armenDzhigarkhanyan,
+  hovhannesAbelyan,
+  edgarChahine,
+  georgyYakulov,
+  serjTankian,
+  daronMalakian,
+  tigranHamasyan,
+  isabelBayrakdarian,
+  hasmikPapian,
+  avetikAbrahamyan,
+  elinaDanielian,
+  lilitMkrtchian,
+  gabrielSargissian,
+  simonMartirosyan,
+  nazikAvdalyan,
+  susiannaKentikian,
+  alexisOhanian,
+  vartanGregorian,
+  grigorZohrab,
+  yervandLalayan,
+  zabelBoyajian,
+  haroutPamboukjian,
+  haykHakobyan,
+  shushanPetrosyan,
+  ofelyaHambardzumyan,
+  hovhannesBadalyan,
+  ivetaMukuchyan,
+  sevakKhanagyan,
+  sonaRubenyan,
+  aramSargsyan,
+  geghamGrigoryan,
+  asmikGrigorian,
+  varduhiVardanyan,
 ]
 
 export const biographies: Record<string, Partial<Person>> = {

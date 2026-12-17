@@ -6,11 +6,11 @@ import { biography as kirk } from '../data/biographies/Kirk_Kerkorian_Biography'
 import { directoryPeople, extraMonuments } from '../data/directoryPeople'
 import { personMonuments } from '../data/personMonuments'
 
-test('Armenian directory has exactly 138 distinct profiles, including both Demirchyans', () => {
+test('Armenian directory has exactly 200 distinct profiles, including both Demirchyans', () => {
   const all = [...armenianPeople, ...directoryPeople]
-  assert.equal(all.length, 138)
-  assert.equal(new Set(all.map(p => p.id)).size, 138)
-  assert.equal(new Set(all.map(p => p.name)).size, 138)
+  assert.equal(all.length, 200)
+  assert.equal(new Set(all.map(p => p.id)).size, 200)
+  assert.equal(new Set(all.map(p => p.name)).size, 200)
   assert.ok(!all.some(p => p.id === 'mkhitaryan'))
   for (const [id, name] of [['demirchyan','Դերենիկ Դեմիրճյան'], ['karen-demirchyan','Կարեն Դեմիրճյան'], ['nikol-pashinyan','Նիկոլ Փաշինյան']]) {
     assert.equal(all.find(p => p.id === id)?.name, name)
@@ -44,9 +44,12 @@ test('Armenian people span 15 fields, with full works and a separate page for Mo
   // Kerkorian has a CMS-only portrait, so his record is outside the static portrait list.
   const count = (category:string) => [...all, kirk].filter(person => person.category === category).length
   assert.equal(new Set(all.map(p => p.category)).size, 15)
-  assert.equal(count('Պետական և ռազմական գործիչներ'), 13)
-  assert.equal(count('Գործարարներ և բարերարներ'), 11)
-  for (const field of ['Բժշկություն','Լեզվաբանություն','Լուսանկարչություն','Պարարվեստ','Հնագիտություն','Տպագրություն']) {
+  assert.equal(count('Պետական և ռազմական գործիչներ'), 32)
+  assert.equal(count('Գործարարներ և բարերարներ'), 12)
+  for (const field of ['Բժշկություն','Լեզվաբանություն','Հնագիտություն']) {
+    assert.equal(count(field), 4, field)
+  }
+  for (const field of ['Լուսանկարչություն','Պարարվեստ','Տպագրություն']) {
     assert.equal(count(field), 3, field)
   }
   const monte = all.find(p => p.id === 'monte-melkonian')
@@ -98,4 +101,15 @@ test('directory cards use portraits and reserve sculpture photos for monument re
   assert.match(source('harutyun-shmavonyan'), /azdararmagazine/)
   assert.match(source('mkhitar-heratsi'), /World_Science/)
   assert.ok(extraMonuments.some(site => site.id === 'harutyun-shmavonyan-chennai'))
+})
+
+test('the expanded directory includes Varduhi Vardanyan and preserves her work order', () => {
+  const all = [...armenianPeople, ...directoryPeople]
+  const singer = all.find(p => p.id === 'varduhi-vardanyan')
+  assert.equal(singer?.name, 'Վարդուհի Վարդանյան')
+  assert.equal(singer?.category, 'Երաժշտություն')
+  assert.equal(singer?.works.length, 4)
+  assert.equal(singer?.works[2], '«Հորդ անձրև»՝ Անդրեի հետ')
+  assert.equal(singer?.works[3], '«Իմն ես»')
+  assert.ok(!all.some(p => /սիրուշո|սիրանուշ հարությունյան|sirusho|siranush-harutyunyan/i.test(p.name + ' ' + p.id)))
 })
