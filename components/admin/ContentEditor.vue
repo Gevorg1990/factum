@@ -74,7 +74,7 @@ const requiredFields=computed(()=>({GEO_ENTRY:['area','category','detail','sourc
 const optionalFields=computed(()=>{
  const definitions:Record<string,{key:string;label:string;value:any}[]>={
  ARTICLE:[{key:'image',label:'Հոդվածի նկար',value:''},{key:'source',label:'Տեղեկության աղբյուր',value:{name:'',url:''}}],
- CATEGORY:[{key:'image',label:'Բաժնի նկար',value:''},{key:'cardVideo',label:'Քարտի շարժվող նախադիտում',value:''}],
+ CATEGORY:[{key:'image',label:'Բաժնի նկար',value:''},{key:'cardVideo',label:'Բաժնի քարտի տեսանյութ',value:''}],
  FACT:[{key:'source',label:'Տեղեկության աղբյուր',value:{name:'',url:''}}],
  PERSON:[{key:'source',label:'Տեղեկության աղբյուր',value:{name:'',url:''}}],
  MONUMENT:[{key:'openedYear',label:'Բացման տարի',value:undefined},{key:'openedDate',label:'Բացման ամսաթիվ',value:''},{key:'installedYear',label:'Տեղադրման տարի',value:undefined},{key:'sculptor',label:'Քանդակագործ',value:''},{key:'architect',label:'Ճարտարապետ',value:''}],

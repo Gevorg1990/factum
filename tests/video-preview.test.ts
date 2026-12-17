@@ -50,3 +50,17 @@ test('article videos preserve full duration and audio while optimizing delivery'
   assert.match(metadata.stderr,/Audio: aac/)
  }finally{await rm(dir,{recursive:true,force:true})}
 })
+
+test('new encyclopedia subjects without a saved video get an editable empty preview field',()=>{
+ for(const slug of ['water-oceans','armenian-heritage','custom']){
+  const original={kind:'CATEGORY',key:slug,title:'Բաժին',data:{slug,name:'Բաժին',image:'/images/subject.webp'}}
+  const form=editorRecord(original)
+  assert.equal(form.data.cardVideo,'')
+  const url='https://example.public.blob.vercel-storage.com/factum/previews/clip.mp4'
+  form.data.cardVideo=url
+  const saved=parseContent(prepareContent(form))
+  assert.equal(categoryMedia(saved.data as any).video,url)
+  assert.equal(categoryMedia(saved.data as any).poster,original.data.image)
+  assert.equal(saved.key,slug)
+ }
+})

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { LoaderCircle, Play, Trash2, Upload } from 'lucide-vue-next'
-const props=withDefaults(defineProps<{modelValue?:string;purpose?:'preview'|'article'}>(),{purpose:'preview'})
+const props=withDefaults(defineProps<{buttonId:string;modelValue?:string;purpose?:'preview'|'article'}>(),{purpose:'preview'})
 const emit=defineEmits(['update:modelValue'])
 const {user}=useAuth()
+const fileInput=ref<HTMLInputElement>()
 const pending=useState('cms-pending-uploads',()=>0)
 const busy=ref(false),processing=ref(false),percent=ref(0),error=ref(''),result=ref(''),preview=ref(false)
 watch(()=>props.modelValue,()=>{preview.value=false})
@@ -25,14 +26,14 @@ async function uploadVideo(event:Event){
 </script>
 <template>
   <div class="video-field">
-    <p v-if="purpose === 'preview'" class="video-hint">Վերբեռնիր վիդեոն․ համակարգը կստեղծի մինչև 8 վայրկյան տևողությամբ, առավելագույնը 960×540 չափերով, սեղմված և առանց ձայնի MP4 նախադիտում։</p>
-    <p v-else class="video-hint">Ընտրիր վիդեոն քո համակարգչից։ Այն կտեղադրվի հենց այս հարցի «Մանրամասն» բաժնում։ Ամբողջ տևողությունն ու ձայնը պահպանվում են։</p>
+    <button :id="buttonId" type="button" class="video-upload" :disabled="busy" :aria-busy="busy" @click="fileInput?.click()">
+      <LoaderCircle v-if="busy" :size="18" class="spinning" aria-hidden="true" /><Upload v-else :size="18" aria-hidden="true" />
+      <span aria-live="polite">{{ busy ? (processing ? 'Մշակվում է…' : 'Վերբեռնվում է՝ ' + percent + '%') : modelValue ? 'Փոխել տեսանյութը' : 'Ընտրել տեսանյութ' }}</span>
+    </button>
+    <input ref="fileInput" type="file" hidden accept="video/mp4,video/webm,.mp4,.webm" :disabled="busy" @change="uploadVideo">
 
-    <label class="video-upload">
-      <LoaderCircle v-if="busy" :size="18" class="spinning" /><Upload v-else :size="18" />
-      {{ busy ? (processing ? 'Մշակվում է…' : `Վերբեռնվում է՝ ${percent}%`) : purpose === 'article' ? (modelValue ? 'Փոխել վիդեոն համակարգչից' : 'Վերբեռնել վիդեո համակարգչից') : modelValue ? 'Փոխել և օպտիմիզացնել վիդեոն' : 'Վերբեռնել և օպտիմիզացնել վիդեոն' }}
-      <input type="file" accept="video/mp4,video/webm" :disabled="busy" @change="uploadVideo">
-    </label>
+    <p v-if="purpose === 'preview'" class="video-hint">Ընտրիր ֆայլը սարքից։ Քարտի համար ինքնաշխատ կստեղծվի մինչև 8 վայրկյան տևողությամբ անձայն նախադիտում։</p>
+    <p v-else class="video-hint">Տեսանյութը կտեղադրվի հենց այս հարցի «Մանրամասն» բաժնում։ Ամբողջ տևողությունն ու ձայնը պահպանվում են։</p>
     <small>MP4 կամ WebM · մինչև 25 ՄԲ։ {{ purpose === 'article' ? 'Ընտրելուց հետո սպասիր վերբեռնման ավարտին և հրապարակիր հարցը։' : 'Քարտի նախնական նկարը ընտրիր վերևի նկարի դաշտում։' }}</small>
 
     <div v-if="modelValue" class="video-current">
@@ -49,5 +50,10 @@ async function uploadVideo(event:Event){
     <p v-if="result" role="status" class="video-success">{{ result }} Հրապարակիր նյութը՝ փոփոխությունը կայքում տեսնելու համար։</p>
   </div>
 </template>
-<style scoped>.video-link{display:grid;gap:8px;font-size:12px;color:#aabbd2}.video-link input{width:100%;padding:12px;border:1px solid #304661;border-radius:10px;background:#071426;color:inherit}.video-field{display:grid;gap:12px}.video-hint{font-size:11px;line-height:1.9;color:#8da2be}.video-upload{display:flex;align-items:center;justify-content:center;gap:9px;border:1px dashed #526989;border-radius:11px;padding:16px;background:#13243a80;color:#ebc78a;font-size:12px;cursor:pointer}.video-upload:has(input:disabled){opacity:.6;cursor:wait}.video-upload input{display:none}.video-current{display:grid;gap:10px;padding:15px;border:1px solid #304661;border-radius:11px;background:#071426}.video-current video{width:100%;max-height:260px;border-radius:8px}.preview-button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:70px;color:#d8bd87;font-size:12px}.remove-video{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:10px;color:#c89896}.video-field>small{font-size:10px;line-height:1.9;color:#8196b3}.video-error,.video-success{font-size:11px;line-height:1.9;padding:12px;border-radius:9px}.video-error{color:#efb0a6;background:#efb0a60a}.video-success{color:#9ac9b0;background:#9ac9b00a}.spinning{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+<style scoped>.video-link{display:grid;gap:8px;font-size:12px;color:#aabbd2}.video-link input{width:100%;padding:12px;border:1px solid #304661;border-radius:10px;background:#071426;color:inherit}.video-field{display:grid;gap:12px}.video-hint{font-size:11px;line-height:1.9;color:#8da2be}.video-upload{display:flex;width:100%;align-items:center;justify-content:center;gap:9px;min-height:48px;border:1px solid #f1cd8d;border-radius:11px;padding:12px 16px;background:#ebc78a;color:#101c2c;font-size:13px;font-weight:700;line-height:1.5;cursor:pointer}
+.video-upload:hover:not(:disabled){background:#ffda9d}
+.video-upload:focus-visible{outline:3px solid #9cd7ff;outline-offset:4px}
+.video-upload:disabled{opacity:.7;cursor:wait}
+.video-field input[hidden]{display:none}
+.video-current{display:grid;gap:10px;padding:15px;border:1px solid #304661;border-radius:11px;background:#071426}.video-current video{width:100%;max-height:260px;border-radius:8px}.preview-button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:70px;color:#d8bd87;font-size:12px}.remove-video{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:10px;color:#c89896}.video-field>small{font-size:10px;line-height:1.9;color:#8196b3}.video-error,.video-success{font-size:11px;line-height:1.9;padding:12px;border-radius:9px}.video-error{color:#efb0a6;background:#efb0a60a}.video-success{color:#9ac9b0;background:#9ac9b00a}.spinning{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 </style>
