@@ -21,6 +21,10 @@ let audioUrl = ''
 let request: AbortController | undefined
 let prepared: { part: number; controller: AbortController; audio: Promise<Blob | null> } | undefined
 
+// Each synthesized part has the same text in both voices. A pair of
+// uploaded recordings instead covers the whole biography in each file.
+let resume: { seconds: number; fraction?: number; paused: boolean } | undefined
+
 function applySpeed() {
   if (!player.value) return
   player.value.playbackRate = speed.value
@@ -28,27 +32,37 @@ function applySpeed() {
 }
 
 function releaseAudio() {
-  player.value?.pause()
-  player.value?.removeAttribute('src')
-  player.value?.load()
+  const audio = player.value
+  if (audio) {
+    audio.onloadedmetadata = null
+    audio.pause()
+    audio.removeAttribute('src')
+    audio.load()
+  }
   if (audioUrl) URL.revokeObjectURL(audioUrl)
   audioUrl = ''
 }
-function stop() {
+function cancelSource() {
   generation++
   request?.abort()
   request = undefined
   prepared?.controller.abort()
   prepared = undefined
   releaseAudio()
+}
+function stop() {
+  cancelSource()
+  resume = undefined
   part = 0
   state.value = 'idle'
 }
 async function status() {
-  const result = await $fetch<{ available: boolean; chunks: number }>('/api/biography-speech', { query: { personId: props.person.id } })
+  const personId = props.person.id
+  const result = await $fetch<{ available: boolean; chunks: number }>('/api/biography-speech', { query: { personId } })
+  if (personId !== props.person.id) return false
   available.value = result.available
   count = result.chunks
-  return result.available
+  return result.available && count > 0
 }
 async function fetchPart(index: number, signal: AbortSignal): Promise<Blob> {
   const response = await fetch('/api/biography-speech', {
@@ -67,11 +81,59 @@ function prepareNext(token: number) {
   const controller = new AbortController()
   prepared = { part: part + 1, controller, audio: fetchPart(part + 1, controller.signal).catch(() => null) }
 }
+async function startAudio(token: number) {
+  const audio = player.value
+  if (!audio || token !== generation) return
+  applySpeed()
+  try {
+    await audio.play()
+    if (token !== generation) return
+    state.value = 'reading'
+    prepareNext(token)
+  } catch (failure) {
+    if (token !== generation) return
+    state.value = 'paused'
+    error.value = failure instanceof DOMException && failure.name === 'NotAllowedError'
+      ? 'Ձայնը պատրաստ է։ Սեղմիր «Շարունակել»՝ լսելու համար։'
+      : 'Չհաջողվեց շարունակել ընթերցումը։ Փորձիր կրկին։'
+  }
+}
+function loadSource(src: string, token: number) {
+  const audio = player.value
+  if (!audio || token !== generation) return
+  audio.src = src
+  if (!resume) return startAudio(token)
+
+  // Seek before playing. Voices can take different times to say the same text.
+  const saved = resume
+  audio.onloadedmetadata = () => {
+    if (token !== generation || audio.readyState < 1) return
+    audio.onloadedmetadata = null
+    const duration = audio.duration
+    const known = Number.isFinite(duration) && duration > 0
+    const target = known && saved.fraction !== undefined ? saved.fraction * duration : saved.seconds
+    audio.currentTime = known ? Math.min(target, Math.max(0, duration - 0.01)) : target
+    resume = undefined
+    applySpeed()
+    if (saved.paused) state.value = 'paused'
+    else void startAudio(token)
+  }
+  audio.load()
+}
 async function playPart(token: number) {
   if (!player.value || token !== generation) return
   state.value = 'loading'
-  request = new AbortController()
   try {
+    if (recording.value) {
+      // Stream the published file directly, only after the visitor presses play.
+      await loadSource(recording.value, token)
+      return
+    }
+    if (available.value !== true || count < 1) {
+      const ready = await status()
+      if (token !== generation) return
+      if (!ready) throw new Error('Speech unavailable')
+    }
     let blob: Blob | null = null
     if (prepared?.part === part) {
       const next = prepared
@@ -87,77 +149,64 @@ async function playPart(token: number) {
     if (token !== generation) return
     releaseAudio()
     audioUrl = URL.createObjectURL(blob)
-    player.value.src = audioUrl
-    applySpeed()
-    try {
-      await player.value.play()
-      if (token === generation) { state.value = 'reading'; prepareNext(token) }
-    } catch (failure) {
-      if (token !== generation) return
-      if (failure instanceof DOMException && failure.name === 'NotAllowedError') {
-        state.value = 'paused'
-        error.value = 'Ձայնը պատրաստ է։ Սեղմիր «Շարունակել»՝ լսելու համար։'
-      } else throw failure
-    }
+    await loadSource(audioUrl, token)
   } catch {
     if (token !== generation) return
-    stop()
+    if (resume || part > 0) {
+      cancelSource()
+      state.value = 'paused'
+    } else stop()
     error.value = available.value === false ? 'Ձայնային ծառայությունը դեռ միացված չէ։' : 'Չհաջողվեց միացնել ընթերցումը։ Փորձիր կրկին։'
   }
 }
 async function play() {
   error.value = ''
-  if (state.value === 'paused' && player.value && (recording.value || audioUrl)) {
-    const token = generation
-    try {
-      applySpeed()
-      await player.value.play()
-      if (token === generation) { state.value = 'reading'; prepareNext(token) }
-    } catch { error.value = 'Չհաջողվեց շարունակել ընթերցումը։ Փորձիր կրկին։' }
-    return
-  }
-  stop()
-  const token = generation
-  state.value = 'loading'
-  try {
-    if (recording.value && player.value) {
-      // Stream the published file directly, only after the visitor presses play.
-      player.value.src = recording.value
-      applySpeed()
-      await player.value.play()
-      if (token === generation) state.value = 'reading'
-      return
-    }
-    const ready = available.value === true && count > 0 ? true : await status()
-    if (token !== generation) return
-    if (!ready) {
-      state.value = 'idle'
-      error.value = 'Ձայնային ծառայությունը դեռ միացված չէ։'
-      return
-    }
-    await playPart(token)
-  } catch {
-    if (token !== generation) return
-    stop()
-    error.value = 'Չհաջողվեց միացնել ընթերցումը։ Փորձիր կրկին։'
-  }
+  if (state.value === 'paused' && !resume && player.value?.src) return startAudio(generation)
+  if (resume) resume.paused = false
+  await playPart(generation)
 }
 function pause() {
   player.value?.pause()
   state.value = 'paused'
 }
 function playbackError() {
-  if (!recording.value || state.value === 'idle' || !player.value?.error) return
-  stop()
+  if (state.value === 'idle' || !player.value?.error) return
+  if (resume) {
+    cancelSource()
+    state.value = 'paused'
+  } else stop()
   error.value = 'Ձայնագրությունը չբեռնվեց։ Փորձիր կրկին։'
 }
 function next() {
-  if (recording.value) return stop()
-  part++
-  if (part >= count) stop()
+  if (state.value !== 'reading') return
+  if (recording.value || ++part >= count) stop()
   else void playPart(generation)
 }
-watch([() => props.person.id, voice, recording], () => { stop(); error.value = '' })
+function switchVoice() {
+  error.value = ''
+  if (state.value === 'idle') return
+  const audio = player.value
+  // While a switch is pending retain the original position. When advancing
+  // between parts the old audio is at its end, but the new part starts at 0.
+  if (!resume && state.value !== 'loading' && audio) {
+    const seconds = audio.currentTime || 0
+    const duration = audio.duration
+    resume = {
+      seconds, paused: state.value === 'paused',
+      fraction: Number.isFinite(duration) && duration > 0 ? seconds / duration : undefined,
+    }
+  }
+  cancelSource()
+  void playPart(generation)
+}
+watch([() => props.person.id, voice, recording], ([id, selected], [previousId, previousVoice]) => {
+  if (id === previousId && selected !== previousVoice) return switchVoice()
+  stop()
+  error.value = ''
+  available.value = null
+  count = 0
+  voice.value = voices.value[0] ?? 'male'
+})
 watch(speed, applySpeed)
 onMounted(() => { if (!recording.value) void status().catch(() => {}) })
 onBeforeUnmount(stop)

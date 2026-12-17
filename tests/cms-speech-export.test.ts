@@ -42,10 +42,13 @@ test('CMS export uses full editor text, biography sections and custom overrides'
   assert.ok(book.length > 1)
   assert.equal(book.join(' '), 'եվ բառ։ '.repeat(400).trim())
   assert.ok(book.every(part => part.length <= cmsSpeechPartLimit))
-  assert.match(cmsSpeechParts('PERSON', 'Անի', {
+  assert.equal(cmsSpeechParts('PERSON', 'Անի', {
     bio: 'Կենսագրություն։', biographySections: [{ title: 'Կրթություն', text: 'Սովորել է Երևանում։' }],
     timeline: [{ date: '2020', text: 'Սկսել է աշխատել։' }],
-  }).join(' '), /Անի[\s\S]*Կրթություն[\s\S]*2020։ Սկսել է աշխատել։/u)
+  }).join(' ').replace(/\s+/gu, ' '), 'Կենսագրություն։ Սովորել է Երևանում։')
+  assert.deepEqual(cmsSpeechParts('PERSON', 'Անի', {
+    biographySections: [{ title: 'Կրթություն', text: '' }], timeline: [{ date: '2020', text: 'Աշխատանք' }],
+  }), [])
   assert.deepEqual(cmsSpeechParts('BOOK', 'Գիրք', { text: 'Գրքի տեքստ։' }, 'Առանձին տեքստ։'), ['Առանձին տեքստ։'])
   assert.deepEqual(cmsSpeechParts('PERSON', 'Անի', {}), [])
   const word = 'ա'.repeat(599) + '😀' + 'բ'.repeat(700)

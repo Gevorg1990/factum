@@ -31,7 +31,7 @@ async function load(file) {
 }
 const get = await load('biography-speech.get.ts'), post = await load('biography-speech.post.ts')
 const body = (voice = 'female', part = 0) => ({ body: { personId: 'hambardzumyan', voice, part } })
-test('chunks include the full biography, all sections and timeline without losing words', () => {
+test('chunks contain exactly the biography prose, without headings or the separate timeline', () => {
   const chunks = biographyChunks(hambardzumyanBiography)
   assert.ok(chunks.length > 1)
   assert.ok(chunks.every(part => part.length <= 1400))
@@ -40,7 +40,7 @@ test('chunks include the full biography, all sections and timeline without losin
   const normalize = text => text.replace(/\s+/g, ' ').trim()
   assert.ok(text.includes(normalize(hambardzumyanBiography.bio)))
   for (const section of hambardzumyanBiography.biographySections) assert.ok(text.includes(normalize(section.text)))
-  for (const event of hambardzumyanBiography.timeline) assert.ok(text.includes(normalize(event.text)))
+  assert.equal(text, normalize([hambardzumyanBiography.bio, ...hambardzumyanBiography.biographySections.map(s => s.text)].join(' ')))
 })
 test('SSML selects real Armenian female/male voices and escapes source text', () => {
   assert.match(biographySsml('<voice>&"\'', 'female'), /hy-AM-AnahitNeural/)
@@ -94,7 +94,10 @@ test('every published Armenian biography exposes its own parts and can be read',
     const before = calls.length
     const result = await post({ body: { personId: person.id, voice: 'male', part: 0 } })
     assert.deepEqual(result, wav)
-    if (calls.length > before) assert.ok(calls.at(-1).options.body.includes(person.name), person.id)
+    const first = biographyChunks(person)[0]
+    const prose = [person.bio, ...(person.biographySections || []).map(s => s.text)].join(' ').trim()
+    assert.equal(biographyChunks(person).join(' ').replace(/\s+/gu, ' '), prose.replace(/\s+/gu, ' '), person.id)
+    if (calls.length > before) assert.equal(calls.at(-1).options.body, biographySsml(first, 'male'), person.id)
   }
   for (const personId of ['einstein', 'vazgen-sargsyan', 'unknown', undefined]) {
     await assert.rejects(async () => get({ query: { personId } }), error => error.statusCode === 404)

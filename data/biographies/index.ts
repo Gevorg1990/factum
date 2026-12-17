@@ -205,7 +205,7 @@ import { biography as haykHakobyan } from './Hayk_Hakobyan_Biography'
 import { biography as shushanPetrosyan } from './Shushan_Petrosyan_Biography'
 import { biography as ofelyaHambardzumyan } from './Ofelya_Hambardzumyan_Biography'
 import { biography as hovhannesBadalyan } from './Hovhannes_Badalyan_Biography'
-import { biography as ivetaMukuchyan } from './Iveta_Mukuchyan_Biography'
+import { biography as sergeyKhachatryan } from './Sergey_Khachatryan_Biography'
 import { biography as sevakKhanagyan } from './Sevak_Khanagyan_Biography'
 import { biography as sonaRubenyan } from './Sona_Rubenyan_Biography'
 import { biography as aramSargsyan } from './Aram_Sargsyan_Biography'
@@ -307,7 +307,7 @@ export const directoryBiographies = [
   shushanPetrosyan,
   ofelyaHambardzumyan,
   hovhannesBadalyan,
-  ivetaMukuchyan,
+  sergeyKhachatryan,
   sevakKhanagyan,
   sonaRubenyan,
   aramSargsyan,

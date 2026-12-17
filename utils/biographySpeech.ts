@@ -16,12 +16,12 @@ export function speechCenturyText(text: string): string {
 }
 
 export function biographyChunks(person: Partial<Person>): string[] {
-  const paragraphs = [person.name || 'Կենսագրություն', person.bio || '',
-    ...(person.biographySections || []).flatMap(section => [section.title, section.text]),
-    ...(person.timeline?.length ? ['Կարևոր տարեթվեր', ...person.timeline.map(event => `${event.date}։ ${event.text}`)] : [])]
+  // The public reader and CMS recordings share just the narrative prose.
+  const paragraphs = [person.bio, ...(person.biographySections || []).map(section => section.text)]
   const chunks: string[] = []
   let chunk = ''
   for (const paragraph of paragraphs) {
+    if (!paragraph?.trim()) continue
     for (const word of paragraph.split(/\s+/u).filter(Boolean)) {
       const limit = chunks.length === 0 ? 320 : 1000
       if (chunk.trim() && chunk.length + word.length > limit) { chunks.push(chunk.trim()); chunk = '' }

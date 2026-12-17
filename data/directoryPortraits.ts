@@ -1198,8 +1198,8 @@ export const directoryPortraits: Record<string, Required<Pick<Person, 'portrait'
   "shushan-petrosyan": {
     portrait: "/images/armenian-people/directory/shushan-petrosyan.webp",
     portraitCredit: {
-      label: "BENEFIS00 · Wikimedia Commons · CC BY-SA 4.0",
-      url: "https://commons.wikimedia.org/wiki/File:Shushan_Petrosyan.jpg"
+      label: "ՀՀ Ազգային ժողով",
+      url: "https://www.parliament.am/hy/parliament-members/parliament-members/1061/biography/"
     }
   },
   "ofelya-hambardzumyan": {
@@ -1216,22 +1216,11 @@ export const directoryPortraits: Record<string, Required<Pick<Person, 'portrait'
       url: "https://commons.wikimedia.org/wiki/File:Hovhannes_Badalyan.JPG"
     }
   },
-  "iveta-mukuchyan": {
-    portrait: "/images/armenian-people/directory/iveta-mukuchyan.webp",
-    portraitFrame: {
-      src: "/images/armenian-people/directory/iveta-mukuchyan.webp",
-      bounds: [
-        500,
-        722,
-        84,
-        2,
-        418,
-        372
-      ]
-    },
+  "sergey-khachatryan": {
+    portrait: "/images/armenian-people/directory/sergey-khachatryan.webp",
     portraitCredit: {
-      label: "Albin Olsson · Wikimedia Commons · CC BY-SA 4.0",
-      url: "https://commons.wikimedia.org/wiki/File:ESC2016_-_Armenia_08.jpg"
+      label: "Vahag851 · Wikimedia Commons · CC BY-SA 4.0",
+      url: "https://commons.wikimedia.org/wiki/File:%D5%8D%D5%A5%D6%80%D5%A3%D5%A5%D5%B5.jpg"
     }
   },
   "sevak-khanagyan": {

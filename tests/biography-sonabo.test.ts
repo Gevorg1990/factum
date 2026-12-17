@@ -5,6 +5,8 @@ import { runInNewContext } from 'node:vm'
 import { compileScript, parse } from '@vue/compiler-sfc'
 import ts from 'typescript'
 import * as vue from 'vue'
+import { biography as sevak } from '../data/biographies/Sevak_Khanagyan_Biography'
+import { biographyChunks } from '../utils/biographySpeech'
 import * as cmsSpeech from '../utils/cmsSpeech'
 import * as recordings from '../shared/bookRecordings'
 
@@ -62,7 +64,7 @@ test('Sonabo renders the current profile in order and resumes after a failed seg
   await field.generate()
   assert.equal(calls.length, field.parts.value.length)
   assert.ok(calls.every(([, voice, provider]) => voice === 'female' && provider === 'sonabo'))
-  assert.match(calls.at(-1)![0]!, /Տարեթիվ/)
+  assert.equal(calls.map(([text]) => text).join(' ').replace(/\s+/gu, ' '), 'Գրողի կյանքը։ '.repeat(80).trim())
   assert.deepEqual(events, [['ready', 'female', 'recorded']])
 })
 
@@ -88,4 +90,14 @@ test('local Sonabo needs pairing and changing the biography cancels the old audi
   await field.generate()
   assert.equal(calls.length, previous)
   assert.deepEqual(events, [['ready', 'male', 'recorded']])
+})
+
+test('the reader and Sonabo introduce Sevak Khanagyan only once without changing his first sentence', () => {
+  const reader = biographyChunks(sevak)[0]!
+  const studio = cmsSpeech.cmsSpeechParts('PERSON', sevak.name, sevak)[0]!
+  for (const introduction of [reader, studio]) {
+    assert.ok(introduction.startsWith('Սևակ Խանաղյանը մի քանի երկրի'))
+    assert.equal(introduction.split(sevak.name).length, 2)
+    assert.equal(introduction, sevak.bio.split('։')[0] + '։')
+  }
 })

@@ -58,14 +58,7 @@ export function cmsSpeechParts(kind: string, title: string, data: SpeechMaterial
   } else if (kind === 'BOOK') {
     parts = bookAudioChunks(data.text || '').map(bookSpeechText)
   } else if (kind === 'PERSON') {
-    const biographySections = (data.biographySections || [])
-      .map(section => ({ title: section.title || '', text: section.text || '' }))
-      .filter(section => section.title.trim() || section.text.trim())
-    const timeline = (data.timeline || []).filter(event => event.date?.trim() || event.text?.trim())
-    const person = { name: title, bio: data.bio, biographySections, timeline }
-    parts = data.bio?.trim() || biographySections.length || timeline.length
-      ? biographyChunks(person)
-      : []
+    parts = biographyChunks({ bio: data.bio, biographySections: data.biographySections })
   } else {
     const paragraphs = [data.answer, data.detail, data.text, data.bio, data.description,
       ...(data.sections || []).flatMap(section => [section.title, section.text])].filter(value => value?.trim())

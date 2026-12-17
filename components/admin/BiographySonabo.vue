@@ -114,7 +114,7 @@ function stop() { active?.abort() }
 <template>
   <div class="biography-sonabo">
     <h3><Mic :size="16" aria-hidden="true" /> Պատրաստել Sonabo-ով</h3>
-    <p>Կընթերցվեն անունը, կենսագրությունը և կարևոր տարեթվերը։ Պատրաստի MP3-ն ինքնաշխատ կկցվի ներքևում՝ ընտրված ձայնի տեղում։</p>
+    <p>Կընթերցվի միայն կենսագրության տեքստը՝ առանց վերնագրերի ու տարեթվերի առանձին ցանկի։ Պատրաստի MP3-ն ինքնաշխատ կկցվի ներքևում՝ ընտրված ձայնի տեղում։</p>
     <div class="sonabo-options">
       <label>Ձայն
         <select v-model="voice" :disabled="running || disabled">

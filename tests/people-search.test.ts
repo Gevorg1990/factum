@@ -21,3 +21,9 @@ test('stage names, professions and work titles are searchable', () => {
     ['Դիանա Աբգար', 'anahit-aghabekyan'], ['Լևոն Շանթ', 'levon-nahashpetyan'], ['Հորդ անձրև', 'varduhi-vardanyan'],
     ['երգչուհի', 'varduhi-vardanyan']]) assert.ok(search(term).includes(id), term)
 })
+
+test('the directory includes the violinist and does not return the retired performer or unrelated collaborators', () => {
+  assert.deepEqual(search('Սերգեյ Խաչատրյան'), ['sergey-khachatryan'])
+  assert.deepEqual(search('Իվետա Մուկուչյան'), [])
+  assert.deepEqual(search('Դաշտերով'), ['aram-sargsyan'])
+})
