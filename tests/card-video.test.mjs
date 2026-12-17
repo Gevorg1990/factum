@@ -132,6 +132,38 @@ test('desktop keyboard focus still starts the preview', async t => {
  assert.equal(video.src,'/videos/test.mp4')
 })
 
+test('fast pointer crossings cancel only previews that have not received metadata', t=>{
+ const {reader,video}=setup(t)
+ video.readyState=0
+ assert.equal(video.src,'')
+ reader.pointerEnter({pointerType:'mouse'})
+ assert.equal(video.preload,'auto')
+ reader.pointerLeave()
+ assert.equal(video.src,'')
+ assert.equal(video.preload,'none')
+ reader.showFirstFrame()
+ assert.equal(reader.posterVisible.value,true)
+ reader.pointerEnter({pointerType:'mouse'})
+ video.readyState=1
+ reader.showFirstFrame()
+ assert.equal(reader.posterVisible.value,true)
+ reader.pointerLeave()
+ assert.equal(video.src,'/videos/test.mp4')
+})
+
+test('the first decoded frame can replace the poster before playing, only while engaged',t=>{
+ const {reader,video}=setup(t)
+ assert.match(descriptor.template.content, /@loadeddata="showFirstFrame"/)
+ reader.pointerEnter({pointerType:'mouse'})
+ video.readyState=2
+ reader.pointerLeave()
+ reader.showFirstFrame()
+ assert.equal(reader.posterVisible.value,true)
+ reader.pointerEnter({pointerType:'mouse'})
+ reader.showFirstFrame()
+ assert.equal(reader.posterVisible.value,false)
+})
+
 test('the card shows a poster image before the video loads', () => {
  assert.match(descriptor.template.content, /<img[^>]*:src="poster"/)
  assert.match(descriptor.template.content, /preload="none"/)

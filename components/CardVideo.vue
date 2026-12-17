@@ -28,6 +28,13 @@ function updatePlayback() {
   }
   if (!shouldPlay()) {
     element.pause()
+    // Release a request abandoned while the pointer crossed another card.
+    // Once metadata arrives, retain the media and the user's place in it.
+    if (element.readyState === 0 && element.getAttribute('src')) {
+      element.removeAttribute('src')
+      element.preload = 'none'
+      element.load()
+    }
     return
   }
   // Set media properties before play(), including on browsers that treat the
@@ -35,7 +42,10 @@ function updatePlayback() {
   element.muted = true
   element.defaultMuted = true
   element.playsInline = true
-  if (!element.getAttribute('src')) element.src = props.src
+  if (!element.getAttribute('src')) {
+    element.preload = 'auto'
+    element.src = props.src
+  }
   void element.play().then(() => {
     if (version !== playbackVersion) return
     if (!shouldPlay()) { element.pause(); return }
@@ -49,6 +59,9 @@ function updatePlayback() {
       else reveal()
     }
   }).catch(() => { /* Keep the native poster/frame visible when playback is blocked. */ })
+}
+function showFirstFrame() {
+  if (shouldPlay() && video.value && video.value.readyState >= 2) posterVisible.value = false
 }
 function finishPlayback() {
   // A card preview repeats only while the user is still engaging with the card.
@@ -132,7 +145,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="card-video" aria-hidden="true">
-    <video ref="video" muted playsinline loop @playing="posterVisible=false" @ended="finishPlayback" preload="none" tabindex="-1" />
+    <video ref="video" muted playsinline loop @loadeddata="showFirstFrame" @playing="showFirstFrame" @ended="finishPlayback" preload="none" tabindex="-1" />
     <img v-if="posterVisible" class="video-poster" :src="poster" alt="" loading="lazy" decoding="async" />
     <canvas ref="replayFrame" class="replay-frame" :class="{ 'is-holding': holdingLastFrame }" />
   </div>
@@ -145,5 +158,13 @@ onBeforeUnmount(() => {
 .replay-frame { z-index: 2; }
 .replay-frame { opacity: 0; transition: opacity 260ms ease; }
 .replay-frame.is-holding { opacity: 1; transition: none; }
+/* Both layers move together from the first hover frame, including during a cold request. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  a > .card-video { transition: transform 240ms ease-out; }
+  a:is(:hover, :focus-visible) > .card-video {
+    transform: scale(1.025);
+    transition: transform 540ms cubic-bezier(.15, .68, .32, 1);
+  }
+}
 @media (prefers-reduced-motion: reduce) { .replay-frame { transition: none; } }
 </style>
