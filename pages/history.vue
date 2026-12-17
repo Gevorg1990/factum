@@ -1,15 +1,35 @@
 <script setup lang="ts">
-import { timeline as legacyTimeline } from '~/data/content'
-import { historyDetails as legacyHistoryDetails } from '~/data/historyDetails'
+import type { timeline as legacyTimeline } from '~/data/content'
+import type { historyDetails as legacyHistoryDetails } from '~/data/historyDetails'
 
 type HistorySource = { name: string; url: string }
 type HistoryEvent = typeof legacyTimeline[number] & {
   id?: string
+  summary?: string
   details?: typeof legacyHistoryDetails[string]
   source?: HistorySource
 }
 
-const timeline = await usePublishedContent<HistoryEvent>('EVENT', legacyTimeline)
+const timeline = await usePublishedContent<HistoryEvent>('EVENT', [], {view:'catalog'})
+const loading = ref(new Set<string>())
+const failed = ref(new Set<string>())
+async function loadDetails(key: string) {
+  const event = timeline.find(item => eventKey(item) === key)
+  if (!event || event.details || event.summary === undefined || loading.value.has(key)) return
+  loading.value.add(key)
+  failed.value.delete(key)
+  try {
+    const result = await $fetch<{items:HistoryEvent[]}>('/api/content',{query:{kind:'EVENT',key,limit:1}})
+    const item = result.items[0]
+    if (!item?.details) throw new Error('Missing event')
+    event.source = item.source
+    event.details = item.details
+  } catch {
+    failed.value.add(key)
+  } finally {
+    loading.value.delete(key)
+  }
+}
 const eventKey = (event: HistoryEvent) => event.id ?? event.year
 
 function sourceLink(url: string | undefined, name: string | undefined): HistorySource | undefined {
@@ -24,7 +44,7 @@ function sourceLink(url: string | undefined, name: string | undefined): HistoryS
 }
 
 const eventDetails = computed(() => new Map(timeline.map(event => {
-  const details = event.details || legacyHistoryDetails[eventKey(event)]
+  const details = event.details
   const sources = new Map<string, HistorySource>()
   const source = sourceLink(event.source?.url, event.source?.name)
   if (source) sources.set(source.url, source)
@@ -38,7 +58,7 @@ const eventDetails = computed(() => new Map(timeline.map(event => {
     const text = citation[1]?.trim()
     return text ? [text] : []
   })
-  const summary = details?.intro.match(/^[^։]+։?/u)?.[0]?.trim()
+  const summary = event.summary || details?.intro.match(/^[^։]+։?/u)?.[0]?.trim()
   return [eventKey(event), { details, summary, facts, sources: [...sources.values()] }] as const
 })))
 const route = useRoute()
@@ -125,6 +145,7 @@ function eventId(key: string) {
   return `event-${encodeURIComponent(key)}`
 }
 function toggle(key: string) {
+  if (!expanded.value.includes(key)) void loadDetails(key)
   expanded.value = expanded.value.includes(key)
     ? expanded.value.filter(item => item !== key)
     : [...expanded.value, key]
@@ -144,6 +165,7 @@ async function jumpToEvent() {
     visibleYears.value[group.id] = Math.ceil((yearIndex + 1) / yearsPerPage) * yearsPerPage
   }
   if (!expanded.value.includes(key)) expanded.value.push(key)
+  void loadDetails(key)
   await nextTick()
   if (version !== scrollVersion) return
   // Wait for page rendering and the router's initial scroll reset to finish.
@@ -208,7 +230,9 @@ onBeforeUnmount(() => {
                 <span class="history-event-chevron" aria-hidden="true"></span>
               </button>
               <div v-if="expanded.includes(eventKey(event))" class="history-detail-content">
-                <template v-if="eventDetails.get(eventKey(event))?.details">
+                <p v-if="loading.has(eventKey(event))" role="status">Բեռնվում է…</p>
+                <button v-else-if="failed.has(eventKey(event))" type="button" class="btn-secondary" @click="loadDetails(eventKey(event))">Չհաջողվեց բեռնել։ Կրկին փորձել</button>
+                <template v-else-if="eventDetails.get(eventKey(event))?.details">
                   <p class="history-detail-intro">{{ eventDetails.get(eventKey(event))?.details?.intro }}</p>
                   <section v-for="section in eventDetails.get(eventKey(event))?.details?.sections" :key="section.heading" class="history-detail-section">
                     <h3>{{ section.heading }}</h3>
@@ -236,7 +260,6 @@ onBeforeUnmount(() => {
       </button>
     </section>
     <p class="history-date-note">Որոշ թվագրություններ մոտավոր են։</p>
-    <CatalogMore :items="timeline" kind="EVENT" />
   </main>
 </template>
 

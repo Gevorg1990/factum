@@ -297,4 +297,24 @@ useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
 .library-room-nav .library-topic-grid button:is(:hover,.active,:focus-visible){border-color:#cbae79;background:#25374a;color:#fff1d3}
 .library-room-nav button.active::after{display:none}
 @media(max-width:600px){.library-room-nav{display:block;overflow:visible;padding:10px}.library-room-nav .library-all-room{width:100%;min-width:0;min-height:48px;padding:10px 14px}.library-topic-grid{grid-auto-flow:column;grid-template-columns:none;grid-template-rows:repeat(2,minmax(64px,auto));grid-auto-columns:minmax(174px,52vw);overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:5px;scrollbar-width:thin}.library-topic-grid button{min-width:0;min-height:64px;padding:9px 10px}.library-topic-grid button>svg:last-child{display:none}}
+
+/* The page block and rear board sit behind the full front board. */
+.edition-card .edition-cover{
+ overflow:visible;isolation:isolate;background:none;border-radius:3px 2px 2px 3px;
+ box-shadow:6px 6px 0 -1px var(--book-accent,#443325),9px 11px 10px -5px #02040cce,5px 14px 23px -9px #000d;
+}
+.edition-card .edition-cover::before{
+ content:'';position:absolute;pointer-events:none;inset:3px -4px -4px 4px;z-index:-1;
+ border-radius:2px 3px 3px 1px;
+ background:linear-gradient(90deg,#26170680,transparent 12%,transparent 96%,#37231936),
+ repeating-linear-gradient(0deg,#decdb2 0 1px,#f6edd7 1px 2px,#b29d7f 2px 3px);
+ box-shadow:inset -1px 0 #fffad7,inset -2px 0 #8c785e,inset -3px 0 #eedfc6;
+}
+.edition-card .edition-cover .book-face{border-radius:3px 2px 2px 3px;box-shadow:1px 2px 3px #0007}
+
+.edition-card .edition-cover{transform:perspective(630px) rotateY(-9deg) rotateZ(-1deg);transform-origin:left center}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .edition-card .edition-cover{transition:transform .24s ease}
+ .edition-main:is(:hover,:focus-visible):not(:disabled) .edition-cover{transform:perspective(630px) rotateY(-3deg) translateY(-3px)}
+}
 </style>

@@ -45,6 +45,21 @@ test('the hall builds finite real geometry with exactly one physical copy per re
    assert.ok(meshes.length<60,'static geometry should remain batched')
    assert.equal(room.stackMeshes.reduce((count,mesh)=>count+mesh.count,0),libraryBooks.length)
    assert.equal(room.stackMeshes.length,libraryBooks.length)
+   const book=room.stackMeshes[0]!.geometry
+   assert.equal(new Set(room.stackMeshes.map(item=>item.geometry)).size,1)
+   assert.equal(book.groups.length,4)
+   book.computeBoundingBox()
+   assert.deepEqual(book.boundingBox!.getSize(new THREE.Vector3()).toArray(),[1,1,1])
+   const coords=book.getAttribute('position'),uv=book.getAttribute('uv')
+   const vertices=(group:number)=>Array.from(book.index!.array.slice(book.groups[group]!.start,book.groups[group]!.start+book.groups[group]!.count))
+   const front=vertices(0),paper=vertices(2),spine=vertices(3)
+   assert.ok(front.every(i=>coords.getX(i)>.47))
+   assert.ok(paper.every(i=>Math.abs(coords.getX(i))<.45 && Math.abs(coords.getY(i))<.49))
+   assert.ok(new Set(spine.map(i=>coords.getZ(i))).size>4)
+   for(const axis of ['getX','getY'] as const){
+    const values=front.map(i=>uv[axis](i))
+    assert.equal(Math.min(...values),0);assert.equal(Math.max(...values),1)
+   }
    for(const mesh of room.stackMeshes){
     assert.ok(Array.isArray(mesh.material)&&mesh.material[0] instanceof THREE.MeshStandardMaterial)
     assert.equal(mesh.material[0].map,null,'building the hall must not start any cover downloads')

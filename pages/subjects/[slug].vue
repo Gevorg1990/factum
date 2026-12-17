@@ -8,7 +8,7 @@ const categories = await usePublishedContent('CATEGORY', [...subjects,...collect
 const subject = categories[0]
 const customSubjectImage = (subject as typeof subject & {image?:string})?.image
 if (!subject) throw createError({ statusCode: 404, statusMessage: 'Բաժինը չի գտնվել' })
-const items = await usePublishedContent('ARTICLE', questions.filter((question) => question.subject === slug), {subject:slug})
+const items = await usePublishedContent('ARTICLE', questions.filter((question) => question.subject === slug), {subject:slug,view:'catalog'})
 const { read, saved, markRead, toggleSaved } = useProgress()
 
 const subjectImages: Record<string, string> = {
@@ -44,26 +44,51 @@ const searchQuery = ref('')
 const pageSize = 20
 const limit = ref(pageSize)
 
-const readCount = computed(() =>
-  items.filter((question) => read.value.includes(question.id)).length
-)
-
-const progressPercent = computed(() =>
-  items.length ? Math.round((readCount.value / items.length) * 100) : 0
-)
-
-const visible = computed(() =>
-  items.filter((question) => {
-    const term = searchQuery.value.trim().toLocaleLowerCase('hy')
-    if (term && ![question.title, question.answer, question.detail, question.example || '', question.takeaway || '', ...(question.sections || []).flatMap(section => [section.title, section.text])].some(text => text.toLocaleLowerCase('hy').includes(term))) return false
-    if (filter.value === 'read') return read.value.includes(question.id)
-    if (filter.value === 'unread') {
-      return !read.value.includes(question.id) || openedInUnread.has(question.id)
+const readIds = computed(() => new Set(read.value))
+const savedIds = computed(() => new Set(saved.value))
+const readCount = computed(() => items.filter(question => readIds.value.has(question.id)).length)
+const progressPercent = computed(() => items.length ? Math.round(readCount.value * 100 / items.length) : 0)
+const searchTerm = computed(() => searchQuery.value.normalize('NFC').trim().toLocaleLowerCase('hy'))
+const searchIds = ref<string[]>([])
+const searching = ref(false)
+const searchFailed = ref(false)
+const localText = items.map(q => [q.title, q.answer, q.detail, q.example, q.takeaway,
+  ...(q.sections || []).flatMap(s => [s.title,s.text])].filter(Boolean).join(' ').normalize('NFC').toLocaleLowerCase('hy'))
+watch(searchTerm, (term, _, cleanup) => {
+  searchIds.value = []
+  searchFailed.value = false
+  searching.value = false
+  // Title and answer matches are immediate. Look up the longer text on demand.
+  if (!term || items[0]?.detail !== undefined) return
+  searching.value = true
+  const controller = new AbortController()
+  const timer = setTimeout(async () => {
+    try {
+      const response = await $fetch<{items:string[]}>('/api/content', {
+        query: {kind:'ARTICLE', subject:slug, view:'catalog', q:term}, signal: controller.signal,
+      })
+      if (!controller.signal.aborted) searchIds.value = response.items
+    } catch {
+      if (!controller.signal.aborted) searchFailed.value = true
+    } finally {
+      if (!controller.signal.aborted) searching.value = false
     }
-    if (filter.value === 'saved') return saved.value.includes(question.id)
+  },220)
+  cleanup(() => { clearTimeout(timer); controller.abort() })
+})
+const visible = computed(() => {
+  const term = searchTerm.value
+  const matched = new Set(searchIds.value)
+  return items.filter((question,index) => {
+    if (term && !localText[index]?.includes(term) && !matched.has(question.id)) return false
+    if (filter.value === 'read') return readIds.value.has(question.id)
+    if (filter.value === 'unread') {
+      return !readIds.value.has(question.id) || openedInUnread.has(question.id)
+    }
+    if (filter.value === 'saved') return savedIds.value.has(question.id)
     return true
   })
-)
+})
 
 const displayed = computed(() => visible.value.slice(0, limit.value))
 watch([searchQuery, filter], () => { limit.value = pageSize }, { flush: 'sync' })
@@ -160,10 +185,11 @@ function toggleQuestion(id: string) {
       <button type="button" class="btn-secondary" aria-controls="subject-questions" @click="limit += pageSize">Բեռնել ավելին · {{ Math.min(pageSize, visible.length - displayed.length) }} հարց</button>
     </div>
 
-    <p v-if="!visible.length" class="muted">
+    <p v-if="searching" role="status" class="muted">Որոնում ենք նաև բացատրություններում…</p>
+    <p v-if="searchFailed" role="alert" class="muted">Այս պահին որոնումը հասանելի է միայն հարցերում ու կարճ պատասխաններում։</p>
+    <p v-if="!visible.length && !searching" class="muted">
       Այս որոնմամբ կամ զտիչով նյութեր չեն գտնվել։ Փորձիր փոխել որոնումը կամ ընտրել «Բոլորը»։
     </p>
-  <CatalogMore :items="items" kind="ARTICLE" :subject="slug" />
   </main>
 </template>
 

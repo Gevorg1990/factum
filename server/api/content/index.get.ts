@@ -44,6 +44,10 @@ export default defineEventHandler(async event=>{
   const category = directory && typeof query.category === 'string' ? query.category.trim().slice(0,160) : ''
   const term = normalizeDirectoryTerm(q)
   const aliasIds = directory ? aliasIdsForTerm(term) : []
+  if (query.view === 'catalog' && !key && (kind === 'EVENT' || (kind === 'ARTICLE' && subject))) {
+    const { readingIndex } = await import('../../utils/readingIndex')
+    return readingIndex(kind, subject || '', term)
+  }
   if(!databaseEnabled()) {
     const {getLegacyContent}=await import('../../utils/legacyContent')
     const local = getLegacyContent()

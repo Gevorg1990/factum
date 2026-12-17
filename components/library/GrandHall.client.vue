@@ -874,4 +874,18 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
 .book-hover span{font-weight:650;color:#f1f5f8}
 .book-panel-heading-actions{display:flex;flex:none;gap:8px}
 .hall-top-actions .shelf-key-button{color:#e8cc8c}
+
+/* The page block and rear board sit behind the full front board. */
+.book-panel-summary .book-cover-frame{
+ overflow:visible;isolation:isolate;background:none;border-radius:3px 2px 2px 3px;
+ box-shadow:6px 6px 0 -1px #634025,9px 11px 10px -5px #02040cce,5px 14px 23px -9px #000d;
+}
+.book-panel-summary .book-cover-frame::before{
+ content:'';position:absolute;pointer-events:none;inset:3px -4px -4px 4px;z-index:-1;
+ border-radius:2px 3px 3px 1px;
+ background:linear-gradient(90deg,#26170680,transparent 12%,transparent 96%,#37231936),
+ repeating-linear-gradient(0deg,#decdb2 0 1px,#f6edd7 1px 2px,#b29d7f 2px 3px);
+ box-shadow:inset -1px 0 #fffad7,inset -2px 0 #8c785e,inset -3px 0 #eedfc6;
+}
+.book-panel-summary .book-cover-frame .book-face{border-radius:3px 2px 2px 3px;box-shadow:1px 2px 3px #0007}
 </style>

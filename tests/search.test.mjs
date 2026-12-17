@@ -209,14 +209,14 @@ test('history page opens and scrolls to the event supplied by a search link',asy
  const frames=new Map(),scrolled=[],unmounted=[]
  let nextFrame=0
  const route=reactive({query:{event:'451'}})
- globalThis.__historyTest={route,unmounted}
+ globalThis.__historyTest={route,unmounted,timeline:(await import(contentUrl)).timeline}
  globalThis.document={getElementById:id=>({scrollIntoView:()=>scrolled.push(id)})}
  globalThis.window={matchMedia:()=>({matches:false}),removeEventListener(){}}
  globalThis.requestAnimationFrame=fn=>{const id=++nextFrame;frames.set(id,fn);return id}
  globalThis.cancelAnimationFrame=id=>frames.delete(id)
  t.after(()=>{unmounted.forEach(fn=>fn());Object.assign(globalThis,original);delete globalThis.__historyTest})
  const detailsUrl=url(read('data/historyDetails.ts'))
- const {descriptor}=parse(read('pages/history.vue').replace("const timeline = await usePublishedContent<HistoryEvent>('EVENT', legacyTimeline)", 'const timeline = legacyTimeline'))
+ const {descriptor}=parse(read('pages/history.vue').replace("const timeline = await usePublishedContent<HistoryEvent>('EVENT', [], {view:'catalog'})", 'const timeline = globalThis.__historyTest.timeline'))
  let code=compileScript(descriptor,{id:'history-navigation-test'}).content
   .replaceAll("from 'vue'",`from '${vueUrl}'`)
   .replace("from '~/data/content'",`from '${contentUrl}'`).replace("from '~/data/historyDetails'",`from '${detailsUrl}'`)

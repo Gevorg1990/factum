@@ -18,7 +18,7 @@ export default defineEventHandler(async event => {
     if (query.id){const record=await db.content.findUniqueOrThrow({ where: { id: String(query.id) } });return record.kind==='BOOK'?{...record,publishedData:undefined}:record}
     const kind = kindSchema.parse(query.kind || 'ARTICLE')
     const page = Math.max(1, Math.min(100000, Number(query.page) || 1))
-    const q = String(query.q || '').slice(0,160)
+    const q = String(query.q || '').trim().slice(0,500)
     const status=z.enum(['DRAFT','PUBLISHED','ARCHIVED']).safeParse(query.status)
     const gameFilters: Prisma.ContentWhereInput[]=[]
     if(kind==='GAME'){
@@ -29,7 +29,14 @@ export default defineEventHandler(async event => {
     const parsedGeoArea=query.area!==undefined?geographyAreaSchema.safeParse(query.area):undefined
     if(parsedGeoArea&&!parsedGeoArea.success)throw createError({statusCode:400,statusMessage:'Սխալ աշխարհագրական բաժին'})
     const geoArea=parsedGeoArea?.success?parsedGeoArea.data:undefined
-    const where: Prisma.ContentWhereInput = { kind,...(['GEO_ENTRY','GEO_CATEGORY'].includes(kind)&&geoArea?{data:{path:['area'],equals:geoArea}}:{}),...(gameFilters.length?{AND:gameFilters}:{}),...(status.success?{status:status.data}:{}), ...(q ? { OR: [{ title: { contains: q, mode: 'insensitive' } }, { key: { contains: q, mode: 'insensitive' } }] } : {}) }
+    const matches: Prisma.ContentWhereInput[] = [
+      { title: { contains: q, mode: 'insensitive' } },
+      { key: { contains: q, mode: 'insensitive' } },
+    ]
+    if (q && kind === 'GAME') {
+      for (const field of ['question','statement']) matches.push({data:{path:[field],string_contains:q,mode:'insensitive'}})
+    }
+    const where: Prisma.ContentWhereInput = { kind,...(['GEO_ENTRY','GEO_CATEGORY'].includes(kind)&&geoArea?{data:{path:['area'],equals:geoArea}}:{}),...(gameFilters.length?{AND:gameFilters}:{}),...(status.success?{status:status.data}:{}), ...(q ? { OR: matches } : {}) }
     const [items,total] = await db.$transaction([db.content.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 25, skip: (page-1)*25, select: { id:true,key:true,title:true,status:true,version:true,updatedAt:true } }), db.content.count({ where })])
     return { items,total,page }
   }

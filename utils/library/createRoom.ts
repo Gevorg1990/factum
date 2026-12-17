@@ -1,3 +1,4 @@
+import {boundBookGeometry} from './boundBook'
 import * as T from 'three'
 import {createShelfCovers} from './shelfCovers'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -108,16 +109,40 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
  add(new T.CircleGeometry(2.15,48),oculus,0,21.3,0,Math.PI/2);torus(2.2,.16,gold,0,21.2,0)
  // Every physical copy has a real catalogue identity; editions reuse materials/textures.
  const covers=createShelfCovers(mobile)
+ const binding=boundBookGeometry()
+ const paper=mat('#fffaf2',0,.97)
+ paper.map=texture((c,size)=>{
+  c.fillStyle='#f1e5cd';c.fillRect(0,0,size,size)
+  for(let i=0;i<size;i++){
+   c.fillStyle=i%16===0?'#73533659':i%2?'#875f4121':'#fffef566'
+   c.fillRect(i,0,1,size)
+  }
+  const edge=c.createLinearGradient(0,0,size,0)
+  edge.addColorStop(0,'#38230e70');edge.addColorStop(.08,'#57371b08')
+  edge.addColorStop(.92,'#57371b08');edge.addColorStop(1,'#38230e70')
+  c.fillStyle=edge;c.fillRect(0,0,size,size)
+ },256)
  const spineCache=new Map<string,T.Texture>()
  function spineTexture(book:typeof libraryBooks[number]){
   const cached=spineCache.get(book.id);if(cached)return cached
   const canvas=document.createElement('canvas');canvas.width=mobile?128:256;canvas.height=mobile?768:1024;const c=canvas.getContext('2d')!
   c.scale(canvas.width/256,canvas.height/1024)
   c.fillStyle=book.color;c.fillRect(0,0,256,1024)
-  c.fillStyle='#061421aa';c.fillRect(0,0,256,1024)
-  const shading=c.createLinearGradient(0,0,256,0);shading.addColorStop(0,'#00000040');shading.addColorStop(.18,'#ffffff10');shading.addColorStop(.8,'#00000000');shading.addColorStop(1,'#00000035');c.fillStyle=shading;c.fillRect(0,0,256,1024)
-  c.strokeStyle='#e8ce98';c.lineWidth=2
-  for(const y of [48,64,960,976]){c.beginPath();c.moveTo(18,y);c.lineTo(238,y);c.stroke()}
+  c.fillStyle='#07131f76';c.fillRect(0,0,256,1024)
+  c.fillStyle='#fff4ce0b'
+  for(let x=0;x<256;x+=4)c.fillRect(x,0,1,1024)
+  const shading=c.createLinearGradient(0,0,256,0)
+  shading.addColorStop(0,'#10090099');shading.addColorStop(.1,'#24140338')
+  shading.addColorStop(.32,'#fff1cc34');shading.addColorStop(.64,'#fff4df08')
+  shading.addColorStop(.88,'#23120542');shading.addColorStop(1,'#0d0701aa')
+  c.fillStyle=shading;c.fillRect(0,0,256,1024)
+  const trim=c.createLinearGradient(0,0,256,0)
+  trim.addColorStop(0,'#856335');trim.addColorStop(.37,'#fff2bf');trim.addColorStop(1,'#947342')
+  for(const y of [36,960]){
+   c.fillStyle='#0d0b096e';c.fillRect(0,y+8,256,25)
+   c.fillStyle='#fff0cc20';c.fillRect(0,y,256,20)
+   c.fillStyle=trim;c.fillRect(0,y,256,4);c.fillRect(0,y+20,256,3)
+  }
   c.save();c.translate(128,512);c.rotate(-Math.PI/2);c.textAlign='center';c.textBaseline='middle'
   function wrap(text:string,width:number){
    const lines:string[]=[];let line=''
@@ -140,8 +165,8 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
   const book=entry.book
   const cover=mat(book.color,0,.88)
   const spine=new T.MeshBasicMaterial({color:'#ffffff',map:spineTexture(book),toneMapped:false});materials.push(spine)
-  const back=mat(book.color,.06,.7),paper=mat('#dfd0ad')
-  const copies=new T.InstancedMesh(new T.BoxGeometry(1,1,1),[cover,back,paper,paper,spine,spine],1)
+  const back=mat(book.color,.02,.78)
+  const copies=new T.InstancedMesh(binding,[cover,back,paper,spine],1)
   covers.attach(copies,cover,book)
   copies.userData.bookId=book.id;copies.userData.topic=book.topic
   copies.setMatrixAt(0,shelfBookMatrix(entry))
