@@ -5,7 +5,8 @@ import { cmsSpeechParts, sonaboCmsOrigin } from '~/utils/cmsSpeech'
 import { fetchCmsSpeechPart, type CmsSpeechProvider } from '~/utils/cmsSpeechClient'
 
 const props = defineProps<{ kind: string; title: string; data: Parameters<typeof cmsSpeechParts>[2] }>()
-const provider = ref<CmsSpeechProvider>(props.kind === 'BOOK' ? 'sonabo' : 'avoice')
+const preferSonabo = props.kind === 'BOOK' || props.kind === 'PERSON'
+const provider = ref<CmsSpeechProvider>(preferSonabo ? 'sonabo' : 'avoice')
 const voice = ref<BiographyVoice>('female')
 const source = ref<'material' | 'custom'>('material')
 const customText = ref('')
@@ -21,7 +22,7 @@ let job: { parts: string[]; provider: CmsSpeechProvider; voice: BiographyVoice; 
 let disposed = false
 
 onMounted(() => {
-  if (props.kind === 'BOOK' && window.location.origin === sonaboCmsOrigin) provider.value = 'sonabo-mac'
+  if (preferSonabo && window.location.origin === sonaboCmsOrigin) provider.value = 'sonabo-mac'
 })
 
 function reset() {
@@ -111,8 +112,8 @@ onBeforeUnmount(() => {
         <select v-model="provider" :disabled="total > 0">
           <option value="sonabo-mac">Sonabo՝ այս MacBook-ում</option>
           <option value="sonabo">Sonabo</option>
-          <option value="avoice">AVoice</option>
-          <option value="azure">Azure Speech</option>
+          <option v-if="kind !== 'PERSON'" value="avoice">AVoice</option>
+          <option v-if="kind !== 'PERSON'" value="azure">Azure Speech</option>
         </select>
       </label>
     </div>

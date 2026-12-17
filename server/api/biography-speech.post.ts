@@ -1,18 +1,17 @@
-import { biographyChunks, type BiographyVoice } from '../../utils/biographySpeech'
+import { biographyRecordingPath } from '../../shared/bookRecordings'
 import { biographyPerson } from '../utils/biographyPerson'
 
-import { synthesizeArmenianSpeech } from '../utils/armenianSpeech'
-
+// Retain the old route for open tabs without generating speech on demand.
 export default defineEventHandler(async event => {
   const body = await readBody<{ personId?: string; voice?: string; part?: number }>(event)
   const person = await biographyPerson(body?.personId)
-  const parts = person ? biographyChunks(person) : []
-  if (!person || !['female', 'male'].includes(body.voice || '') ||
-      !Number.isInteger(body.part) || body.part! < 0 || body.part! >= parts.length) {
+  if (!person || (body?.voice !== 'female' && body?.voice !== 'male') || body.part !== 0) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid biography, voice or part' })
   }
-  const audio = await synthesizeArmenianSpeech(parts[body.part!], body.voice as BiographyVoice, useRuntimeConfig(event), fetch)
-  setHeader(event, 'Content-Type', 'audio/wav')
+  const url = person.audioRecordings?.[body.voice]
+  if (!url || !biographyRecordingPath(url)) {
+    throw createError({ statusCode: 404, statusMessage: 'Recording not found' })
+  }
   setHeader(event, 'Cache-Control', 'private, no-store')
-  return audio
+  return sendRedirect(event, url, 303)
 })

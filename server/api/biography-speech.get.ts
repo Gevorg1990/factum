@@ -1,13 +1,10 @@
-import { biographyChunks } from '../../utils/biographySpeech'
+import { biographyRecordingPath } from '../../shared/bookRecordings'
 import { biographyPerson } from '../utils/biographyPerson'
-import { armenianSpeechAvailable } from '../utils/armenianSpeech'
 
+// Compatibility for older clients. Only a complete published MP3 is playable.
 export default defineEventHandler(async event => {
-  const config = useRuntimeConfig(event)
   const person = await biographyPerson(getQuery(event).personId)
   if (!person) throw createError({ statusCode: 404, statusMessage: 'Biography not found' })
-  return {
-    available: armenianSpeechAvailable(config),
-    chunks: biographyChunks(person).length,
-  }
+  const available = Object.values(person.audioRecordings || {}).some(url => biographyRecordingPath(url))
+  return { available, chunks: available ? 1 : 0 }
 })

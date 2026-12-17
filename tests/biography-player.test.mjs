@@ -11,53 +11,29 @@ const code = ts.transpileModule(script.content, { compilerOptions: { module: ts.
 const tick = () => new Promise(resolve => setImmediate(resolve))
 function setup(personId = 'hambardzumyan', audioRecordings) {
   const mounted = [], unmounted = [], requests = [], statusRequests = []
-  let fetcher = async () => ({ ok: true, blob: async () => new Blob(['audio']) })
   const exports = {}
   runInNewContext(code, {
     exports, ...vue, require: name => name === 'vue' ? vue : {},
     onMounted: fn => mounted.push(fn), onBeforeUnmount: fn => unmounted.push(fn),
     $fetch: async (...args) => { statusRequests.push(args); return { available: true, chunks: 3 } },
-    fetch: async (...args) => { requests.push(args); return fetcher(...args) },
+    fetch: async (...args) => { requests.push(args); throw Error("No synthesis for biographies") },
     URL, AbortController, Blob, DOMException,
   })
   const reader = exports.default.setup({ person: { id: personId, audioRecordings } }, { expose() {} })
   const audio = { plays: 0, async play() { this.plays++ }, pause() {}, load() {}, removeAttribute() {} }
   reader.player.value = audio
   mounted.forEach(fn => fn())
-  return { reader, audio, requests, statusRequests, setFetcher: fn => { fetcher = fn }, dispose: () => unmounted.forEach(fn => fn()) }
+  return { reader, audio, requests, statusRequests, dispose: () => unmounted.forEach(fn => fn()) }
 }
-test('the next biography part loads during playback and is reused without a second request', async () => {
-  const app = setup(); await tick()
-  await app.reader.play(); await tick()
-  assert.deepEqual(app.requests.map(([, request]) => JSON.parse(request.body).part), [0, 1])
-  assert.equal(app.reader.state.value, 'reading')
-  app.reader.next(); await tick()
-  assert.deepEqual(app.requests.map(([, request]) => JSON.parse(request.body).part), [0, 1, 2])
-  assert.equal(app.audio.plays, 2)
-  app.dispose()
-})
-test('stopping aborts the prepared part and cannot restart playback when it arrives', async () => {
-  const app = setup(); await tick()
-  let resolve
-  app.setFetcher(async (url, request) => JSON.parse(request.body).part === 1
-    ? new Promise(done => { resolve = done })
-    : ({ ok: true, blob: async () => new Blob(['first audio']) }))
+test('no published recording means no playback and no speech provider requests', async () => {
+  const app = setup('sevak-khanagyan')
+  await tick()
   await app.reader.play()
-  app.reader.stop()
-  assert.equal(app.requests[1][1].signal.aborted, true)
-  resolve({ ok: true, blob: async () => new Blob(['late audio']) }); await tick()
-  assert.equal(app.audio.plays, 1)
+  assert.equal(app.reader.voices.value.length, 0)
   assert.equal(app.reader.state.value, 'idle')
+  assert.equal(app.audio.plays, 0)
+  assert.equal(app.statusRequests.length + app.requests.length, 0)
   app.dispose()
-})
-test('each profile sends its person ID for both metadata and narration', async () => {
-  for (const personId of ['komitas', 'tumanyan', 'abovyan']) {
-    const app = setup(personId); await tick()
-    await app.reader.play()
-    assert.equal(app.statusRequests[0][1].query.personId, personId)
-    assert.equal(JSON.parse(app.requests[0][1].body).personId, personId)
-    app.dispose()
-  }
 })
 
 test('one uploaded voice streams on demand without requesting generated audio', async () => {
@@ -75,7 +51,7 @@ test('one uploaded voice streams on demand without requesting generated audio', 
   await app.reader.play()
   assert.equal(app.audio.playbackRate, 1.5)
   assert.equal(app.audio.plays, 2)
-  app.reader.next()
+  app.reader.stop()
   assert.equal(app.reader.state.value, 'idle')
   assert.equal(app.statusRequests.length + app.requests.length, 0)
   app.dispose()
@@ -122,32 +98,6 @@ test('switching uploaded voices seeks proportionally before playing and preserve
   assert.equal(reader.state.value, 'idle')
   assert.ok(reader.error.value)
   assert.equal(app.statusRequests.length + app.requests.length, 0)
-  app.dispose()
-})
-
-test('switching within a generated part cancels the old prefetch and never requests the start again', async () => {
-  const app = setup('sevak-khanagyan')
-  const { reader, audio, requests } = app
-  await tick()
-  await reader.play()
-  reader.next()
-  await tick()
-  Object.assign(audio, { currentTime: 14, duration: 40, readyState: 4 })
-  reader.voice.value = 'female'
-  await tick()
-  assert.ok(requests[2][1].signal.aborted)
-  assert.equal(audio.plays, 2)
-  audio.duration = 60
-  audio.onloadedmetadata()
-  await tick()
-  assert.equal(audio.currentTime, 21)
-  assert.equal(audio.plays, 3)
-  assert.equal(reader.state.value, 'reading')
-  const sequence = requests.map(([, r]) => JSON.parse(r.body)).map(r => [r.part, r.voice])
-  assert.deepEqual(sequence, [[0,'male'], [1,'male'], [2,'male'], [1,'female'], [2,'female']])
-  reader.stop()
-  await reader.play()
-  assert.equal(JSON.parse(requests[5][1].body).part, 0)
   app.dispose()
 })
 

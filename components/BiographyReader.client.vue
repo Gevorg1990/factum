@@ -13,16 +13,8 @@ const recording = computed(() => props.person.audioRecordings?.[voice.value])
 const speed = ref(1)
 const state = ref<'idle' | 'loading' | 'reading' | 'paused'>('idle')
 const error = ref('')
-const available = ref<boolean | null>(null)
 let generation = 0
-let part = 0
-let count = 0
-let audioUrl = ''
-let request: AbortController | undefined
-let prepared: { part: number; controller: AbortController; audio: Promise<Blob | null> } | undefined
-
-// Each synthesized part has the same text in both voices. A pair of
-// uploaded recordings instead covers the whole biography in each file.
+// Each MP3 covers the whole text. Different narrators can have different durations.
 let resume: { seconds: number; fraction?: number; paused: boolean } | undefined
 
 function applySpeed() {
@@ -32,64 +24,28 @@ function applySpeed() {
 }
 
 function releaseAudio() {
-  const audio = player.value
-  if (audio) {
-    audio.onloadedmetadata = null
-    audio.pause()
-    audio.removeAttribute('src')
-    audio.load()
-  }
-  if (audioUrl) URL.revokeObjectURL(audioUrl)
-  audioUrl = ''
-}
-function cancelSource() {
   generation++
-  request?.abort()
-  request = undefined
-  prepared?.controller.abort()
-  prepared = undefined
-  releaseAudio()
+  const audio = player.value
+  if (!audio) return
+  audio.onloadedmetadata = null
+  audio.pause()
+  audio.removeAttribute('src')
+  audio.load()
 }
 function stop() {
-  cancelSource()
+  releaseAudio()
   resume = undefined
-  part = 0
+  error.value = ''
   state.value = 'idle'
-}
-async function status() {
-  const personId = props.person.id
-  const result = await $fetch<{ available: boolean; chunks: number }>('/api/biography-speech', { query: { personId } })
-  if (personId !== props.person.id) return false
-  available.value = result.available
-  count = result.chunks
-  return result.available && count > 0
-}
-async function fetchPart(index: number, signal: AbortSignal): Promise<Blob> {
-  const response = await fetch('/api/biography-speech', {
-    method: 'POST', signal,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ personId: props.person.id, voice: voice.value, part: index }),
-  })
-  if (!response.ok) {
-    if (response.status === 503 && !signal.aborted) available.value = false
-    throw new Error('Speech unavailable')
-  }
-  return response.blob()
-}
-function prepareNext(token: number) {
-  if (recording.value || token !== generation || part + 1 >= count || prepared) return
-  const controller = new AbortController()
-  prepared = { part: part + 1, controller, audio: fetchPart(part + 1, controller.signal).catch(() => null) }
 }
 async function startAudio(token: number) {
   const audio = player.value
   if (!audio || token !== generation) return
+  state.value = 'loading'
   applySpeed()
   try {
     await audio.play()
-    if (token !== generation) return
-    state.value = 'reading'
-    prepareNext(token)
+    if (token === generation) state.value = 'reading'
   } catch (failure) {
     if (token !== generation) return
     state.value = 'paused'
@@ -98,13 +54,16 @@ async function startAudio(token: number) {
       : 'Չհաջողվեց շարունակել ընթերցումը։ Փորձիր կրկին։'
   }
 }
-function loadSource(src: string, token: number) {
+function loadSource() {
   const audio = player.value
-  if (!audio || token !== generation) return
+  const src = recording.value
+  if (!audio || !src) return stop()
+  const token = generation
   audio.src = src
   if (!resume) return startAudio(token)
 
-  // Seek before playing. Voices can take different times to say the same text.
+  // Seek before starting so a voice change never plays the introduction again.
+  state.value = 'loading'
   const saved = resume
   audio.onloadedmetadata = () => {
     if (token !== generation || audio.readyState < 1) return
@@ -120,50 +79,11 @@ function loadSource(src: string, token: number) {
   }
   audio.load()
 }
-async function playPart(token: number) {
-  if (!player.value || token !== generation) return
-  state.value = 'loading'
-  try {
-    if (recording.value) {
-      // Stream the published file directly, only after the visitor presses play.
-      await loadSource(recording.value, token)
-      return
-    }
-    if (available.value !== true || count < 1) {
-      const ready = await status()
-      if (token !== generation) return
-      if (!ready) throw new Error('Speech unavailable')
-    }
-    let blob: Blob | null = null
-    if (prepared?.part === part) {
-      const next = prepared
-      prepared = undefined
-      request = next.controller
-      blob = await next.audio
-    }
-    if (token !== generation) return
-    if (!blob) {
-      request = new AbortController()
-      blob = await fetchPart(part, request.signal)
-    }
-    if (token !== generation) return
-    releaseAudio()
-    audioUrl = URL.createObjectURL(blob)
-    await loadSource(audioUrl, token)
-  } catch {
-    if (token !== generation) return
-    if (resume || part > 0) {
-      cancelSource()
-      state.value = 'paused'
-    } else stop()
-    error.value = available.value === false ? 'Ձայնային ծառայությունը դեռ միացված չէ։' : 'Չհաջողվեց միացնել ընթերցումը։ Փորձիր կրկին։'
-  }
-}
-async function play() {
+function play() {
   error.value = ''
   if (state.value === 'paused' && !resume && player.value?.src) return startAudio(generation)
   if (resume) resume.paused = false
-  await playPart(generation)
+  return loadSource()
 }
 function pause() {
   player.value?.pause()
@@ -172,23 +92,17 @@ function pause() {
 function playbackError() {
   if (state.value === 'idle' || !player.value?.error) return
   if (resume) {
-    cancelSource()
+    releaseAudio()
     state.value = 'paused'
   } else stop()
   error.value = 'Ձայնագրությունը չբեռնվեց։ Փորձիր կրկին։'
 }
-function next() {
-  if (state.value !== 'reading') return
-  if (recording.value || ++part >= count) stop()
-  else void playPart(generation)
-}
 function switchVoice() {
   error.value = ''
-  if (state.value === 'idle') return
   const audio = player.value
-  // While a switch is pending retain the original position. When advancing
-  // between parts the old audio is at its end, but the new part starts at 0.
-  if (!resume && state.value !== 'loading' && audio) {
+  if (state.value === 'idle' || !audio) return
+  // A second change before metadata arrives must retain the original position.
+  if (!resume) {
     const seconds = audio.currentTime || 0
     const duration = audio.duration
     resume = {
@@ -196,30 +110,26 @@ function switchVoice() {
       fraction: Number.isFinite(duration) && duration > 0 ? seconds / duration : undefined,
     }
   }
-  cancelSource()
-  void playPart(generation)
+  releaseAudio()
+  void loadSource()
 }
 watch([() => props.person.id, voice, recording], ([id, selected], [previousId, previousVoice]) => {
   if (id === previousId && selected !== previousVoice) return switchVoice()
   stop()
-  error.value = ''
-  available.value = null
-  count = 0
   voice.value = voices.value[0] ?? 'male'
 })
 watch(speed, applySpeed)
-onMounted(() => { if (!recording.value) void status().catch(() => {}) })
 onBeforeUnmount(stop)
 </script>
 
 <template>
-  <section class="biography-reader mt-6" aria-label="Կենսագրության ձայնային ընթերցում">
+  <section v-if="voices.length" class="biography-reader mt-6" aria-label="Կենսագրության ձայնային ընթերցում">
     <div class="flex items-center gap-2 flex-wrap">
       <Volume2 :size="20" class="gold" aria-hidden="true" />
       <strong>Լսել կենսագրությունը</strong>
     </div>
     <div class="reader-settings mt-4">
-      <VoiceChoice v-model="voice" name="biography-reader-voice" :voices="voices.length ? voices : undefined" />
+      <VoiceChoice v-if="voices.length > 1" v-model="voice" name="biography-reader-voice" :voices="voices" />
       <div class="reader-speed">
         <p id="biography-speed-label" class="text-sm">Ընթերցման արագությունը</p>
         <div class="reader-speed-options mt-2" role="group" aria-labelledby="biography-speed-label">
@@ -227,7 +137,7 @@ onBeforeUnmount(stop)
         </div>
       </div>
     </div>
-    <audio ref="player" preload="none" @loadedmetadata="applySpeed" @ended="next" @error="playbackError" />
+    <audio ref="player" preload="none" @loadedmetadata="applySpeed" @ended="stop" @error="playbackError" />
     <div class="reader-actions mt-3">
       <button type="button" class="btn-secondary reader-primary" :disabled="state === 'loading'" @click="state === 'reading' ? pause() : play()">
         <Pause v-if="state === 'reading'" :size="16" aria-hidden="true" /><Play v-else :size="16" aria-hidden="true" />
@@ -238,8 +148,7 @@ onBeforeUnmount(stop)
     <p class="reader-status muted text-sm mt-3" :role="error ? 'alert' : 'status'" aria-live="polite">
       <span>
       <template v-if="error">{{ error }}</template>
-      <template v-else-if="!recording && available === false">Ձայնային ծառայությունը դեռ միացված չէ։</template>
-      <template v-else-if="state === 'loading'">Ընթերցումը պատրաստվում է…</template>
+      <template v-else-if="state === 'loading'">Ձայնագրությունը բեռնվում է…</template>
       <template v-else-if="state === 'paused'">Ընթերցումը դադար է տրված։</template>
       <template v-else-if="state === 'reading'">Կարդում է կենսագրությունը…</template>
       <template v-else>Կենսագրության ընթերցում՝ ընտրված հայերեն ձայնով։</template>

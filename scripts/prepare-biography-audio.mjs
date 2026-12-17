@@ -11,9 +11,7 @@ const work = await mkdtemp(join(tmpdir(), 'factum-armenian-voice-'))
 try {
   console.log('Preparing the Armenian synthesis tool (first run requires internet)…')
   execFileSync('npm', ['install', '--prefix', work, '--cache', join(work, 'cache'), '--ignore-scripts', '--no-audit', '--no-fund', '--fetch-retries=0', '--fetch-timeout=20000', '@spelling-creator/spellophone@0.2.1'], { stdio: 'inherit', timeout: 120000 })
-  const paragraphs = ['Վիկտոր Համբարձումյան', person.bio,
-    ...person.biographySections.flatMap(section => [section.title, section.text]),
-    'Կարևոր տարեթվեր', ...person.timeline.map(event => `${event.date}։ ${event.text}`)]
+  const paragraphs = [person.bio, ...person.biographySections.map(section => section.text)]
   await writeFile(join(work, 'text.json'), JSON.stringify(paragraphs))
   await writeFile(join(work, 'generate.mjs'), `
 import { readFile, writeFile } from 'node:fs/promises';

@@ -10,22 +10,24 @@ const personUrl = moduleUrl(new URL('../server/utils/biographyPerson.ts', import
 const contentUrl = moduleUrl(new URL('../data/content.ts', import.meta.url))
 const { armenianPeople } = await import(contentUrl)
 const viktor = armenianPeople.find(person => person.id === 'hambardzumyan')
+const recordingUrl = moduleUrl(new URL('../shared/bookRecordings.ts', import.meta.url))
 const speechUrl = moduleUrl(new URL('../server/utils/armenianSpeech.ts', import.meta.url))
+const { synthesizeArmenianSpeech } = await import(speechUrl)
 const { biographyChunks, biographySsml } = await import(helperUrl)
 const { hambardzumyanBiography } = await import(bioUrl)
 let config = {}, calls = [], fail = false
 const wav = Buffer.alloc(48); wav.write('RIFF'); wav.write('WAVE', 8)
 globalThis.__speechTest = {
-  defineEventHandler: fn => fn, getQuery: event => event.query || {}, readBody: async event => event.body,
+  sendRedirect: (event, url, code) => ({ url, code }), defineEventHandler: fn => fn, getQuery: event => event.query || {}, readBody: async event => event.body,
   useRuntimeConfig: () => config,
   createError: options => Object.assign(new Error(options.statusMessage), options),
   setHeader: (event, key, value) => { (event.headers ||= {})[key] = value },
   fetch: async (url, options) => { calls.push({ url, options }); if (fail) throw new Error('provider secret details'); return { ok: true, arrayBuffer: async () => wav } },
 }
 async function load(file) {
-  let source = 'const { defineEventHandler, getQuery, readBody, useRuntimeConfig, createError, setHeader, fetch } = globalThis.__speechTest;\n' + readFileSync(new URL('../server/api/' + file, import.meta.url), 'utf8')
+  let source = 'const { defineEventHandler, getQuery, readBody, sendRedirect, useRuntimeConfig, createError, setHeader, fetch } = globalThis.__speechTest;\n' + readFileSync(new URL('../server/api/' + file, import.meta.url), 'utf8')
   source = source.replace("'../../utils/biographySpeech'", JSON.stringify(helperUrl)).replace("'../../data/biographies/Viktor_Hambardzumyan_Biography'", JSON.stringify(bioUrl))
-  source = source.replace("'../utils/armenianSpeech'", JSON.stringify(speechUrl)).replace("'../utils/biographyPerson'", JSON.stringify(personUrl))
+  source = source.replace("'../../shared/bookRecordings'", JSON.stringify(recordingUrl)).replace("'../utils/biographyPerson'", JSON.stringify(personUrl))
   const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
   return (await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'))).default
 }
@@ -47,13 +49,21 @@ test('SSML selects real Armenian female/male voices and escapes source text', ()
   assert.match(biographySsml('<voice>&"\'', 'female'), /&lt;voice&gt;&amp;&quot;&apos;/)
   assert.match(biographySsml('Հայերեն', 'male'), /hy-AM-HaykNeural/)
 })
-test('missing configuration is reported without external requests or secret exposure', async () => {
-  config = {}
-  assert.equal((await get({ query: { personId: 'hambardzumyan' } })).available, false)
-  await assert.rejects(post(body()), error => error.statusCode === 503)
-  assert.equal(calls.length, 0)
+test('only published MP3s are playable, even with synthesis credentials configured', async () => {
   config = { azureSpeechKey: 'private-key', azureSpeechRegion: 'westeurope' }
-  assert.deepEqual(await get({ query: { personId: 'hambardzumyan' } }), { available: true, chunks: biographyChunks(viktor).length })
+  const query = { personId: 'hambardzumyan' }
+  assert.deepEqual(await get({ query }), { available: false, chunks: 0 })
+  await assert.rejects(post(body()), error => error.statusCode === 404)
+  const url = 'https://abc.public.blob.vercel-storage.com/factum/biography-audio/11111111-2222-3333-4444-555555555555.mp3'
+  try {
+    viktor.audioRecordings = { female: url, male: 'https://example.org/wrong.mp3' }
+    assert.deepEqual(await get({ query }), { available: true, chunks: 1 })
+    assert.deepEqual(await post(body()), { url, code: 303 })
+    await assert.rejects(post(body('male')), error => error.statusCode === 404)
+    assert.equal(calls.length, 0)
+  } finally {
+    delete viktor.audioRecordings
+  }
 })
 test('rejects unpublished people, arbitrary voices, invalid parts and missing bodies', async () => {
   for (const invalid of [null, {}, { personId: 'einstein', voice: 'female', part: 0 }, { personId: 'hambardzumyan', voice: '<voice>', part: 0 }, { personId: 'hambardzumyan', voice: 'male', part: -1 }, { personId: 'hambardzumyan', voice: 'male', part: '0' }, { personId: 'hambardzumyan', voice: 'male', part: 999 }]) {
@@ -61,21 +71,22 @@ test('rejects unpublished people, arbitrary voices, invalid parts and missing bo
   }
   assert.equal(calls.length, 0)
 })
+// Other sections still use the shared synthesizer independently of the biography player.
+const synth = (voice = 'female', part = 0) => synthesizeArmenianSpeech(biographyChunks(viktor)[part], voice, config, globalThis.__speechTest.fetch)
 test('returns WAV, keeps credentials server-side and caches each voice independently', async () => {
-  const first = body(); assert.deepEqual(await post(first), wav)
-  assert.equal(first.headers['Content-Type'], 'audio/wav')
+  assert.deepEqual(await synth(), wav)
   assert.equal(calls[0].url, 'https://westeurope.tts.speech.microsoft.com/cognitiveservices/v1')
   assert.equal(calls[0].options.headers['Ocp-Apim-Subscription-Key'], 'private-key')
   assert.equal(calls[0].options.headers['X-Microsoft-OutputFormat'], 'riff-24khz-16bit-mono-pcm')
-  await post(body()); assert.equal(calls.length, 1)
-  await post(body('male')); assert.equal(calls.length, 2)
+  await synth(); assert.equal(calls.length, 1)
+  await synth('male'); assert.equal(calls.length, 2)
   assert.match(calls[1].options.body, /hy-AM-HaykNeural/)
 })
 test('provider failures return a safe retriable error and are not cached', async () => {
   fail = true
-  await assert.rejects(post(body('male', 1)), error => error.statusCode === 502 && !error.message.includes('secret'))
+  await assert.rejects(synth('male', 1), error => error.statusCode === 502 && !error.message.includes('secret'))
   const before = calls.length; fail = false
-  await post(body('male', 1)); assert.equal(calls.length, before + 1)
+  await synth('male', 1); assert.equal(calls.length, before + 1)
 })
 test('Roman centuries are pronounced in Armenian while other Roman labels are preserved', () => {
   for (const [text, spoken] of [['XX դարի', 'քսաներորդ դարի'], ['XIX դարում', 'տասնիններորդ դարում'], ['XXI դար', 'քսանմեկերորդ դար'], ['IV դար', 'չորրորդ դար'], ['XIX–XX դարերի', 'տասնիններորդ–քսաներորդ դարերի']]) {
@@ -86,30 +97,22 @@ test('Roman centuries are pronounced in Armenian while other Roman labels are pr
   biographySsml(text, 'male')
   assert.equal(text, 'Նա XX դարի գիտնական էր։')
 })
-test('every published Armenian biography exposes its own parts and can be read', async () => {
+test('every biography yields just the narrative for the CMS, never synthesized audio on the public route', async () => {
   for (const person of armenianPeople) {
     const status = await get({ query: { personId: person.id } })
-    assert.equal(status.available, true, person.id)
-    assert.equal(status.chunks, biographyChunks(person).length, person.id)
-    const before = calls.length
-    const result = await post({ body: { personId: person.id, voice: 'male', part: 0 } })
-    assert.deepEqual(result, wav)
-    const first = biographyChunks(person)[0]
+    assert.equal(status.available, false, person.id)
+    assert.equal(status.chunks, 0, person.id)
     const prose = [person.bio, ...(person.biographySections || []).map(s => s.text)].join(' ').trim()
     assert.equal(biographyChunks(person).join(' ').replace(/\s+/gu, ' '), prose.replace(/\s+/gu, ' '), person.id)
-    if (calls.length > before) assert.equal(calls.at(-1).options.body, biographySsml(first, 'male'), person.id)
   }
   for (const personId of ['einstein', 'vazgen-sargsyan', 'unknown', undefined]) {
     await assert.rejects(async () => get({ query: { personId } }), error => error.statusCode === 404)
   }
 })
 
-test('AVoice supports biography status and Armenian WAV playback without an Azure key', async () => {
+test('the shared synthesizer supports AVoice without an Azure key', async () => {
   config = { avoiceUrl: 'http://127.0.0.1:8765' }
-  assert.equal((await get({ query: { personId: 'hambardzumyan' } })).available, true)
-  const event = body()
-  assert.deepEqual(await post(event), wav)
-  assert.equal(event.headers['Content-Type'], 'audio/wav')
+  assert.deepEqual(await synth(), wav)
   assert.equal(calls.at(-1).url, 'http://127.0.0.1:8765/v1/audio/speech')
   assert.deepEqual(JSON.parse(calls.at(-1).options.body), {
     text: biographyChunks(viktor)[0], language: 'hy', instruct: 'female',

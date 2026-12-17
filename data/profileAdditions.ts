@@ -1,4 +1,5 @@
 // Server-side publication data. Existing work positions are permanent URLs.
+import expandedWorks from '../server/data/personWorkAdditions.json'
 import type { Person, PersonWork } from './personTypes'
 import { localPortraits, portraitCredits } from './personPortraits'
 
@@ -666,8 +667,12 @@ const portraits: Record<string, Pick<Person, 'portrait' | 'portraitCredit'>> = {
   }
 }
 
+const publishedWorks: Record<string, Record<string, PersonWork>> = expandedWorks
+
 export function extendProfile(person: Person): Person {
-  const works = additionalWorks[person.id]
+  // Keep previous titles first. Their positions are used in public work URLs.
+  const extra = publishedWorks[person.id]
+  const works = extra ? { ...additionalWorks[person.id], ...extra } : additionalWorks[person.id]
   const portrait = portraits[person.id]?.portrait || person.portrait || localPortraits[person.id]
   const portraitCredit = portraits[person.id]?.portraitCredit ?? person.portraitCredit
     ?? (portrait === localPortraits[person.id] ? portraitCredits[person.id] : undefined)

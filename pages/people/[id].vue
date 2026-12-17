@@ -83,7 +83,7 @@ useSavedScroll(() => route.hash === '#saved-person' ? 'saved-person' : undefined
           <a v-if="person.portraitCredit?.url?.startsWith('https://')" class="portrait-credit gold" :href="person.portraitCredit.url" target="_blank" rel="noopener noreferrer">
             {{ person.portraitCredit.label }}
           </a>
-          <BiographyReader v-if="person.isArmenian" :key="person.id" :person="person" />
+          <LazyBiographyReader v-if="person.isArmenian && (person.audioRecordings?.male || person.audioRecordings?.female)" :key="person.id" :person="person" />
         </div>
       </div>
       <details :key="person.id" class="person-biography mt-6">

@@ -61,7 +61,7 @@ export default defineEventHandler(async event=>{
       const categories = [...new Set(all.map(x => x.data.category).filter(Boolean))]
       const matches = all.filter(({data}) =>
         (!category || data.category === category) &&
-        matchesDirectoryTerm(data, term, aliasIds))
+        matchesDirectoryTerm({ id: data.id, name: data.name, role: data.role, works: data.works }, term, aliasIds))
       const start = carousel && matches.length ? Math.floor(Math.random() * matches.length) : (page-1)*limit
       const rows = carousel ? matches.slice(start).concat(matches.slice(0,start)) : matches.slice(start)
       const items = rows.slice(0,limit).map(({data:{id,name,role,portrait,portraitFrame,years,category,bio}}) =>

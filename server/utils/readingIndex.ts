@@ -28,7 +28,7 @@ const questionIndex = defineCachedFunction(async (subject: string) => {
     rows = result.map(r => r.data)
   } else {
     const {getLegacyContent} = await import('./legacyContent')
-    rows = getLegacyContent().flatMap(row => row.kind === 'ARTICLE' && row.data.subject === subject && row.data.listed !== false ? [row.data] : [])
+    rows = getLegacyContent().flatMap(row => row.kind === 'ARTICLE' && row.data.subject === subject && row.data.listed !== false ? [row.data as Article] : [])
   }
   return rows.map(questionRow).sort((a,b) => a.order-b.order)
 }, {name:'question-index-v1', maxAge:30, swr:false, getKey: subject => (databaseEnabled() ? 'db-' : 'files-') + subject})
@@ -36,7 +36,7 @@ const questionIndex = defineCachedFunction(async (subject: string) => {
 const historyIndex = defineCachedFunction(async () => {
   if (!databaseEnabled()) {
     const {getLegacyContent} = await import('./legacyContent')
-    return getLegacyContent().flatMap(row => row.kind === 'EVENT' ? [eventRow(row.key,row.data)] : [])
+    return getLegacyContent().flatMap(row => row.kind === 'EVENT' ? [eventRow(row.key,row.data as EventEntry)] : [])
   }
   const result = await db.$queryRaw<{id:string, year:string, title:string, era:string, intro:string|null}[]>`
     SELECT key AS id, "publishedData"->>'year' AS year, "publishedData"->>'title' AS title,
