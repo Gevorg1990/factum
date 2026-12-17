@@ -830,6 +830,51 @@ export const kirkKerkorianMonuments: PersonMonument[] = [
 // Additional sites for the CMS directory. Keep the legacy filtered list intact.
 export const directoryMonuments: PersonMonument[] = [
   {
+    id: "boghos-nubar-paris",
+    personId: "boghos-nubar",
+    name: "Պողոս Նուբարի բրոնզե կիսանդրին (1974 թ.)",
+    city: "Փարիզ",
+    location: "Հայ ուսանողների տան նախասրահ, Ժուրդան պողոտա 57, Ֆրանսիա",
+    installedPeriod: "Ոչ ուշ, քան 2009 թ. դեկտեմբերը՝ ըստ թվագրված լուսանկարի",
+    sculptor: "Րաֆֆի Սարգսյան",
+    image: {
+      src: "/images/monuments/people/boghos-nubar-paris.webp",
+      alt: "Պողոս Նուբարի կիսանդրին Փարիզի Հայ ուսանողների տանը",
+      credit: "Varmin / Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Boghos_Nubar_Pacha_Buste.JPG",
+      license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
+      fit: "contain"
+    },
+    source: {
+      name: "Իլ դը Ֆրանսի մշակութային ժառանգության գույքացուցակ",
+      url: "https://inventaire.iledefrance.fr/dossier/IA75000029"
+    }
+  },
+  {
+    id: "boghos-nubar-cairo",
+    personId: "boghos-nubar",
+    name: "Պողոս Նուբարի հուշակոթողը Կահիրեում",
+    city: "Կահիրե",
+    location: "Հելիոպոլիս, ՀՄԸՄ «Նուբար» մարզական ակումբի մուտքի մոտ, Եգիպտոս",
+    openedYear: 2014,
+    openedDate: "25 հոկտեմբերի 2014 թ.",
+    architect: "Նաիրի Համբիկյանի «Heritage Management» ճարտարապետական ընկերություն",
+    image: {
+      src: "/images/monuments/people/boghos-nubar-cairo.webp",
+      alt: "Հուշակոթողի բացումը Կահիրեի «Նուբար» ակումբի մուտքի մոտ",
+      credit: "ՀԲԸՄ Եգիպտոս",
+      sourceUrl: "https://agbuegypt.com/all-archives/?selected=2014&start=2005",
+      license: "Ազատ արտոնագիր նշված չէ",
+      licenseUrl: "https://agbuegypt.com/all-archives/?selected=2014&start=2005",
+      fit: "contain"
+    },
+    source: {
+      name: "ՀԲԸՄ Եգիպտոս · 2014 թվականի տարեգրություն",
+      url: "https://agbuegypt.com/all-archives/?selected=2014&start=2005"
+    }
+  },
+  {
     "id": "soghomon-tehlirian-maralik",
     "personId": "soghomon-tehlirian",
     "name": "Սողոմոն Թեհլիրյանի արձանը Մարալիկում",
