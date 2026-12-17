@@ -162,7 +162,10 @@ async function nextPerson(direction: number) {
 </script>
 <template><main class="factum-home cosmic-page">
 <div class="home-cosmic-backdrop" aria-hidden="true"><HomeCosmicMotion/></div>
-<section class="cosmic-hero"><div class="shell hero-content"><div class="hero-copy"><h1><span>Աշխարհն ավելի հետաքրքիր է,</span><br/>քան պատկերացնում ես</h1><p>Հարցրու, բացահայտիր, սովորիր և փորձիր քո գիտելիքները։</p><HomeSearch v-model="search" @submit="goSearch" /><div v-if="homeQuestions?.length" class="quick-queries"><span>Հարցեր</span><button v-for="q in homeQuestions" :key="q" @click="search=q;goSearch()">{{q}}</button></div></div><blockquote class="hero-quote">«Գիտելիքը ճանապարհ է,<br/> որը երբեք չի ավարտվում»</blockquote></div></section>
+<section class="cosmic-hero"><div class="shell hero-content"><div class="hero-copy"><h1><span>Աշխարհն ավելի հետաքրքիր է,</span><br/>քան պատկերացնում ես</h1><p>Հարցրու, բացահայտիր, սովորիր և փորձիր քո գիտելիքները։</p><HomeSearch v-model="search" @submit="goSearch" /><div v-if="homeQuestions?.length" class="quick-queries" role="group" aria-label="Հարցեր">
+  <span aria-hidden="true">Հարցեր</span>
+  <button v-for="q in homeQuestions" :key="q" type="button" @click="search=q;goSearch()">{{ q }}</button>
+</div></div><blockquote class="hero-quote">«Գիտելիքը ճանապարհ է,<br/> որը երբեք չի ավարտվում»</blockquote></div></section>
 <div class="shell home-content"><section class="subject-section" aria-labelledby="home-encyclopedia-title"><div class="section-title"><h2 id="home-encyclopedia-title"><NuxtLink prefetch-on="interaction" to="/subjects" class="encyclopedia-heading-link"><BookOpen :size="23" /> Հանրագիտարան <ArrowRight :size="19" /></NuxtLink></h2></div><div class="home-subject-grid"><NuxtLink prefetch-on="interaction" v-for="s in tiles" :key="s.slug" :to="'/subjects/'+s.slug" class="subject-tile" :style="{ '--card-accent': s.accent }"><CardVideo v-if="s.media.video" :src="s.media.video" :poster="s.media.poster" /><img v-else :src="s.img" :alt="s.name" loading="lazy" decoding="async"/><span class="subject-emblem" aria-hidden="true"><component :is="s.icon" :size="17" :stroke-width="1.9" /></span><strong :title="s.name">{{s.label}}</strong></NuxtLink></div></section>
 <section class="games-section"><div class="section-title"><h2><Sparkles :size="24"/> Փորձիր քո գիտելիքները</h2></div><div class="games-grid"><NuxtLink prefetch-on="interaction" v-for="g in games" :key="g.id" :to="'/games/'+g.id" class="game-card" :class="'game-'+g.tone" :style="{ '--card-accent': gameAccents[g.id] }"><img :src="optimizedImage('/images/'+g.id+'-art.jpg')" :alt="g.name"/><div class="game-copy"><h3>{{g.name}}</h3><p>{{g.desc}}</p><span class="game-play">{{g.button}} <ArrowRight :size="17"/></span></div></NuxtLink></div></section>
 <section class="discovery-grid"><div class="discovery-column">
@@ -207,6 +210,36 @@ async function nextPerson(direction: number) {
 </div></main></template>
 
 <style scoped>
+.factum-home .cosmic-hero { height: auto; }
+.factum-home .hero-content { height: auto; padding-bottom: 20px; }
+.factum-home .hero-copy { min-width: 0; }
+@media (min-width: 801px) {
+  .factum-home .cosmic-hero { min-height: 279px; }
+}
+.quick-queries {
+  display: grid;
+  grid-template-columns: auto repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  white-space: normal;
+  overflow: visible;
+}
+.quick-queries > span { grid-row: 1 / span 2; align-self: center; }
+.quick-queries > button {
+  min-width: 0;
+  padding: 7px 12px;
+  border-radius: 15px;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+@media (max-width: 600px) {
+  .quick-queries { grid-template-columns: minmax(0, 1fr); }
+  .quick-queries > span { display: none; }
+  .quick-queries > button { min-height: 40px; font-size: 12px; text-align: left; }
+}
+
 .stats-unavailable { margin-block: 6px 12px; color: #a8b8d0; font-size: 12px; }
 .stats-unavailable button { text-decoration: underline; }
 .factum-home .stats-bar { grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -263,8 +296,7 @@ async function nextPerson(direction: number) {
 .factum-home .discovery-grid .person-description a { flex-shrink: 0; margin-top: auto; }
 
 @media (max-width: 800px) {
-  .factum-home .cosmic-hero { height: auto; }
-  .factum-home .hero-content { height: auto; padding-top: 54px; padding-bottom: 20px; }
+  .factum-home .hero-content { padding-top: 54px; }
   .factum-home .discovery-grid .people-card { flex: 0 0 auto; height: auto; min-height: 0; max-height: none; }
   .factum-home .discovery-grid .person-feature { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; gap: 16px; }
   .factum-home .discovery-grid .person-feature .person-photo { height: 280px; min-height: 0; }

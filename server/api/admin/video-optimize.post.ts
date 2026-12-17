@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { list, put, del } from '@vercel/blob'
 import { requireUser } from '../../utils/auth'
 import { db } from '../../utils/db'
-import { maxVideoSourceBytes,optimizePreviewVideo,optimizeArticleVideo } from '../../utils/previewVideo'
+import { maxVideoSourceBytes,previewFilePrefix,optimizePreviewVideo,optimizeArticleVideo } from '../../utils/previewVideo'
 let processing=false
 export default defineEventHandler(async event=>{
   const user=await requireUser(event,['ADMIN','EDITOR'])
@@ -21,7 +21,7 @@ export default defineEventHandler(async event=>{
     if(!response.ok)throw new Error('Source unavailable')
     const input=Buffer.from(await response.arrayBuffer())
     const output=await (purpose==='article'?optimizeArticleVideo(input):optimizePreviewVideo(input))
-    const optimized=await put(`factum/${purpose==='article'?'articles':'previews'}/${crypto.randomUUID()}.mp4`,output,{access:'public',contentType:'video/mp4',cacheControlMaxAge:31536000})
+    const optimized=await put(`factum/${purpose==='article'?'articles':'previews'}/${purpose==='article'?'':previewFilePrefix(output)}${crypto.randomUUID()}.mp4`,output,{access:'public',contentType:'video/mp4',cacheControlMaxAge:31536000})
     optimizedUrl=optimized.url
     const asset=await db.videoPreview.create({data:{url:optimized.url,bytes:output.length,sourceBytes:input.length}})
     return {url:asset.url,bytes:asset.bytes,sourceBytes:asset.sourceBytes}

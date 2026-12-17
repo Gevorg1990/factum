@@ -5,8 +5,11 @@ import {createRequire} from 'node:module'
 const require=createRequire(import.meta.url),ts=require('typescript'),{parse,compileScript}=require('@vue/compiler-sfc')
 const vueUrl=new URL('file://'+require.resolve('vue')).href
 const {nextTick}=await import(vueUrl)
+const previewJS=ts.transpileModule(readFileSync(new URL('../utils/cardPreview.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText
+const previewURL='data:text/javascript;base64,'+Buffer.from(previewJS).toString('base64')
+const {previewHeader}=await import(previewURL)
 const {descriptor}=parse(readFileSync(new URL('../components/CardVideo.vue',import.meta.url),'utf8'))
-const source=compileScript(descriptor,{id:'card-video-test'}).content.replaceAll("from 'vue'",`from '${vueUrl}'`)
+const source=compileScript(descriptor,{id:'card-video-test'}).content.replaceAll("from 'vue'",`from '${vueUrl}'`).replaceAll('../utils/cardPreview',previewURL)
 const code=`import {ref,nextTick} from '${vueUrl}';const onMounted=fn=>globalThis.__cardVideo.mounted.push(fn);const onBeforeUnmount=fn=>globalThis.__cardVideo.unmounted.push(fn);`+source
 const js=ts.transpileModule(code,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText
 const component=(await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'))).default
@@ -26,12 +29,12 @@ function setup(t,deferred=false,options={}){
   const promise=deferred?new Promise((yes,no)=>{resolve=yes;reject=no}):Promise.resolve()
   plays.push({resolve,reject});return promise
  }}
- const reader=component.setup({src:'/videos/test.mp4',poster:'/images/test.jpg'},{expose(){}})
+ const reader=component.setup({src:options.src??'/videos/test.mp4',poster:'/images/test.jpg'},{expose(){}})
  reader.video.value=video
  mounted.forEach(fn=>fn())
  if (!options.deferObserver) observe([{isIntersecting:true,intersectionRatio:1}])
  t.after(()=>{unmounted.forEach(fn=>fn());Object.assign(globalThis,old);delete globalThis.__cardVideo})
- return {reader,video,plays,listeners}
+ return {reader,video,plays,listeners,observe}
 }
 
 test('repeat hover resumes interrupted clips and loops previews while hovered',async t=>{
@@ -168,4 +171,39 @@ test('the card shows a poster image before the video loads', () => {
  assert.match(descriptor.template.content, /<img[^>]*:src="poster"/)
  assert.match(descriptor.template.content, /preload="none"/)
  assert.doesNotMatch(descriptor.template.content, /<video[^>]*\s:?(?:src)=/)
+})
+
+const clip='/factum/previews/p1-640015-30100-test.mp4'
+test('only explicitly marked small first fragments qualify for prefetch',()=>{
+ assert.deepEqual(previewHeader(clip),{bytes:30100,mime:'video/mp4; codecs="avc1.640015"'})
+ for(const bad of ['/previews/legacy.mp4',clip.replace('30100','65537'),clip.replace('30100','1'),clip.replace('640015','invalid')])
+  assert.equal(previewHeader(bad),undefined)
+})
+
+for(const mode of ['desktop','touch','saveData','2g','hidden','quick scroll']){
+ test('preview range loading on '+mode,async t=>{
+  const {observe,video,plays}=setup(t,false,{src:clip+mode,touch:mode==='touch',deferObserver:true})
+  window.MediaSource={isTypeSupported:()=>true}
+  const calls=[]
+  t.mock.method(globalThis,'fetch',async(src,opts)=>{
+   calls.push([src,opts.headers.Range,opts.priority])
+   return new Response(new Uint8Array(30100),{status:206})
+  })
+  const original=Object.getOwnPropertyDescriptor(navigator,'connection')
+  Object.defineProperty(navigator,'connection',{configurable:true,value:{saveData:mode==='saveData',effectiveType:mode}})
+  t.after(()=>{if(original)Object.defineProperty(navigator,'connection',original);else delete navigator.connection})
+  document.hidden=mode==='hidden'
+  observe([{isIntersecting:true,intersectionRatio:1}])
+  if(mode==='quick scroll')observe([{isIntersecting:false,intersectionRatio:0}])
+  await new Promise(resolve=>setTimeout(resolve,170))
+  assert.deepEqual(calls,mode==='desktop'?[[clip+mode,'bytes=0-30099','low']]:[])
+  assert.equal(plays.length,0)
+  assert.equal(video.src,'')
+ })
+}
+
+test('the poster and preview share one fixed crop without hover zoom',()=>{
+ const css=descriptor.styles.map(s=>s.content).join('\n')
+ assert.match(css,/:is\(img, video, canvas\).*object-fit: cover; object-position: inherit;/)
+ assert.doesNotMatch(css,/\bscale\s*\(|\bscale\s*:/)
 })

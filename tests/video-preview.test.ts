@@ -6,7 +6,8 @@ import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import ffmpeg from 'ffmpeg-static'
-import {optimizePreviewVideo} from '../server/utils/previewVideo'
+import {previewHeader} from '../utils/cardPreview'
+import {optimizePreviewVideo,previewFilePrefix} from '../server/utils/previewVideo'
 import {categoryMedia} from '../utils/categoryMedia'
 import {editorRecord,prepareContent} from '../shared/cmsEditor'
 import {parseContent} from '../shared/cms'
@@ -20,6 +21,13 @@ test('real uploaded video is resized, shortened, muted, compressed and optimized
   const raw=await readFile(source),optimized=await optimizePreviewVideo(raw)
   assert.ok(optimized.length<raw.length);assert.ok(optimized.length<3*1024*1024)
   assert.ok(optimized.indexOf(Buffer.from('moov'))<optimized.indexOf(Buffer.from('mdat')))
+  const prefix=previewFilePrefix(optimized)
+  const header=previewHeader('/factum/previews/'+prefix+'new.mp4')
+  assert.ok(header)
+  assert.ok(header.bytes < optimized.length && header.bytes <= 65536)
+  assert.equal(optimized.toString('ascii',header.bytes+4,header.bytes+8),'moof')
+  assert.equal(previewFilePrefix(optimized.subarray(0,header.bytes)),'')
+  assert.equal(previewFilePrefix(raw),'')
   await writeFile(output,optimized)
   const metadata=await run(ffmpeg!,['-hide_banner','-i',output,'-f','null','-'],{timeout:30000})
   assert.match(metadata.stderr,/960x540/);assert.match(metadata.stderr,/24 fps/);assert.match(metadata.stderr,/Duration: 00:00:08/);assert.doesNotMatch(metadata.stderr,/Audio:/)

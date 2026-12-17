@@ -20,11 +20,34 @@ async function encodeVideo(source:Buffer, preview:boolean){
       '-hide_banner','-loglevel','error','-nostdin','-protocol_whitelist','file,pipe','-threads','2','-f',format,'-i',input,
       '-map','0:v:0',...(preview?['-t','8','-an']:['-map','0:a:0?','-c:a','aac','-b:a','96k']),'-sn','-dn','-map_metadata','-1',
       '-vf',`scale=w='min(${preview?960:1280},iw)':h='min(${preview?540:720},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=24,format=yuv420p`,
-      '-c:v','libx264','-preset','veryfast','-crf',preview?'28':'26','-maxrate',preview?'900k':'1500k','-bufsize',preview?'1800k':'3000k','-threads','2',
-      '-movflags','+faststart','-y',output,
+      '-c:v','libx264','-preset','veryfast','-crf',preview?'28':'26','-maxrate',preview?'300k':'1500k','-bufsize',preview?'340k':'3000k','-threads','2',
+      ...(preview?['-x264-params','scenecut=0:vbv-init=0.55','-force_key_frames','1.15','-movflags','+dash+delay_moov+global_sidx+frag_keyframe']:['-movflags','+faststart']),'-y',output,
     ],{timeout:preview?35000:45000,maxBuffer:65536},error=>error?reject(new Error('Video conversion failed')):resolve()))
     const video=await readFile(output)
     if(video.length>(preview?3:25)*1024*1024)throw new Error('Video exceeds size limit')
     return video
   }finally{await rm(directory,{recursive:true,force:true})}
+}
+
+// Use the boundary between the first two MP4 fragments, never a guessed
+// byte offset. Ordinary or very short videos use on-demand native playback.
+export function previewFilePrefix(video: Buffer): string {
+  let first = false
+  let codec = ''
+  for (let offset = 0; offset + 8 <= video.length && offset <= 65536;) {
+    const size = video.readUInt32BE(offset)
+    if (size < 8 || offset + size > video.length) break
+    const box = video.toString('ascii', offset + 4, offset + 8)
+    if (box === 'moov') {
+      const avc = video.indexOf('avcC', offset + 8)
+      if (avc < 0 || avc + 8 > offset + size) break
+      codec = video.toString('hex', avc + 5, avc + 8)
+    }
+    if (box === 'moof') {
+      if (first && codec && offset >= 1024) return `p1-${codec}-${offset}-`
+      first = true
+    }
+    offset += size
+  }
+  return ''
 }

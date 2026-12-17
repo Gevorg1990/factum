@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { attachPreview, preparePreview } from '../utils/cardPreview'
+
 const props = defineProps<{ src: string; poster: string }>()
 const video = ref<HTMLVideoElement | null>(null)
 const completed = ref(false)
@@ -9,6 +11,9 @@ let frameCallback: number | undefined
 let card: HTMLElement | null = null
 let observer: IntersectionObserver | undefined
 let visible = false
+let canPrepare = false
+let stopPreparing: (() => void) | undefined
+let releasePreview: (() => void) | undefined
 let hovered = false
 let focused = false
 let disposed = false
@@ -19,6 +24,12 @@ function shouldPlay() {
 function updatePlayback() {
   const element = video.value
   if (!element) return
+  if (canPrepare && !disposed && !document.hidden && !hovered && !focused && !element.getAttribute('src') && canHover()) {
+    stopPreparing ??= preparePreview(props.src)
+  } else {
+    stopPreparing?.()
+    stopPreparing = undefined
+  }
   const version = ++playbackVersion
   if (frameCallback !== undefined) element.cancelVideoFrameCallback?.(frameCallback)
   frameCallback = undefined
@@ -30,7 +41,7 @@ function updatePlayback() {
     element.pause()
     // Release a request abandoned while the pointer crossed another card.
     // Once metadata arrives, retain the media and the user's place in it.
-    if (element.readyState === 0 && element.getAttribute('src')) {
+    if (!releasePreview && element.readyState === 0 && element.getAttribute('src')) {
       element.removeAttribute('src')
       element.preload = 'none'
       element.load()
@@ -44,7 +55,20 @@ function updatePlayback() {
   element.playsInline = true
   if (!element.getAttribute('src')) {
     element.preload = 'auto'
-    element.src = props.src
+    releasePreview = attachPreview(element, props.src, () => {
+      releasePreview = undefined
+      if (disposed) return
+      posterVisible.value = true
+      if (shouldPlay()) {
+        element.src = props.src
+        updatePlayback()
+      } else {
+        element.removeAttribute('src')
+        element.preload = 'none'
+        element.load()
+      }
+    })
+    if (!releasePreview) element.src = props.src
   }
   void element.play().then(() => {
     if (version !== playbackVersion) return
@@ -121,9 +145,12 @@ onMounted(() => {
   document.addEventListener('visibilitychange', updatePlayback)
   if ('IntersectionObserver' in window && video.value) {
     observer = new IntersectionObserver(entries => {
-      visible = entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= .1)
+      const entry = entries[entries.length - 1]
+      if (!entry) return
+      visible = entry.isIntersecting && entry.intersectionRatio >= .1
+      canPrepare = visible && entry.intersectionRatio >= .25
       updatePlayback()
-    }, { threshold: [0, .1] })
+    }, { threshold: [0, .1, .25] })
     observer.observe(video.value)
   } else visible = true
   // Hydration can attach listeners after the mouse has already entered the card.
@@ -140,6 +167,8 @@ onBeforeUnmount(() => {
   card?.removeEventListener('focusout', focusOut)
   document.removeEventListener('visibilitychange', updatePlayback)
   video.value?.pause()
+  stopPreparing?.()
+  releasePreview?.()
 })
 </script>
 
@@ -153,18 +182,10 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .card-video { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
-.card-video > :is(video, canvas) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; margin: 0; padding: 0; border: 0; object-fit: cover; object-position: inherit; }
-.video-poster { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; object-position: inherit; }
+.card-video > :is(img, video, canvas) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; margin: 0; padding: 0; border: 0; object-fit: cover; object-position: inherit; }
+.video-poster { z-index: 1; }
 .replay-frame { z-index: 2; }
 .replay-frame { opacity: 0; transition: opacity 260ms ease; }
 .replay-frame.is-holding { opacity: 1; transition: none; }
-/* Both layers move together from the first hover frame, including during a cold request. */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  a > .card-video { transition: transform 240ms ease-out; }
-  a:is(:hover, :focus-visible) > .card-video {
-    transform: scale(1.025);
-    transition: transform 540ms cubic-bezier(.15, .68, .32, 1);
-  }
-}
 @media (prefers-reduced-motion: reduce) { .replay-frame { transition: none; } }
 </style>
