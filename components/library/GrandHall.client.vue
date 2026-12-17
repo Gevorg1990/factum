@@ -24,6 +24,16 @@ const selectedBook=ref<LibraryBook|null>(null)
 const revealingShelfKey=computed(()=>keyFragmentAvailable.value&&!!selectedBook.value&&selectedBook.value.id===props.shelfKeyBookId)
 const pullouts=new Map<string,ReturnType<typeof createBookPullout>>()
 let selectedCopy:string|undefined
+const showingBack=ref(false)
+const backTone=ref('')
+function turnBook(){
+ const book=selectedBook.value
+ const copy=selectedCopy && pullouts.get(selectedCopy)
+ if(!book || !copy)return
+ showingBack.value=!showingBack.value
+ backTone.value=copy.mesh.userData.bindingColor || book.color
+ copy.setBack(showingBack.value)
+}
 const doorAimed=ref(false)
 const gazeProgress=ref(0)
 let doorLookStarted:number|undefined
@@ -501,6 +511,7 @@ function approachPoint(clientX:number,clientY:number){
  }
 }
 function closeBook(){
+ showingBack.value=false
  if(selectedCopy)pullouts.get(selectedCopy)?.setOpen(false)
  keyFragmentVisible.value=false
  if(keyFragment)keyFragment.visible=false
@@ -807,7 +818,15 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
       <button type="button" class="return-book" aria-label="Գիրքը դնել դարակում և փակել պատուհանը" @click="closeBook"><X :size="18"/></button>
      </div>
     </header>
-    <div class="book-panel-summary"><div class="book-cover-frame"><BookFace :src="selectedBook.cover" :alt="selectedBook.title"/></div><div class="book-panel-title"><small>{{libraryTopics.find(topic=>topic.id===selectedBook?.topic)?.short}}</small><h2>{{selectedBook.title}}</h2><p>{{selectedBook.author}}</p><span class="book-language">Հայերեն</span></div></div>
+    <div class="book-panel-summary">
+     <button type="button" class="turn-book" :aria-pressed="showingBack" aria-label="Շրջել գիրքը" @click="turnBook">
+      <span class="book-cover-frame" :class="{ 'back-visible': showingBack }">
+       <BookFace :src="selectedBook.cover" :alt="selectedBook.title"/>
+       <span class="plain-back" :style="{backgroundColor:backTone}"></span>
+      </span>
+      <span class="turn-label"><RotateCcw :size="14" aria-hidden="true"/>{{ showingBack ? 'Դիմերեսը' : 'Շրջել գիրքը' }}</span>
+     </button>
+     <div class="book-panel-title"><small>{{libraryTopics.find(topic=>topic.id===selectedBook?.topic)?.short}}</small><h2>{{selectedBook.title}}</h2><p>{{selectedBook.author}}</p><span class="book-language">Հայերեն</span></div></div>
     <p class="book-panel-description">{{selectedBook.description}}</p>
     <LibraryBookActions panel :book="selectedBook" :saved="library.includes(selectedBook.id)"
       @read="emit('read',selectedBook.id)" @listen="emit('listen',selectedBook.id)" @save="toggleBook(selectedBook.id)"/>
@@ -888,4 +907,14 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
  box-shadow:inset -1px 0 #fffad7,inset -2px 0 #8c785e,inset -3px 0 #eedfc6;
 }
 .book-panel-summary .book-cover-frame .book-face{border-radius:3px 2px 2px 3px;box-shadow:1px 2px 3px #0007}
+
+.turn-book{display:grid;justify-items:center;gap:10px;padding:0;border:0;background:transparent;cursor:pointer;perspective:640px}
+.turn-book:focus-visible{outline:2px solid #f3ce8a;outline-offset:5px;border-radius:5px}
+.turn-label{display:flex;align-items:center;gap:5px;min-height:24px;color:#e2c58e;font-size:11px}
+.turn-book:hover .turn-label{color:#ffedcb}
+.book-panel-summary .turn-book .book-cover-frame{transform-style:preserve-3d;isolation:auto;overflow:visible;transform:rotateY(0)}
+.turn-book .book-cover-frame .book-face,.turn-book .plain-back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.turn-book .plain-back{transform:rotateY(180deg);border-radius:2px 3px 3px 2px;box-shadow:inset 1px 1px 1px #ffffff22,inset -1px -1px 1px #140d0633}
+.book-panel-summary .turn-book .book-cover-frame.back-visible{transform:rotateY(180deg)}
+@media(prefers-reduced-motion:no-preference){.turn-book .book-cover-frame{transition:transform .45s ease}}
 </style>

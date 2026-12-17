@@ -27,6 +27,7 @@ export function createShelfCovers(mobile: boolean, loader = new THREE.TextureLoa
  const previews = new Map<Face, THREE.Texture>()
  const loaded = new Map<Face, {seen: number; color: string}>()
  const pending = new Set<Face>()
+ const onImage = new WeakMap<Face, (image?:CanvasImageSource)=>void>()
  const retryAt = new WeakMap<Face, number>()
  let disposed = false
 
@@ -61,6 +62,8 @@ export function createShelfCovers(mobile: boolean, loader = new THREE.TextureLoa
    texture.colorSpace = THREE.SRGBColorSpace
    texture.anisotropy = 4
    if (book.id === 'origin-species') { texture.repeat.x = .5; texture.offset.x = .5 }
+   onImage.get(face)?.(texture.image as HTMLImageElement)
+   onImage.delete(face)
    face.map = texture
    face.color.set('#ffffff')
    face.needsUpdate = true
@@ -72,7 +75,7 @@ export function createShelfCovers(mobile: boolean, loader = new THREE.TextureLoa
  }
 
  return {
-  attach(mesh: THREE.InstancedMesh, face: Face, book: Edition) {
+  attach(mesh: THREE.InstancedMesh, face: Face, book: Edition, sample?: (image?:CanvasImageSource) => void) {
    // Sample the same four corners on the preview and its high resolution map.
    // The divide belongs in the fragment shader, including on an unsplit face.
    const projection = coverProjection(book.cover)
@@ -98,13 +101,18 @@ export function createShelfCovers(mobile: boolean, loader = new THREE.TextureLoa
      texture.colorSpace = THREE.SRGBColorSpace
      if (book.id === 'origin-species') { texture.repeat.x = .5; texture.offset.x = .5 }
      previews.set(face, texture)
+     sample?.(texture.image as HTMLImageElement)
      if (!loaded.has(face)) {
       face.map = texture
       face.color.set('#ffffff')
       face.needsUpdate = true
      }
+    }, undefined, () => {
+     if (disposed) return
+     sample?.()
+     if (sample) onImage.set(face,sample)
     })
-   }
+   } else if (sample) onImage.set(face,sample)
    // Only the detail upgrade needs distance and viewing-angle checks.
    face.onBeforeRender = (_renderer, _scene, camera) => {
     if (!book.shelfPreview || coverInView(mesh, camera)) load(face, book, false)

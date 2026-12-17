@@ -1,3 +1,4 @@
+import {createCoverSampler,spineInk} from './coverTone'
 import {boundBookGeometry} from './boundBook'
 import * as T from 'three'
 import {createShelfCovers} from './shelfCovers'
@@ -122,13 +123,13 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
   edge.addColorStop(.92,'#57371b08');edge.addColorStop(1,'#38230e70')
   c.fillStyle=edge;c.fillRect(0,0,size,size)
  },256)
- const spineCache=new Map<string,T.Texture>()
- function spineTexture(book:typeof libraryBooks[number]){
-  const cached=spineCache.get(book.id);if(cached)return cached
-  const canvas=document.createElement('canvas');canvas.width=mobile?128:256;canvas.height=mobile?768:1024;const c=canvas.getContext('2d')!
+ const sampleCover=createCoverSampler()
+ function paintSpine(canvas:HTMLCanvasElement,book:typeof libraryBooks[number],tone:string){
+  const c=canvas.getContext('2d')!
+  const ink=spineInk(tone)
+  c.save()
   c.scale(canvas.width/256,canvas.height/1024)
-  c.fillStyle=book.color;c.fillRect(0,0,256,1024)
-  c.fillStyle='#07131f76';c.fillRect(0,0,256,1024)
+  c.fillStyle=tone;c.fillRect(0,0,256,1024)
   c.fillStyle='#fff4ce0b'
   for(let x=0;x<256;x+=4)c.fillRect(x,0,1,1024)
   const shading=c.createLinearGradient(0,0,256,0)
@@ -136,13 +137,6 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
   shading.addColorStop(.32,'#fff1cc34');shading.addColorStop(.64,'#fff4df08')
   shading.addColorStop(.88,'#23120542');shading.addColorStop(1,'#0d0701aa')
   c.fillStyle=shading;c.fillRect(0,0,256,1024)
-  const trim=c.createLinearGradient(0,0,256,0)
-  trim.addColorStop(0,'#856335');trim.addColorStop(.37,'#fff2bf');trim.addColorStop(1,'#947342')
-  for(const y of [36,960]){
-   c.fillStyle='#0d0b096e';c.fillRect(0,y+8,256,25)
-   c.fillStyle='#fff0cc20';c.fillRect(0,y,256,20)
-   c.fillStyle=trim;c.fillRect(0,y,256,4);c.fillRect(0,y+20,256,3)
-  }
   c.save();c.translate(128,512);c.rotate(-Math.PI/2);c.textAlign='center';c.textBaseline='middle'
   function wrap(text:string,width:number){
    const lines:string[]=[];let line=''
@@ -153,21 +147,34 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
   do{c.font=`700 ${size}px "Noto Sans Armenian",sans-serif`;titleLines=wrap(book.title,820);if(titleLines.length<=2||size<=28)break;size-=4}while(size>=28)
   if(titleLines.length===3&&size>48){size=48;c.font=`700 ${size}px "Noto Sans Armenian",sans-serif`;titleLines=wrap(book.title,820)}
   const leading=Math.min(76,size*1.08)
-  c.fillStyle='#ffffff';c.strokeStyle='#061421';c.lineWidth=5;c.lineJoin='round';c.shadowColor='#07101f';c.shadowBlur=2;c.shadowOffsetY=1
-  titleLines.forEach((line,index)=>{const y=-25+(index-(titleLines.length-1)/2)*leading;c.strokeText(line,0,y,820);c.fillText(line,0,y,820)})
-  c.shadowBlur=0;c.shadowOffsetY=0
+  c.fillStyle=ink
+  titleLines.forEach((line,index)=>c.fillText(line,0,-25+(index-(titleLines.length-1)/2)*leading,820))
   let authorSize=32;c.font=`500 ${authorSize}px "Noto Sans Armenian",sans-serif`
   while(c.measureText(book.author).width>820&&authorSize>20){authorSize-=2;c.font=`500 ${authorSize}px "Noto Sans Armenian",sans-serif`}
-  c.fillStyle='#f4e6c9';c.strokeText(book.author,0,92,820);c.fillText(book.author,0,92,820);c.restore()
-  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=mobile?4:8;textures.push(texture);spineCache.set(book.id,texture);return texture
+  c.fillText(book.author,0,92,820)
+  c.restore();c.restore()
  }
  for(const entry of libraryShelfEntries(books,placements)){
   const book=entry.book
   const cover=mat(book.color,0,.88)
-  const spine=new T.MeshBasicMaterial({color:'#ffffff',map:spineTexture(book),toneMapped:false});materials.push(spine)
   const back=mat(book.color,.02,.78)
+  const canvas=document.createElement('canvas')
+  canvas.width=mobile?128:256;canvas.height=mobile?768:1024
+  const texture=new T.CanvasTexture(canvas)
+  texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=mobile?4:8;textures.push(texture)
+  const spine=new T.MeshBasicMaterial({color:'#ffffff',map:texture,toneMapped:false});materials.push(spine)
   const copies=new T.InstancedMesh(binding,[cover,back,paper,spine],1)
-  covers.attach(copies,cover,book)
+  const paint=(tone:string)=>{
+   back.color.set(tone)
+   copies.userData.bindingColor=tone
+   paintSpine(canvas,book,tone)
+   texture.needsUpdate=true
+  }
+  if(!book.shelfPreview)paint(book.color)
+  covers.attach(copies,cover,book,image=>{
+   const tone=image && sampleCover(image,book.cover,book.id)
+   paint(tone || book.color)
+  })
   copies.userData.bookId=book.id;copies.userData.topic=book.topic
   copies.setMatrixAt(0,shelfBookMatrix(entry))
   copies.instanceMatrix.needsUpdate=true;copies.computeBoundingSphere();scene.add(copies);stackMeshes.push(copies)

@@ -23,6 +23,13 @@ const boards: Record<string, Board> = {
   'd2927607-2721-403e-b535-b64dd3eef114.webp': [270, 270, 44, 0, 226, 0, 226, 270, 44, 270], // sasuntsi-davit
 }
 
+// The bundled editions use the same scans as the corresponding CMS uploads.
+const localEditions = new Map([
+  ['/images/library/gikor-hy.webp','0130248a-5264-442e-8699-7533a22ba82b.webp'],
+  ['/images/library/qaj-nazar-hy.webp','bc53eba3-995f-4f73-80c9-c3864050810f.webp'],
+  ['/images/library/sasuntsi-davit-hy.webp','d2927607-2721-403e-b535-b64dd3eef114.webp'],
+])
+
 export type Projection = readonly [number,number,number,number,number,number,number,number,number]
 
 // Map the unit square to the front board (clockwise from top left). A simple
@@ -30,7 +37,7 @@ export type Projection = readonly [number,number,number,number,number,number,num
 export function coverProjection(url?: string): Projection | undefined {
   if (!url) return
   const path = url.split(/[?#]/, 1)[0]!
-  const key = path.slice(path.lastIndexOf('/') + 1)
+  const key = localEditions.get(path) ?? path.slice(path.lastIndexOf('/') + 1)
   if (!Object.hasOwn(boards, key)) return
   const [w,h,x0,y0,x1,y1,x2,y2,x3,y3] = boards[key]!
   const ax=x1-x2, bx=x3-x2, cx=x0-x1+x2-x3

@@ -12,7 +12,8 @@ export function createBookPullout(mesh:THREE.Mesh,instanceId?:number,shelfCleara
  const outward=new THREE.Vector3(0,0,1).applyQuaternion(rotation)
  const sideways=new THREE.Vector3(1,0,0).applyQuaternion(rotation)
  const nextPosition=new THREE.Vector3(),nextRotation=new THREE.Quaternion(),matrix=new THREE.Matrix4()
- const turn=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-Math.PI/2)
+ const turn=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0)
+ let flip=0,back=false
  let progress=0,open=true
  const ease=(t:number)=>t*t*(3-2*t)
  function writeInstance(pose:THREE.Matrix4){
@@ -25,7 +26,7 @@ export function createBookPullout(mesh:THREE.Mesh,instanceId?:number,shelfCleara
   nextPosition.copy(position).addScaledVector(outward,.95*ease(Math.min(1,progress/.7)))
   nextPosition.addScaledVector(sideways,shelfClearance*ease(Math.max(0,(progress-.45)/.55)))
   nextRotation.copy(rotation)
-  if(instanced)nextRotation.multiply(new THREE.Quaternion().slerp(turn,ease(Math.max(0,(progress-.45)/.55))))
+  if(instanced)nextRotation.multiply(turn.setFromAxisAngle(up, Math.PI*(ease(flip)-.5)*ease(Math.max(0,(progress-.45)/.55))))
   matrix.compose(nextPosition,nextRotation,scale)
   if(instanced)writeInstance(matrix)
   else{mesh.position.copy(nextPosition);mesh.quaternion.copy(nextRotation)}
@@ -35,8 +36,16 @@ export function createBookPullout(mesh:THREE.Mesh,instanceId?:number,shelfCleara
   key:mesh.uuid+':'+(instanceId??'single'),mesh,instanceId,
   restMatrix,
   get fullyOpen(){return open&&progress===1},
-  setOpen(value:boolean){open=value},
-  update(dt:number){const step=Math.min(Math.max(dt,0),.1)/.7;const next=THREE.MathUtils.clamp(progress+(open?step:-step),0,1);if(!open&&next===0){restore();return false}if(next!==progress){progress=next;apply()}return true},
+  setOpen(value:boolean){open=value;if(value)back=false},
+  setBack(value:boolean){back=value},
+  update(dt:number){
+   const step=THREE.MathUtils.clamp(dt,0,.1)
+   const next=THREE.MathUtils.clamp(progress+(open?step:-step)/.7,0,1)
+   if(!open&&next===0){restore();return false}
+   const nextFlip=open ? THREE.MathUtils.clamp(flip+(back?step:-step)/.45,0,1) : flip
+   if(next!==progress || nextFlip!==flip){progress=next;flip=nextFlip;apply()}
+   return true
+  },
   restore,
  }
 }
