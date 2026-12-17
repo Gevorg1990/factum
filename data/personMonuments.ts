@@ -385,6 +385,28 @@ export const monumentRecords: PersonMonument[] = [
     source: { name: 'Visit Yerevan', url: 'https://visityerevan.am/places/details/132/am/' },
   },
   {
+    id: "abovyan-kanaker",
+    personId: "abovyan",
+    name: "Խաչատուր Աբովյանի արձանը Քանաքեռում",
+    city: "Երևան",
+    location: "Քանաքեռ, Խաչատուր Աբովյանի տուն-թանգարանի բակ",
+    installedYear: 1964,
+    sculptor: "Անդրեաս Տեր-Մարուքյան",
+    image: {
+      src: "/images/monuments/people/abovyan-kanaker.webp",
+      alt: "Խաչատուր Աբովյանի արձանը տուն-թանգարանի բակում",
+      credit: "HovoYerevan / Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Khachatur_Abovian_in_Kanaker_Yerevan.jpg",
+      license: "CC BY 2.0",
+      licenseUrl: "https://creativecommons.org/licenses/by/2.0/",
+      fit: "contain"
+    },
+    source: {
+      name: "Visit Yerevan · Խաչատուր Աբովյանի տուն-թանգարան",
+      url: "https://www.visityerevan.am/places/details/257/am/"
+    }
+  },
+  {
     id: 'abovyan-yerevan-square', personId: 'abovyan',
     name: 'Խաչատուր Աբովյանի հուշարձան', city: 'Երևան',
     location: 'Խաչատուր Աբովյանի հրապարակ՝ Աբովյան փողոցի վերջնամասում',
@@ -832,6 +854,7 @@ export const directoryMonuments: PersonMonument[] = [
   },
   {
     "id": "soghomon-tehlirian-gyumri",
+    "installedPeriod": "Ոչ ուշ, քան 2013 թ. օգոստոսը՝ ըստ թվագրված լուսանկարի",
     "personId": "soghomon-tehlirian",
     "name": "Սողոմոն Թեհլիրյանի կիսանդրին Հաղթանակի զբոսայգում",
     "city": "Գյումրի",
@@ -896,6 +919,7 @@ export const directoryMonuments: PersonMonument[] = [
   },
   {
     "id": "soghomon-tehlirian-fresno",
+    "installedYear": 1969,
     "personId": "soghomon-tehlirian",
     "name": "Սողոմոն Թեհլիրյանի գերեզմանի հուշարձանը",
     "city": "Ֆրեզնո",
@@ -910,8 +934,8 @@ export const directoryMonuments: PersonMonument[] = [
       "fit": "contain"
     },
     "source": {
-      "name": "Ֆրեզնոյի հայկական թանգարան",
-      "url": "https://armof.org/tours/monuments-tour/"
+      "name": "Cambridge University Press · The Talat-Tehlirian Complex",
+      "url": "https://www.cambridge.org/core/journals/comparative-studies-in-society-and-history/article/talattehlirian-complex-contentious-narratives-of-martyrdom-and-revenge-in-postconflict-societies/152D0D8351F37E6952BECD0AEEB5E56B"
     }
   },
   {
@@ -1631,6 +1655,30 @@ export const directoryMonuments: PersonMonument[] = [
     source: {
       name: "Այցելեք Երևան · Մարշալ Բաղրամյանի հուշարձանը",
       url: "https://visityerevan.am/places/details/100/am/"
+    }
+  },
+  {
+    id: "monte-melkonian-vardenis",
+    personId: "monte-melkonian",
+    name: "Մոնթե Մելքոնյանի կիսանդրին Վարդենիսում",
+    city: "Վարդենիս",
+    location: "Խաղաղության հրապարակ, Մոնթե Մելքոնյանի անվան պուրակ",
+    openedYear: 2021,
+    openedDate: "25 նոյեմբերի 2021 թ.",
+    sculptor: "Արթուր Շահինյան",
+    architect: "Համլետ Գասպարյան",
+    image: {
+      src: "/images/monuments/people/monte-melkonian-vardenis.webp",
+      alt: "Մոնթե Մելքոնյանի կիսանդրու բացումը Վարդենիսի Խաղաղության հրապարակում",
+      credit: "Usanogh.am",
+      sourceUrl: "https://www.usanogh.am/glxavor/monte-melqonyan-hushardzan-vardenis/",
+      license: "Օգտագործումը՝ պարտադիր հղումով",
+      licenseUrl: "https://www.usanogh.am/glxavor/monte-melqonyan-hushardzan-vardenis/",
+      fit: "contain"
+    },
+    source: {
+      name: "Արմենպրես · Վարդենիսի համայնքապետարան",
+      url: "https://armenpress.am/hy/article/1069158"
     }
   },
   {

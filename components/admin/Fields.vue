@@ -4,13 +4,13 @@ import {geographyAreas} from '~/shared/geographyCms'
 import {libraryTopics} from '~/data/library/catalog'
 import { ChevronDown, Plus, Trash2 } from 'lucide-vue-next'
 import { imageFields } from '~/shared/cmsMedia'
-import { fieldLabels, fieldHints, type CmsKind } from '~/shared/cmsEditor'
+import { fieldLabels, fieldHints, replacePortrait, type CmsKind } from '~/shared/cmsEditor'
 defineOptions({name:'AdminFields'})
 const props=withDefaults(defineProps<{modelValue:any;field?:string;kind?:string;geographyArea?:string;hiddenKeys?:string[];answerOptions?:string[];requiredFields?:string[];disabledFields?:string[]}>(),{hiddenKeys:()=>[],requiredFields:()=>[],disabledFields:()=>[]})
 const emit=defineEmits(['update:modelValue'])
 const fieldId=useId()
 const visibleEntries=computed(()=>{
- const order:Record<string,string[]>={GEO_ENTRY:['area','category','answer','measure','location','detail','longitude','latitude','countryCode','dataYear','source','includeInFacts','globeSearch','livePopulation','sortOrder'],GEO_CATEGORY:['area','sortOrder'],ARTICLE:['subject','answer','detail','video','image','listed','sections','example','takeaway','source'],BOOK:['text','author','creatorPersonId'],ARTWORK:['originalTitle','creator','creatorPersonId','creatorInfo','creatorPortrait','date','medium','description','context','lookFor','location','dimensions','image','source','imageCredit','imageSource','imageLicense'],PERSON:['years','role','category','bio','portrait','isArmenian','biographySections','timeline','works','source'],FACT:['category','text','image','source'],EVENT:['year','era','details'],GAME:['difficulty','title','answers','correct','explanation','hint','topic'],MONUMENT:['personId','city','location','image','source','installedYear','openedYear','openedDate','sculptor','architect'],WORK:['personId','index','description','significance','type','date','group','sources'],CATEGORY:['image','cardVideo','heroImage','shortName'],SETTING:['text','homeFreeAccess'],source:['name','url'],image:['src','alt','credit','license','sourceUrl','licenseUrl','fit','position'],details:['intro','sections','facts']}
+ const order:Record<string,string[]>={GEO_ENTRY:['area','category','answer','measure','location','detail','longitude','latitude','countryCode','dataYear','source','includeInFacts','globeSearch','livePopulation','sortOrder'],GEO_CATEGORY:['area','sortOrder'],ARTICLE:['subject','answer','detail','video','image','listed','sections','example','takeaway','source'],BOOK:['text','author','creatorPersonId'],ARTWORK:['originalTitle','creator','creatorPersonId','creatorInfo','creatorPortrait','date','medium','description','context','lookFor','location','dimensions','image','source','imageCredit','imageSource','imageLicense'],PERSON:['years','role','category','bio','portrait','portraitNote','isArmenian','biographySections','timeline','works','source'],FACT:['category','text','image','source'],EVENT:['year','era','details'],GAME:['difficulty','title','answers','correct','explanation','hint','topic'],MONUMENT:['personId','city','location','image','source','installedYear','openedYear','openedDate','sculptor','architect'],WORK:['personId','index','description','significance','type','date','group','sources'],CATEGORY:['image','cardVideo','heroImage','shortName'],SETTING:['text','homeFreeAccess'],source:['name','url'],image:['src','alt','credit','license','sourceUrl','licenseUrl','fit','position'],details:['intro','sections','facts']}
  const keys=[...(order[props.field||props.kind||'']||[]),'title','heading','date','name','text','body','url']
  const rank=(key:string)=>{const i=keys.indexOf(key);return i<0?1000:i}
  // Keep legacy setting values on save without offering controls for a retired statistic.
@@ -32,7 +32,12 @@ const options=computed(()=>{
  if(props.field==='portraitLanguage')return [{value:'hy',label:'Հայերեն'},{value:'en',label:'Անգլերեն'}]
  return []
 })
-function update(key:string|number,value:any){const next=Array.isArray(props.modelValue)?[...props.modelValue]:{...props.modelValue};next[key]=value;if(key==='area'&&props.kind==='GEO_ENTRY')next.category='';if(key==='answers'&&typeof next.correct==='number'){if(value.length<props.modelValue.answers.length)next.correct=Math.max(0,value.indexOf(props.modelValue.answers[next.correct]));else if(next.correct>=value.length)next.correct=0;}emit('update:modelValue',next)}
+function update(key:string|number,value:any){
+ if(props.kind==='PERSON'&&key==='portrait'){
+  emit('update:modelValue',replacePortrait(props.modelValue,value))
+  return
+ }
+ const next=Array.isArray(props.modelValue)?[...props.modelValue]:{...props.modelValue};next[key]=value;if(key==='area'&&props.kind==='GEO_ENTRY')next.category='';if(key==='answers'&&typeof next.correct==='number'){if(value.length<props.modelValue.answers.length)next.correct=Math.max(0,value.indexOf(props.modelValue.answers[next.correct]));else if(next.correct>=value.length)next.correct=0;}emit('update:modelValue',next)}
 function add(){
  const defaults:Record<string,any>={sections:props.kind==='EVENT'?{heading:'',body:''}:props.kind==='ARTICLE'?{title:'',text:'',image:''}:{title:'',text:''},biographySections:{title:'',text:''},timeline:{date:'',text:''},sources:{name:'',url:''}}
  const sample=props.modelValue[0]||defaults[props.field||'']

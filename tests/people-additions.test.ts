@@ -9,7 +9,7 @@ import { getLegacyContent } from '../server/utils/legacyContent'
 test('all published profiles have sourced additions without shifting earlier work URLs', () => {
   const original = [...armenianPeople, kirk].filter(profile => Object.hasOwn(additionalWorks, profile.id))
   const all = [...original, ...directoryPeople]
-  assert.equal(new Set(all.map(person => person.id)).size, 200)
+  assert.equal(new Set(all.map(person => person.id)).size, 201)
   for (const person of all) {
     const extended = extendProfile(person)
     assert.deepEqual(extended.works.slice(0, person.works.length), person.works)

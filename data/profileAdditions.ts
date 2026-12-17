@@ -1,6 +1,7 @@
 // Server-side publication data. Existing work positions are permanent URLs.
 import expandedWorks from '../server/data/personWorkAdditions.json'
 import type { Person, PersonWork } from './personTypes'
+import { reviewedPortrait } from './portraitDisplay'
 import { localPortraits, portraitCredits } from './personPortraits'
 
 export const additionalWorks: Record<string, Record<string, PersonWork>> = {
@@ -677,7 +678,7 @@ export function extendProfile(person: Person): Person {
   const portraitCredit = portraits[person.id]?.portraitCredit ?? person.portraitCredit
     ?? (portrait === localPortraits[person.id] ? portraitCredits[person.id] : undefined)
   const bounds = scans[person.id]
-  return {
+  return reviewedPortrait({
     ...person, portrait, portraitCredit,
     ...(portrait && bounds && portrait === `/images/armenian-people/directory/${person.id}.webp`
       ? { portraitFrame: { src: portrait, bounds } } : {}),
@@ -685,7 +686,7 @@ export function extendProfile(person: Person): Person {
       works: [...new Set([...person.works, ...Object.keys(works)])],
       workInformation: { ...person.workInformation, ...works },
     } : {}),
-  }
+  })
 }
 
 // Additional reading for the original entries that predate per-work sources.

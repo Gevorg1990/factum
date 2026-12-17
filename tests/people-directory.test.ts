@@ -6,11 +6,12 @@ import { biography as kirk } from '../data/biographies/Kirk_Kerkorian_Biography'
 import { directoryPeople, extraMonuments } from '../data/directoryPeople'
 import { personMonuments } from '../data/personMonuments'
 
-test('Armenian directory has exactly 200 distinct profiles, including both Demirchyans', () => {
+test('Armenian directory has exactly 201 distinct profiles, including both Demirchyans', () => {
   const all = [...armenianPeople, ...directoryPeople]
-  assert.equal(all.length, 200)
-  assert.equal(new Set(all.map(p => p.id)).size, 200)
-  assert.equal(new Set(all.map(p => p.name)).size, 200)
+  assert.equal(all.length, 201)
+  assert.equal(new Set(all.map(p => p.id)).size, 201)
+  assert.equal(new Set(all.map(p => p.name)).size, 201)
+  assert.ok(all.some(p => p.id === 'soghomon-tehlirian'))
   assert.ok(!all.some(p => p.id === 'mkhitaryan'))
   for (const [id, name] of [['demirchyan','Դերենիկ Դեմիրճյան'], ['karen-demirchyan','Կարեն Դեմիրճյան'], ['nikol-pashinyan','Նիկոլ Փաշինյան']]) {
     assert.equal(all.find(p => p.id === id)?.name, name)
@@ -44,7 +45,7 @@ test('Armenian people span 15 fields, with full works and a separate page for Mo
   // Kerkorian has a CMS-only portrait, so his record is outside the static portrait list.
   const count = (category:string) => [...all, kirk].filter(person => person.category === category).length
   assert.equal(new Set(all.map(p => p.category)).size, 15)
-  assert.equal(count('Պետական և ռազմական գործիչներ'), 32)
+  assert.equal(count('Պետական և ռազմական գործիչներ'), 33)
   assert.equal(count('Գործարարներ և բարերարներ'), 12)
   for (const field of ['Բժշկություն','Լեզվաբանություն','Հնագիտություն']) {
     assert.equal(count(field), 4, field)
@@ -55,7 +56,9 @@ test('Armenian people span 15 fields, with full works and a separate page for Mo
   const monte = all.find(p => p.id === 'monte-melkonian')
   assert.equal(monte?.name, 'Մոնթե Մելքոնյան')
   assert.equal(monte?.works.length, 3)
-  assert.equal(extraMonuments.filter(m => m.personId === monte?.id).length, 2)
+  assert.deepEqual(extraMonuments.filter(m => m.personId === monte?.id).map(m => m.id).sort(), [
+    'monte-melkonian-mashtots', 'monte-melkonian-vardenis', 'monte-melkonian-victory-park',
+  ])
   assert.ok(!all.some(p => p.id === 'einstein'))
 })
 

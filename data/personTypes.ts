@@ -12,6 +12,8 @@ export interface Person {
   sources?: { name: string; url: string }[]
   source?: { name: string; url: string }
   portrait?: string
+  portraitNote?: string
+  portraitOriginal?: { forPortrait: string; src: string; bounds?: NonNullable<Person['portraitFrame']>['bounds'] }
   portraitFrame?: { src: string; bounds: [number, number, number, number, number, number] }
   portraitCredit?: { label: string; url: string }
   portraitTitle?: string
