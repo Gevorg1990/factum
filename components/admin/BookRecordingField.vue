@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Ear, Trash2, Upload } from 'lucide-vue-next'
 import { bookRecordingMaxBytes, bookRecordingVoices, type VoiceRecordings } from '~/shared/bookRecordings'
+import type { cmsSpeechParts } from '~/utils/cmsSpeech'
 import { uploadRecording } from '~/utils/cmsSpeechClient'
 import type { BiographyVoice } from '~/utils/biographySpeech'
 
-const props = defineProps<{ modelValue?: VoiceRecordings; biography?: boolean; chapter?: boolean; disabled?: boolean }>()
+const props = defineProps<{ modelValue?: VoiceRecordings; biography?: { title: string; data: Parameters<typeof cmsSpeechParts>[2] }; chapter?: boolean; disabled?: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [value: VoiceRecordings] }>()
 const pending = useState('cms-pending-uploads', () => 0)
 const uploading = ref<BiographyVoice>()
@@ -18,11 +19,20 @@ const heading = computed(() => props.biography ? 'Կցել կենսագրութ�
 const controller = new AbortController()
 onBeforeUnmount(() => controller.abort())
 
+const busy = computed(() => !!uploading.value || props.disabled || (!!props.biography && pending.value > 0))
+
+function attachGenerated(voice: BiographyVoice, url: string) {
+  emit('update:modelValue', { ...props.modelValue, [voice]: url })
+  error.value = ''
+  preview.value = voice
+  status.value = 'Sonabo-ի ձայնագրությունը կցված է։ Լսիր այն և հրապարակիր կենսագրությունը։'
+}
+
 async function attach(event: Event, voice: BiographyVoice) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (!file || uploading.value || props.disabled) return
+  if (!file || busy.value) return
   error.value = ''
   status.value = ''
   if (!/\.mp3$/i.test(file.name) || !file.size || file.size > bookRecordingMaxBytes) {
@@ -64,17 +74,19 @@ function detach(voice: BiographyVoice) {
     <h2 :id="headingId">{{ heading }}</h2>
     <p v-if="biography">Կցիր մեկ կամ երկու ձայնագրություն՝ յուրաքանչյուրն առավելագույնը 400 ՄԲ։ Ֆայլը պահվում է հանրային հղումով։ Հրապարակելուց հետո «Լսել կենսագրությունը» բաժնում կհնչեն կցված ձայները։</p>
     <p v-else-if="!chapter">Ընտրիր ամբողջ գրքի պատրաստի ձայնագրությունը։ Ֆայլը վերբեռնվում է հանրային հղումով։</p>
+    <LazyAdminBiographySonabo v-if="biography" :title="biography.title" :data="biography.data"
+      :recordings="modelValue" :disabled="disabled || !!uploading" @ready="attachGenerated" />
     <div v-for="voice in bookRecordingVoices" :key="voice" class="recording-row">
       <strong>{{ labels[voice] }}</strong>
       <div class="recording-actions">
         <label class="recording-action upload">
           <Upload :size="15" aria-hidden="true" />
           {{ uploading === voice ? `Վերբեռնվում է՝ ${percent}%` : modelValue?.[voice] ? 'Փոխել MP3-ը' : 'Ընտրել MP3' }}
-          <input class="sr-only" type="file" accept="audio/mpeg,.mp3" :disabled="!!uploading || disabled" :aria-label="`${labels[voice]} · ընտրել MP3`" @change="attach($event, voice)" />
+          <input class="sr-only" type="file" accept="audio/mpeg,.mp3" :disabled="busy" :aria-label="`${labels[voice]} · ընտրել MP3`" @change="attach($event, voice)" />
         </label>
         <template v-if="modelValue?.[voice]">
           <button type="button" class="recording-action" :aria-expanded="preview === voice" @click="preview = preview === voice ? undefined : voice"><Ear :size="15" /> Լսել</button>
-          <button type="button" class="recording-action remove" :disabled="!!uploading || disabled" :aria-label="`Հեռացնել ${labels[voice]}`" @click="detach(voice)"><Trash2 :size="15" /> Հեռացնել</button>
+          <button type="button" class="recording-action remove" :disabled="busy" :aria-label="`Հեռացնել ${labels[voice]}`" @click="detach(voice)"><Trash2 :size="15" /> Հեռացնել</button>
         </template>
       </div>
       <audio v-if="preview === voice && modelValue?.[voice]" :key="modelValue[voice]" :src="modelValue[voice]" :aria-label="labels[voice]" controls preload="none" />
