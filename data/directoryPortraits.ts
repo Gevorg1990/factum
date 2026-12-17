@@ -850,21 +850,17 @@ export const directoryPortraits: Record<string, Required<Pick<Person, 'portrait'
     }
   },
   "varvara-sahakyan": {
-    portrait: "/images/armenian-people/directory/varvara-sahakyan.webp",
-    portraitFrame: {
-      src: "/images/armenian-people/directory/varvara-sahakyan.webp",
-      bounds: [
-        500,
-        811,
-        34,
-        30,
-        167,
-        231
-      ]
-    },
-    portraitCredit: {
-      label: "Հեղինակն անհայտ է · Wikimedia Commons · Հանրային սեփականություն",
-      url: "https://commons.wikimedia.org/wiki/File:Avetik_Sahakyan_wife_Varvare_Beirut.jpg"
+    "portrait": "/images/armenian-people/directory/varvara-sahakyan.webp",
+    "portraitCredit": {
+      "label": "Women of Armenia · Wikimedia · Ազատ արտոնագիր նշված չէ",
+      "url": "https://en.wikipedia.org/wiki/File:Varvara_Sahakyan.png"
+    }
+  },
+  "soghomon-tehlirian": {
+    "portrait": "/images/armenian-people/directory/soghomon-tehlirian.webp",
+    "portraitCredit": {
+      "label": "The New Armenia, հ․ 13, 1921, էջ 43 · Wikimedia Commons · Հանրային սեփականություն ԱՄՆ-ում",
+      "url": "https://commons.wikimedia.org/wiki/File:Soghomon_Tehlirian_1921.jpg"
     }
   },
   "garegin-pastrmachyan": {

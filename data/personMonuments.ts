@@ -808,6 +808,113 @@ export const kirkKerkorianMonuments: PersonMonument[] = [
 // Additional sites for the CMS directory. Keep the legacy filtered list intact.
 export const directoryMonuments: PersonMonument[] = [
   {
+    "id": "soghomon-tehlirian-maralik",
+    "personId": "soghomon-tehlirian",
+    "name": "Սողոմոն Թեհլիրյանի արձանը Մարալիկում",
+    "city": "Մարալիկ",
+    "location": "Մարալիկի կենտրոնական հրապարակ",
+    "openedYear": 2015,
+    "openedDate": "2015 թ. ապրիլի 22",
+    "sculptor": "Սամվել Պետրոսյան",
+    "image": {
+      "src": "/images/monuments/people/soghomon-tehlirian-maralik.webp",
+      "alt": "Սողոմոն Թեհլիրյան · Մարալիկ · Մարալիկի կենտրոնական հրապարակ",
+      "credit": "Mila Antoni · Wikimedia Commons",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Soghomon_Tehleryan_Statue_in_Maralik.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "fit": "contain"
+    },
+    "source": {
+      "name": "Հետք · Երանուհի Սողոյան",
+      "url": "https://hetq.am/hy/article/59818"
+    }
+  },
+  {
+    "id": "soghomon-tehlirian-gyumri",
+    "personId": "soghomon-tehlirian",
+    "name": "Սողոմոն Թեհլիրյանի կիսանդրին Հաղթանակի զբոսայգում",
+    "city": "Գյումրի",
+    "location": "Հաղթանակի զբոսայգի",
+    "image": {
+      "src": "/images/monuments/people/soghomon-tehlirian-gyumri.webp",
+      "alt": "Սողոմոն Թեհլիրյան · Գյումրի · Հաղթանակի զբոսայգի",
+      "credit": "Armineaghayan · Wikimedia Commons",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Soghomon_Tehleryan.JPG",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "fit": "contain"
+    },
+    "source": {
+      "name": "Հուշարձանի լուսանկար և տեղադրության տվյալներ · 8.1/4.876",
+      "url": "https://commons.wikimedia.org/wiki/File:Soghomon_Tehleryan.JPG"
+    }
+  },
+  {
+    "id": "soghomon-tehlirian-yerevan",
+    "personId": "soghomon-tehlirian",
+    "name": "Սողոմոն Թեհլիրյանի կիսանդրին Աջափնյակում",
+    "city": "Երևան",
+    "location": "Աջափնյակ, Շինարարների, Էստոնական և Առաքելյան փողոցների խաչմերուկի հարավարևմտյան կողմ",
+    "installedYear": 2003,
+    "sculptor": "Լևոն Թոքմաջյան",
+    "image": {
+      "src": "/images/monuments/people/soghomon-tehlirian-yerevan.webp",
+      "alt": "Սողոմոն Թեհլիրյան · Երևան · Աջափնյակ, Շինարարների, Էստոնական և Առաքելյան փողոցների խաչմերուկի հարավարևմտյան կողմ",
+      "credit": "Visit Yerevan",
+      "sourceUrl": "https://www.visityerevan.am/places/details/444/am/",
+      "license": "Ազատ արտոնագիր նշված չէ",
+      "licenseUrl": "https://www.visityerevan.am/places/details/444/am/",
+      "fit": "contain"
+    },
+    "source": {
+      "name": "Visit Yerevan · պետական ցուցիչ 1.1.17",
+      "url": "https://www.visityerevan.am/places/details/444/am/"
+    }
+  },
+  {
+    "id": "soghomon-tehlirian-marseille",
+    "personId": "soghomon-tehlirian",
+    "name": "Սողոմոն Թեհլիրյանի կիսանդրին Մարսելում",
+    "city": "Մարսել",
+    "location": "Բոմոն թաղամաս, Մարսել, Ֆրանսիա",
+    "openedYear": 2024,
+    "openedDate": "2024 թ. մարտի 15",
+    "image": {
+      "src": "/images/monuments/people/soghomon-tehlirian-marseille.webp",
+      "alt": "Սողոմոն Թեհլիրյան · Մարսել · Բոմոն թաղամաս, Մարսել, Ֆրանսիա",
+      "credit": "Hayrenadarc · Wikimedia Commons",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Soghomon_Tehlirian_Marseilles.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "fit": "contain"
+    },
+    "source": {
+      "name": "Alpha News · բացման լուսաբանում",
+      "url": "https://alphanews.am/en/statue-honoring-soghomon-tehlirian-inaugurated-in-frances-marseille/"
+    }
+  },
+  {
+    "id": "soghomon-tehlirian-fresno",
+    "personId": "soghomon-tehlirian",
+    "name": "Սողոմոն Թեհլիրյանի գերեզմանի հուշարձանը",
+    "city": "Ֆրեզնո",
+    "location": "Մասիս-Արարատ հայկական գերեզմանատուն, Ֆրեզնո, Կալիֆոռնիա, ԱՄՆ",
+    "image": {
+      "src": "/images/monuments/people/soghomon-tehlirian-fresno.webp",
+      "alt": "Սողոմոն Թեհլիրյան · Ֆրեզնո · Մասիս-Արարատ հայկական գերեզմանատուն, Ֆրեզնո, Կալիֆոռնիա, ԱՄՆ",
+      "credit": "Asost · Wikimedia Commons",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Soghomon_Tehlirian_Monument_Fresno_CA_March_20_2022.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "fit": "contain"
+    },
+    "source": {
+      "name": "Ֆրեզնոյի հայկական թանգարան",
+      "url": "https://armof.org/tours/monuments-tour/"
+    }
+  },
+  {
     id: "hovhannes-lazaryan-moscow",
     personId: "hovhannes-lazaryan",
     name: "Լազարյան ճեմարանի հիմնադիրների հուշասյունը",

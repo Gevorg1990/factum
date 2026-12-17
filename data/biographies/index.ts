@@ -162,6 +162,7 @@ import { biography as karenKarapetyan } from './Karen_Karapetyan_Biography'
 import { biography as anahitAghabekyan } from './Anahit_Aghabekyan_Biography'
 import { biography as perchuhiPartizpanyanBarseghyan } from './Perchuhi_Partizpanyan_Barseghyan_Biography'
 import { biography as katarineZalyanManukyan } from './Katarine_Zalyan_Manukyan_Biography'
+import { biography as soghomonTehlirian } from './Soghomon_Tehlirian_Biography'
 import { biography as varvaraSahakyan } from './Varvara_Sahakyan_Biography'
 import { biography as gareginPastrmachyan } from './Garegin_Pastrmachyan_Biography'
 import { biography as mikayelPapajanyan } from './Mikayel_Papajanyan_Biography'
@@ -265,6 +266,7 @@ export const directoryBiographies = [
   perchuhiPartizpanyanBarseghyan,
   katarineZalyanManukyan,
   varvaraSahakyan,
+  soghomonTehlirian,
   gareginPastrmachyan,
   mikayelPapajanyan,
   tovmasNazarbekyan,
