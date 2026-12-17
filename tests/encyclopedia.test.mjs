@@ -31,6 +31,18 @@ test('every encyclopedia subject and collection has distinct complete answers in
   }
 })
 
+test('paired questions name their subject when shown on their own', () => {
+  const reference = /^(?:Ինչո՞ւ|Ինչպե՞ս|Ի՞նչ|Որտե՞ղ|Ե՞րբ|Ինչո՞վ) (?:(?:է|են|էր|էին) )?(?:այն|նա|նրա|դրա|այդ|դա|դրանք|դրանց|նրանք|նրանց|այնտեղ)(?: |$)/u
+  for (const item of allEncyclopediaQuestions.filter(q => q.id.endsWith('-b'))) {
+    assert.doesNotMatch(item.title, reference, item.id)
+  }
+  const topic = allEncyclopediaQuestions.find(item => item.id === 'nature-foundation-40-a')
+  const shells = allEncyclopediaQuestions.find(item => item.id === 'nature-foundation-40-b')
+  assert.match(shells.title, /օվկիանոսի թթվայնացում/u)
+  assert.match(shells.answer, /կարբոնատ իոն/u)
+  assert.ok(topic.detail.includes(shells.title))
+})
+
 test('subject pagination, CMS catalog search, reading and saved filters work together', async () => {
   const { descriptor, errors } = parse(readFileSync(new URL('../pages/subjects/[slug].vue', import.meta.url), 'utf8'))
   assert.deepEqual(errors, [])
