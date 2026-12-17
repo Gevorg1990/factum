@@ -24,16 +24,6 @@ const selectedBook=ref<LibraryBook|null>(null)
 const revealingShelfKey=computed(()=>keyFragmentAvailable.value&&!!selectedBook.value&&selectedBook.value.id===props.shelfKeyBookId)
 const pullouts=new Map<string,ReturnType<typeof createBookPullout>>()
 let selectedCopy:string|undefined
-const showingBack=ref(false)
-const backTone=ref('')
-function turnBook(){
- const book=selectedBook.value
- const copy=selectedCopy && pullouts.get(selectedCopy)
- if(!book || !copy)return
- showingBack.value=!showingBack.value
- backTone.value=copy.mesh.userData.bindingColor || book.color
- copy.setBack(showingBack.value)
-}
 const doorAimed=ref(false)
 const gazeProgress=ref(0)
 let doorLookStarted:number|undefined
@@ -231,20 +221,29 @@ function findSecretEntry(shelf:number){
  return started
 }
 function openSecretLock(){
- if(chamberPosition.value!=='hall'||props.secretOpen)return
+ if(chamberPosition.value!=='hall'||props.secretOpen||props.paused)return
  closeBook()
  clearInput()
  if(document.fullscreenElement===host.value)void document.exitFullscreen().catch(()=>{})
  if(document.pointerLockElement===renderer?.domElement)document.exitPointerLock()
  atSecretDoor.value=true
- if(!props.doorUnlocked){emit('door');return}
- if(doorClosed.value){doorClosed.value=false;return}
+ if(!secretDoorOpen.value){
+  doorClosed.value=false
+  emit('door')
+  return
+ }
+ enterThroughDoor()
+}
+function enterThroughDoor(){
+ if(!secretDoorOpen.value||props.secretOpen||props.paused||chamberPosition.value!=='hall')return
+ atSecretDoor.value=true
  void requestCameraAndEnter()
 }
 function toggleSecretDoor(){
  if(!props.doorUnlocked||chamberPosition.value!=='hall')return
- doorClosed.value=!doorClosed.value
- if(doorClosed.value)stopEntryCamera()
+ if(doorClosed.value){openSecretLock();return}
+ doorClosed.value=true
+ stopEntryCamera()
 }
 function leaveSecretRoom(){
  if(chamberPosition.value!=='inside')return
@@ -346,7 +345,14 @@ function visit(shelf:number){
  if(beginJourney(point.x,point.z))lookAt=new THREE.Vector3(target.x,4.85,target.z)
  host.value?.focus({preventScroll:true})
 }
-function keyDown(e:KeyboardEvent){if(props.paused||chamberPosition.value!=='hall')return;if(e.code==='Escape'&&selectedBook.value){closeBook();return}if(!host.value?.contains(document.activeElement)&&!locked.value)return;const key=e.code;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)){e.preventDefault();atSecretDoor.value=false;if(!walking.value)enter();keys.add(key);journey=undefined;touring.value=false;lookAt=undefined}}
+function keyDown(e:KeyboardEvent){
+ if(props.paused||props.secretOpen||chamberPosition.value!=='hall')return
+ if(e.key==='Enter'&&atSecretDoor.value&&e.target===host.value){
+  e.preventDefault()
+  if(!e.repeat)openSecretLock()
+  return
+ }
+ if(e.code==='Escape'&&selectedBook.value){closeBook();return}if(!host.value?.contains(document.activeElement)&&!locked.value)return;const key=e.code;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)){e.preventDefault();atSecretDoor.value=false;if(!walking.value)enter();keys.add(key);journey=undefined;touring.value=false;lookAt=undefined}}
 function focusBook(id:string){
  const mesh=pickableBooks.find(mesh=>mesh.userData.bookId===id) as THREE.InstancedMesh|undefined
  if(!mesh||chamberPosition.value!=='hall')return false
@@ -412,7 +418,7 @@ function showShelfTargets(){
  shelfDrag.slots=slots;shelfDrag.markers=markers
 }
 function pointerDown(e:PointerEvent){
- if(e.button!==0||down||chamberMoving.value)return
+ if(e.button!==0||down||props.secretOpen||chamberMoving.value)return
  if(mobile.value)gazeKey=undefined
  host.value?.focus({preventScroll:true});down={x:e.clientX,y:e.clientY,id:e.pointerId,travel:0,dragging:false};renderer?.domElement.setPointerCapture(e.pointerId)
  if(chamberPosition.value==='inside')return
@@ -480,10 +486,9 @@ function pointerUp(event:PointerEvent){
  if(click&&chamberPosition.value==='hall'){
   clearTimeout(clickTimer)
   const hit=pickHallTarget(event.clientX,event.clientY)
-  if(hit&&props.doorUnlocked&&isSecretDoor(hit.object)){openSecretLock();return}
+  if(hit&&isSecretDoor(hit.object)){openSecretLock();return}
   if(hit)clickTimer=setTimeout(()=>{
    if(hit.object===keyFragment)collectKeyFragment()
-   else if(isSecretDoor(hit.object))openSecretLock()
    else toggleBookCopy(hit)
   },240)
  }
@@ -511,7 +516,6 @@ function approachPoint(clientX:number,clientY:number){
  }
 }
 function closeBook(){
- showingBack.value=false
  if(selectedCopy)pullouts.get(selectedCopy)?.setOpen(false)
  keyFragmentVisible.value=false
  if(keyFragment)keyFragment.visible=false
@@ -783,7 +787,7 @@ onUnmounted(()=>{
  scene?.traverse(object=>{if(object instanceof THREE.Mesh||object instanceof THREE.Points||object instanceof THREE.Sprite){if(!(object instanceof THREE.Sprite))geometries.add(object.geometry);for(const material of Array.isArray(object.material)?object.material:[object.material]){materials.add(material);for(const value of Object.values(material))if(value instanceof THREE.Texture)textures.add(value)}}})
  geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());environmentTarget?.dispose();renderer?.dispose();renderer?.domElement.remove()
 })
-defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive})
+defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterThroughDoor,enterArchive})
 </script>
 <template>
  <div ref="host" class="grand-hall" :class="{'white-room-fullscreen':whiteRoomFullscreen}" tabindex="0" :aria-label="mobile?'Վիրտուալ գրադարան․ գիրքը ընտրելու համար կենտրոնի կետը պահիր դրա վրա մեկ վայրկյան':'Վիրտուալ գրադարան․ WASD կամ սլաքներով քայլիր, մկնիկը քաշելով նայիր շուրջդ, մկնիկը կազմի վրա պահելով ճանաչիր գիրքը'" :aria-describedby="doorUnlocked&&atSecretDoor&&chamberPosition==='hall'?'door-camera-details':undefined" @keydown.enter.self.prevent="doorUnlocked&&atSecretDoor&&openSecretLock()">
@@ -795,7 +799,7 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
   <div v-if="failed" class="hall-loading"><Landmark :size="36"/><strong>3D սրահը չհաջողվեց բացել</strong><span>Փորձիր թարմացնել էջը կամ միացնել բրաուզերի գրաֆիկական արագացումը։</span></div>
   <template v-if="!loading&&!failed">
    <div v-show="chamberPosition!=='inside'||viewingArchive" class="hall-badge"><i/>{{chamberPosition==='inside'?'ԳՐՔԵՐԻ ԳԱՂՏՆԻ ՍԵՆՅԱԿ':'COGNITIO · ԳՐԱԴԱՐԱՆԻ ՄԵԾ ՍՐԱՀ'}}<span v-if="chamberPosition!=='inside'">ՍՐԱՀ 01</span></div>
-   <div v-if="atSecretDoor&&!selectedBook&&chamberPosition==='hall'" class="hall-buttons hall-door-action">
+   <div v-if="atSecretDoor&&!selectedBook&&!secretOpen&&chamberPosition==='hall'" class="hall-buttons hall-door-action">
     <button v-if="!doorUnlocked" type="button" class="enter-button" @click="openSecretLock"><DoorClosed :size="17" aria-hidden="true"/>Բացել փականը</button>
     <button v-else type="button" @click="toggleSecretDoor"><DoorClosed :size="17" aria-hidden="true"/>{{secretDoorOpen?'Փակել դուռը':'Բացել դուռը'}}</button>
    </div>
@@ -819,13 +823,9 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
      </div>
     </header>
     <div class="book-panel-summary">
-     <button type="button" class="turn-book" :aria-pressed="showingBack" aria-label="Շրջել գիրքը" @click="turnBook">
-      <span class="book-cover-frame" :class="{ 'back-visible': showingBack }">
-       <BookFace :src="selectedBook.cover" :alt="selectedBook.title"/>
-       <span class="plain-back" :style="{backgroundColor:backTone}"></span>
-      </span>
-      <span class="turn-label"><RotateCcw :size="14" aria-hidden="true"/>{{ showingBack ? 'Դիմերեսը' : 'Շրջել գիրքը' }}</span>
-     </button>
+     <span class="book-cover-frame">
+      <BookFace :src="selectedBook.cover" :alt="selectedBook.title"/>
+     </span>
      <div class="book-panel-title"><small>{{libraryTopics.find(topic=>topic.id===selectedBook?.topic)?.short}}</small><h2>{{selectedBook.title}}</h2><p>{{selectedBook.author}}</p><span class="book-language">Հայերեն</span></div></div>
     <p class="book-panel-description">{{selectedBook.description}}</p>
     <LibraryBookActions panel :book="selectedBook" :saved="library.includes(selectedBook.id)"
@@ -833,7 +833,7 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
     <button type="button" class="book-return-action" @click="closeBook"><ArrowLeft :size="16" aria-hidden="true"/>Գիրքը դնել դարակում</button>
    </aside>
    <aside v-if="hovered&&!selectedBook" class="book-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><BookFace :src="hovered.cover" :alt="hovered.title"/><div><small>{{libraryTopics.find(topic=>topic.id===hovered?.topic)?.short}}</small><strong>{{hovered.title}}</strong><span>{{hovered.author}}</span></div></aside>
-   <aside v-if="doorAimed&&!selectedBook" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><DoorClosed :size="19"/><strong>Ուզո՞ւմ եք տեսնել հրաշք։ Փորձեք բացել դուռը։</strong></aside>
+   <aside v-if="doorAimed&&!selectedBook&&!secretOpen" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><DoorClosed :size="19"/><strong>{{secretDoorOpen?'Սեղմիր լույսին՝ սենյակ մտնելու համար։':'Ուզո՞ւմ եք տեսնել հրաշք։ Փորձեք բացել դուռը։'}}</strong></aside>
    <aside v-if="keyFragmentAimed&&keyFragmentVisible" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><KeyRound :size="19"/><strong>Բանալու կես</strong></aside>
    <div v-if="chamberPosition==='hall'&&(locked||(mobile&&(!selectedBook||keyFragmentVisible)))" class="hall-crosshair" :class="{'hall-crosshair-touch':mobile,'is-aimed':mobile&&(hovered||doorAimed||keyFragmentAimed)}" aria-hidden="true"><AimProgressRing v-if="mobile&&gazeProgress>0" :progress="gazeProgress"/></div>
    <div v-if="chamberPosition==='hall'" class="hall-bottom"><div class="hall-instructions"><Move :size="15"/><span>{{mobile?'Նշակետը պահիր գրքի վրա 1 վրկ · Քաշելով՝ նայել · Լծակով՝ քայլել':locked?'Քլիք՝ ընտրել գիրքը · WASD՝ քայլել · Esc՝ ազատել մկնիկը':'Քլիք՝ ընտրել գիրքը · WASD՝ քայլել · Քաշելով՝ նայել'}}</span></div></div>
@@ -908,13 +908,4 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterArchive
 }
 .book-panel-summary .book-cover-frame .book-face{border-radius:3px 2px 2px 3px;box-shadow:1px 2px 3px #0007}
 
-.turn-book{display:grid;justify-items:center;gap:10px;padding:0;border:0;background:transparent;cursor:pointer;perspective:640px}
-.turn-book:focus-visible{outline:2px solid #f3ce8a;outline-offset:5px;border-radius:5px}
-.turn-label{display:flex;align-items:center;gap:5px;min-height:24px;color:#e2c58e;font-size:11px}
-.turn-book:hover .turn-label{color:#ffedcb}
-.book-panel-summary .turn-book .book-cover-frame{transform-style:preserve-3d;isolation:auto;overflow:visible;transform:rotateY(0)}
-.turn-book .book-cover-frame .book-face,.turn-book .plain-back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.turn-book .plain-back{transform:rotateY(180deg);border-radius:2px 3px 3px 2px;box-shadow:inset 1px 1px 1px #ffffff22,inset -1px -1px 1px #140d0633}
-.book-panel-summary .turn-book .book-cover-frame.back-visible{transform:rotateY(180deg)}
-@media(prefers-reduced-motion:no-preference){.turn-book .book-cover-frame{transition:transform .45s ease}}
 </style>

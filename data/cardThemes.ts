@@ -1,6 +1,11 @@
-import { FlaskConical, Atom, Orbit, Landmark, Leaf, Cpu, Dna, Globe2, Calculator, Languages, Film, Music, Users, BookOpen, BookOpenCheck, Grid3X3, LibraryBig, HeartPulse, Wallet } from 'lucide-vue-next'
+import { FlaskConical, Atom, Orbit, Landmark, Leaf, Cpu, Dna, Globe2, Calculator, Languages, Film, Music, Users, BookOpen, BookOpenCheck, Grid3X3, LibraryBig, HeartPulse, Wallet, Palette, MountainSnow, Waves, Lightbulb, Church } from 'lucide-vue-next'
 
 export const cardThemes = {
+  'art-architecture': { color:'#fb9b85', icon:Palette },
+  'armenian-heritage': { color:'#f8ba63', icon:Church },
+  'water-oceans': { color:'#45d3e6', icon:Waves },
+  'earth-forces': { color:'#93d9b6', icon:MountainSnow },
+  'everyday-science': { color:'#ffd66f', icon:Lightbulb },
   chemistry: { color:'#34d399', icon:FlaskConical },
   physics: { color:'#38bdf8', icon:Atom },
   space: { color:'#a78bfa', icon:Orbit },

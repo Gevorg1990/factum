@@ -4,8 +4,8 @@ import {ArrowLeft,BookOpen,ChevronDown,ChevronUp,Compass,Feather,KeyRound,LockKe
 import type {LibraryBook} from '~/data/library/catalog'
 import {hallKeyBookId,hiddenBookKey,hiddenHallKey,useChamberProgress} from '~/utils/library/chamberProgress'
 
-const props=defineProps<{open:boolean;unlocked:boolean;books:readonly LibraryBook[];keyBook?:LibraryBook;shelfKeyBook?:LibraryBook;hallUnavailable?:boolean}>()
-const emit=defineEmits<{close:[];unlock:[];book:[id:string,listen:boolean]}>()
+const props=defineProps<{open:boolean;doorPrompt?:boolean;unlocked:boolean;books:readonly LibraryBook[];keyBook?:LibraryBook;shelfKeyBook?:LibraryBook;hallUnavailable?:boolean}>()
+const emit=defineEmits<{close:[];enter:[];unlock:[];book:[id:string,listen:boolean]}>()
 const dialog=ref<HTMLDialogElement>()
 const roomHeading=ref<HTMLElement>(), spellHeading=ref<HTMLElement>()
 const objects=[
@@ -55,7 +55,7 @@ function stopDialDrag(event:PointerEvent){
  if(dialDrag?.pointer===event.pointerId)dialDrag=undefined
 }
 const selected=ref<(typeof objects)[number]>()
-const {has,grant,error:progressError,sync:syncProgress}=useChamberProgress()
+const {has,grant,ready:progressReady,error:progressError,sync:syncProgress}=useChamberProgress()
 const solved=computed(()=>objects.filter(item=>has('key:'+item.id)).map(item=>item.id))
 const nextPuzzle=computed(()=>objects.find(item=>!solved.value.includes(item.id))?.id)
 const answerFeedback=ref('')
@@ -208,8 +208,15 @@ onBeforeUnmount(stopListening)
      <button type="button" class="secret-close" aria-label="Վերադառնալ սրահ" @click="close"><X :size="22"/></button>
 
    </header>
-   <p v-if="progressError" role="status">Չհաջողվեց պահպանել առաջընթացը։ <button type="button" class="puzzle-hint" @click="syncProgress">Կրկին փորձել</button></p>
-   <div v-if="!unlocked" class="secret-lock" :class="{'is-spell':allKeysFound}">
+   <p v-if="progressError" role="status">Չհաջողվեց համաժամացնել առաջընթացը։ <button type="button" class="puzzle-hint" @click="syncProgress">Կրկին փորձել</button></p>
+   <template v-if="!progressReady">
+    <p v-if="!progressError" role="status">Ստուգում ենք գտնված բանալիները…</p>
+   </template>
+   <div v-else-if="unlocked&&doorPrompt">
+    <p>Դուռը բաց է։ Սենյակում կարող ես տեսնել քո արտացոլանքը, եթե թույլատրես տեսախցիկի օգտագործումը։ Կարող ես մտնել նաև առանց տեսախցիկի։</p>
+    <button type="button" class="secret-return" @click="emit('enter')">Մտնել սենյակ</button>
+   </div>
+   <div v-else-if="!unlocked" class="secret-lock" :class="{'is-spell':allKeysFound}">
     <p v-if="!allKeysFound" class="lock-clue">{{ needsBookKey ? 'Լուծիր երեք հանելուկները և գտիր չորրորդ բանալու երկու թաքցված կեսերը։ Այդպես կկարողանաս բացել դուռը։' : 'Լուծիր երեք հանելուկները և գտիր դռան բանալիները։' }}</p>
     <div class="lock-slots" role="status" :aria-label="`Գտած բանալիներ՝ ${keyCount} / ${totalKeys}`">
      <KeyRound v-for="position in totalKeys" :key="position" :size="24" :class="{lit:position<=keyCount}" aria-hidden="true"/>

@@ -62,14 +62,21 @@ async function finishCatalog(){
   catalogError.value=true
  }finally{loadingCatalog.value=false}
 }
-const hall=ref<{visit:(index:number)=>void;reset:()=>void;focusBook:(id:string)=>boolean;findSecretEntry:(shelf:number)=>boolean;leaveSecretRoom:()=>void}>(),active=ref<number|null>(null),ready=ref(false)
+const hall=ref<{visit:(index:number)=>void;reset:()=>void;focusBook:(id:string)=>boolean;findSecretEntry:(shelf:number)=>boolean;leaveSecretRoom:()=>void;enterThroughDoor:()=>void}>(),active=ref<number|null>(null),ready=ref(false)
 const {has,grant,ready:chamberProgressReady,error:chamberProgressError,sync:syncChamberProgress}=useChamberProgress()
 const secretOpen=ref(false),secretVisited=ref(false)
 const hallUnavailable=ref(false)
 const doorUnlocked=computed(()=>has('door'))
-function openSecretRoom(){
- if(!chamberProgressReady.value){void syncChamberProgress();return}
+const doorPrompt=ref(false)
+function openSecretRoom(fromDoor=false){
+ doorPrompt.value=fromDoor
+ if(!chamberProgressReady.value)void syncChamberProgress()
  secretVisited.value=true;secretOpen.value=true
+}
+async function enterThroughDoor(){
+ secretOpen.value=false
+ await nextTick()
+ hall.value?.enterThroughDoor()
 }
 function unlockSecretRoom(){
  grant('door')
@@ -223,9 +230,9 @@ useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
  <main class="grand-library-page">
   <div class="library-path"><NuxtLink to="/"><ArrowLeft :size="14"/>Գլխավոր</NuxtLink><span>COGNITIO · ՎԻՐՏՈՒԱԼ ԳՐԱԴԱՐԱՆ</span><span class="room-number">ԱՌԱՋԻՆ ՍՐԱՀ</span></div>
   <header class="library-title"><div><p class="library-kicker">ՄԻ ՏԱՐԱԾՔ, ՀԱԶԱՐ ԱՇԽԱՐՀ</p><h1>Գիտելիքի <em>մեծ սրահը</em></h1><p class="library-subtitle">Մարմարե սյուների ու ոսկեգույն գմբեթի ներքո՝ քո հաջորդ բացահայտումը։</p></div><div class="library-seal" aria-hidden="true"><Landmark :size="32" :stroke-width="1"/><span>COGNITIO</span></div></header>
-  <section ref="roomFrame" class="grand-library-frame" aria-label="Գրադարանի ինտերակտիվ 3D միջավայր"><ClientOnly><SiteLoader v-if="waitingForCatalog" label="Բացվում է գրադարանը…" /><LazyLibraryGrandHall v-else :key="hallBooks.length" ref="hall" :books="hallBooks" :shelf-key-book-id="shelfKeyBook?.id" :paused="Boolean(reader)" :secret-open="secretOpen" :door-unlocked="doorUnlocked" :has-hidden-key="Boolean(hiddenKeyBook)" @legacy="openSecretRoom" @ready="onHallReady" @error="hallUnavailable=true" @door="openSecretRoom" @read="readBook" @listen="id=>readBook(id,'resume',true)"/><template #fallback><SiteLoader label="Բացվում է գրադարանը…" /></template></ClientOnly></section>
-  <LazyLibrarySecretRoom v-if="secretVisited" :open="secretOpen" :unlocked="doorUnlocked" :books="libraryBooks" :key-book="hiddenKeyBook" :shelf-key-book="shelfKeyBook" :hall-unavailable="hallUnavailable" @close="closeSecretRoom" @unlock="unlockSecretRoom" @book="readDiscoveredBook"/>
-  <p v-if="chamberProgressError" role="status">Չհաջողվեց համաժամացնել գաղտնի սենյակի առաջընթացը։ <button type="button" @click="syncChamberProgress">Կրկին փորձել</button></p>
+  <section ref="roomFrame" class="grand-library-frame" aria-label="Գրադարանի ինտերակտիվ 3D միջավայր"><ClientOnly><SiteLoader v-if="waitingForCatalog" label="Բացվում է գրադարանը…" /><LazyLibraryGrandHall v-else :key="hallBooks.length" ref="hall" :books="hallBooks" :shelf-key-book-id="shelfKeyBook?.id" :paused="Boolean(reader)" :secret-open="secretOpen" :door-unlocked="doorUnlocked" :has-hidden-key="Boolean(hiddenKeyBook)" @legacy="openSecretRoom()" @ready="onHallReady" @error="hallUnavailable=true" @door="openSecretRoom(true)" @read="readBook" @listen="id=>readBook(id,'resume',true)"/><template #fallback><SiteLoader label="Բացվում է գրադարանը…" /></template></ClientOnly></section>
+  <LazyLibrarySecretRoom v-if="secretVisited" :open="secretOpen" :door-prompt="doorPrompt" @enter="enterThroughDoor" :unlocked="doorUnlocked" :books="libraryBooks" :key-book="hiddenKeyBook" :shelf-key-book="shelfKeyBook" :hall-unavailable="hallUnavailable" @close="closeSecretRoom" @unlock="unlockSecretRoom" @book="readDiscoveredBook"/>
+  <p v-if="chamberProgressError&&!secretOpen" role="status">Չհաջողվեց համաժամացնել գաղտնի սենյակի առաջընթացը։ <button type="button" @click="syncChamberProgress">Կրկին փորձել</button></p>
   <p v-if="targetNotice" role="status">{{targetNotice}}</p>
   <nav class="library-room-nav" aria-label="Մոտենալ գրադարանի բաժիններին">
    <button type="button" class="library-all-room" :disabled="!ready" :class="{active:active===null}" :aria-pressed="active===null" @click="active=null;hall?.reset()"><Columns3 :size="18"/><span>Ամբողջ սրահը</span></button>
