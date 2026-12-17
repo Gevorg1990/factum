@@ -18,6 +18,7 @@ export interface Person {
   portraitLanguage?: 'hy' | 'en'
   biographySections?: { title: string; text: string }[]
   timeline?: { date: string; text: string }[]
+  audioRecordings?: import('../shared/bookRecordings').VoiceRecordings
   biographyDocument?: { name: string; url: string }
   workInformation?: Record<string, PersonWork>
 }

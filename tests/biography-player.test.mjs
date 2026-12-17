@@ -9,7 +9,7 @@ const { descriptor } = parse(readFileSync(new URL('../components/BiographyReader
 const script = compileScript(descriptor, { id: 'biography-player-test' })
 const code = ts.transpileModule(script.content, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
 const tick = () => new Promise(resolve => setImmediate(resolve))
-function setup(personId = 'hambardzumyan') {
+function setup(personId = 'hambardzumyan', audioRecordings) {
   const mounted = [], unmounted = [], requests = [], statusRequests = []
   let fetcher = async () => ({ ok: true, blob: async () => new Blob(['audio']) })
   const exports = {}
@@ -20,7 +20,7 @@ function setup(personId = 'hambardzumyan') {
     fetch: async (...args) => { requests.push(args); return fetcher(...args) },
     URL, AbortController, Blob, DOMException,
   })
-  const reader = exports.default.setup({ person: { id: personId } }, { expose() {} })
+  const reader = exports.default.setup({ person: { id: personId, audioRecordings } }, { expose() {} })
   const audio = { plays: 0, async play() { this.plays++ }, pause() {}, load() {}, removeAttribute() {} }
   reader.player.value = audio
   mounted.forEach(fn => fn())
@@ -58,4 +58,44 @@ test('each profile sends its person ID for both metadata and narration', async (
     assert.equal(JSON.parse(app.requests[0][1].body).personId, personId)
     app.dispose()
   }
+})
+
+test('one uploaded voice streams on demand without requesting generated audio', async () => {
+  const female = 'https://example.public.blob.vercel-storage.com/factum/biography-audio/11111111-2222-3333-4444-555555555555.mp3'
+  const app = setup('komitas', { female })
+  await tick()
+  assert.equal(app.reader.voice.value, 'female')
+  assert.equal(app.reader.voices.value.length, 1)
+  assert.equal(app.audio.src, undefined)
+  await app.reader.play()
+  assert.equal(app.audio.src, female)
+  assert.equal(app.reader.state.value, 'reading')
+  app.reader.pause()
+  app.reader.speed.value = 1.5
+  await app.reader.play()
+  assert.equal(app.audio.playbackRate, 1.5)
+  assert.equal(app.audio.plays, 2)
+  app.reader.next()
+  assert.equal(app.reader.state.value, 'idle')
+  assert.equal(app.statusRequests.length + app.requests.length, 0)
+  app.dispose()
+})
+test('voice selection stops the previous file and the next play streams only the chosen voice', async () => {
+  const male = 'https://example.public.blob.vercel-storage.com/factum/biography-audio/11111111-2222-3333-4444-555555555555.mp3'
+  const female = male.replace('11111111','22222222')
+  const app = setup('tumanyan', { male, female })
+  await app.reader.play()
+  assert.equal(app.audio.src, male)
+  app.reader.voice.value = 'female'
+  await tick()
+  assert.equal(app.reader.state.value, 'idle')
+  assert.equal(app.audio.plays, 1)
+  await app.reader.play()
+  assert.equal(app.audio.src, female)
+  app.audio.error = { code: 2 }
+  app.reader.playbackError()
+  assert.equal(app.reader.state.value, 'idle')
+  assert.ok(app.reader.error.value)
+  assert.equal(app.statusRequests.length + app.requests.length, 0)
+  app.dispose()
 })

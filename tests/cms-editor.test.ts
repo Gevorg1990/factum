@@ -97,3 +97,17 @@ test('Armenian library books save without publication metadata and still validat
  assert.throws(()=>withChapters([chapter,chapter]))
  assert.throws(()=>withChapters([{...chapter,recordings:{male:recording+'?x=1'}}]))
 })
+
+test('CMS preserves biography voice attachments and isolates book, photo and external paths', () => {
+  const form = newContent('PERSON')
+  form.title = 'Հովհաննես Թումանյան'
+  const male = 'https://media.public.blob.vercel-storage.com/factum/biography-audio/01234567-89ab-cdef-0123-456789abcdef.mp3'
+  const female = male.replace('01234567', '12345678')
+  const save = (audioRecordings: unknown) => parseContent(prepareContent(editorRecord({
+    ...form, data: { ...form.data, audioRecordings },
+  }))).data.audioRecordings
+  for (const files of [undefined, {}, { male }, { female }, { male, female }]) assert.deepEqual(save(files), files)
+  for (const invalid of [{ male: male + '?bad=1' }, { female: female.replace('biography-audio', 'book-audio') },
+    { male: male.replace('biography-audio', 'portraits') }, { male: 'https://example.com/voice.mp3' },
+    { male: male.replace('.mp3', '.wav') }, { other: female }]) assert.throws(() => save(invalid))
+})

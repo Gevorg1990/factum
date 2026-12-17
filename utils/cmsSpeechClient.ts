@@ -28,9 +28,13 @@ export async function fetchCmsSpeechPart(text: string, voice: BiographyVoice, pr
   return audio
 }
 
-export async function uploadBookRecording(audio: Blob, onProgress: (percentage: number) => void, signal?: AbortSignal) {
+export function uploadBookRecording(audio: Blob, onProgress: (percentage: number) => void, signal?: AbortSignal) {
+  return uploadRecording('book', audio, onProgress, signal)
+}
+
+export async function uploadRecording(kind: 'book' | 'biography', audio: Blob, onProgress: (percentage: number) => void, signal?: AbortSignal) {
   const { upload } = await import('@vercel/blob/client')
-  const blob = await upload(`factum/book-audio/${crypto.randomUUID()}.mp3`, audio, {
+  const blob = await upload(`factum/${kind}-audio/${crypto.randomUUID()}.mp3`, audio, {
     access: 'public', contentType: 'audio/mpeg', handleUploadUrl: '/api/admin/book-audio-token',
     multipart: audio.size >= 100 * 1024 * 1024,
     onUploadProgress: value => onProgress(Math.round(value.percentage)),

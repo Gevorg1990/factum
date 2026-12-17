@@ -1,30 +1,38 @@
 import type { BiographyVoice } from '../utils/biographySpeech'
 
-export type BookRecordings = Partial<Record<BiographyVoice, string>>
+export type VoiceRecordings = Partial<Record<BiographyVoice, string>>
+export type BookRecordings = VoiceRecordings
 export type BookAudioChapter = { id: string; title: string; recordings: BookRecordings }
 export const bookRecordingVoices = ['male', 'female'] as const
 export const bookRecordingMaxBytes = 400 * 1024 * 1024
 export const bookAudioChapterLimit = 200
 export const bookAudioChapterTitleLimit = 160
 
-const pathname = /^(?:factum\/book-audio\/)[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.mp3$/
+const filename = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.mp3$/
 const host = /^[a-z0-9]+\.public\.blob\.vercel-storage\.com$/
 
+export function isRecordingPath(value: string, kind: 'book' | 'biography') {
+  const prefix = 'factum/' + kind + '-audio/'
+  return value.startsWith(prefix) && filename.test(value.slice(prefix.length))
+}
 export function isBookRecordingPath(value: string) {
-  return pathname.test(value)
+  return isRecordingPath(value, 'book')
 }
 
-export function bookRecordingPath(url: unknown) {
+function recordingPath(url: unknown, kind: 'book' | 'biography') {
   if (typeof url !== 'string') return undefined
   try {
     const value = new URL(url)
     const path = value.pathname.slice(1)
     if (value.protocol === 'https:' && host.test(value.host) && !value.username && !value.password &&
-        !value.search && !value.hash && isBookRecordingPath(path) && value.href === url) return path
+        !value.search && !value.hash && isRecordingPath(path, kind) && value.href === url) return path
   } catch {
     return undefined
   }
 }
+
+export const biographyRecordingPath = (url: unknown) => recordingPath(url, 'biography')
+export const bookRecordingPath = (url: unknown) => recordingPath(url, 'book')
 
 export function publishedBookRecordings(value: unknown): BookRecordings {
   if (!value || typeof value !== 'object') return {}

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { Ear, Trash2, Upload } from 'lucide-vue-next'
-import { bookRecordingMaxBytes, bookRecordingVoices, type BookRecordings } from '~/shared/bookRecordings'
-import { uploadBookRecording } from '~/utils/cmsSpeechClient'
+import { bookRecordingMaxBytes, bookRecordingVoices, type VoiceRecordings } from '~/shared/bookRecordings'
+import { uploadRecording } from '~/utils/cmsSpeechClient'
 import type { BiographyVoice } from '~/utils/biographySpeech'
 
-const props = defineProps<{ modelValue?: BookRecordings; chapter?: boolean; disabled?: boolean }>()
-const emit = defineEmits<{ 'update:modelValue': [value: BookRecordings] }>()
+const props = defineProps<{ modelValue?: VoiceRecordings; biography?: boolean; chapter?: boolean; disabled?: boolean }>()
+const emit = defineEmits<{ 'update:modelValue': [value: VoiceRecordings] }>()
 const pending = useState('cms-pending-uploads', () => 0)
 const uploading = ref<BiographyVoice>()
 const preview = ref<BiographyVoice>()
@@ -14,6 +14,9 @@ const error = ref('')
 const status = ref('')
 const labels = { male: 'Տղամարդու ձայն', female: 'Կանացի ձայն' }
 const headingId = useId()
+const heading = computed(() => props.biography ? 'Կցել կենսագրության MP3' : props.chapter ? 'Գլխի ձայնագրությունները' : 'Կցել ամբողջ գրքի MP3')
+const controller = new AbortController()
+onBeforeUnmount(() => controller.abort())
 
 async function attach(event: Event, voice: BiographyVoice) {
   const input = event.target as HTMLInputElement
@@ -31,10 +34,13 @@ async function attach(event: Event, voice: BiographyVoice) {
   pending.value++
   percent.value = 0
   try {
-    const url = await uploadBookRecording(file, value => { percent.value = value })
+    const url = await uploadRecording(props.biography ? 'biography' : 'book', file, value => { percent.value = value }, controller.signal)
+    if (controller.signal.aborted) return
     if (preview.value === voice) preview.value = undefined
     emit('update:modelValue', { ...props.modelValue, [voice]: url })
-    status.value = 'MP3-ը կցված է։ Հրապարակիր գիրքը՝ ձայնը ընթերցիչում միացնելու համար։'
+    status.value = props.biography
+      ? 'MP3-ը կցված է։ Հրապարակիր կենսագրությունը, որ ձայնագրությունը հասանելի դառնա կայքում։'
+      : 'MP3-ը կցված է։ Հրապարակիր գիրքը՝ ձայնը ընթերցիչում միացնելու համար։'
   } catch {
     error.value = 'MP3-ը չվերբեռնվեց։ Ստուգիր կապը և աուդիոյի պահոցը, ապա փորձիր կրկին։'
   } finally {
@@ -48,14 +54,16 @@ function detach(voice: BiographyVoice) {
   const next = { ...props.modelValue }
   delete next[voice]
   emit('update:modelValue', next)
-  status.value = 'Կցված ձայնը կհեռացվի գրքի հաջորդ հրապարակումից հետո։'
+  error.value = ''
+  status.value = 'Ձայնագրությունը կհեռացվի էջից հաջորդ հրապարակումից հետո։'
 }
 </script>
 
 <template>
   <section class="book-recording" :class="{ 'chapter-recordings': chapter }" :aria-labelledby="headingId">
-    <h2 :id="headingId">{{ chapter ? 'Գլխի ձայնագրությունները' : 'Կցել ամբողջ գրքի MP3' }}</h2>
-    <p v-if="!chapter">Ընտրիր ամբողջ գրքի պատրաստի ձայնագրությունը։ Ֆայլը վերբեռնվում է հանրային հղումով։</p>
+    <h2 :id="headingId">{{ heading }}</h2>
+    <p v-if="biography">Կցիր մեկ կամ երկու ձայնագրություն՝ յուրաքանչյուրն առավելագույնը 400 ՄԲ։ Ֆայլը պահվում է հանրային հղումով։ Հրապարակելուց հետո «Լսել կենսագրությունը» բաժնում կհնչեն կցված ձայները։</p>
+    <p v-else-if="!chapter">Ընտրիր ամբողջ գրքի պատրաստի ձայնագրությունը։ Ֆայլը վերբեռնվում է հանրային հղումով։</p>
     <div v-for="voice in bookRecordingVoices" :key="voice" class="recording-row">
       <strong>{{ labels[voice] }}</strong>
       <div class="recording-actions">
@@ -69,7 +77,7 @@ function detach(voice: BiographyVoice) {
           <button type="button" class="recording-action remove" :disabled="!!uploading || disabled" :aria-label="`Հեռացնել ${labels[voice]}`" @click="detach(voice)"><Trash2 :size="15" /> Հեռացնել</button>
         </template>
       </div>
-      <audio v-if="preview === voice && modelValue?.[voice]" :src="modelValue[voice]" :aria-label="labels[voice]" controls preload="none" />
+      <audio v-if="preview === voice && modelValue?.[voice]" :key="modelValue[voice]" :src="modelValue[voice]" :aria-label="labels[voice]" controls preload="none" />
     </div>
     <p v-if="status" class="success" role="status">{{ status }}</p>
     <p v-if="error" class="error" role="alert">{{ error }}</p>

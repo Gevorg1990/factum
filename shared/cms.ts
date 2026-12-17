@@ -4,7 +4,7 @@ import {geographyCategorySchema,geographyEntrySchema} from './geographyCms'
 import { millionSlotOf } from './millionStages'
 import {artCmsSchema} from './artCms'
 import {libraryTopics} from '../data/library/catalog'
-import { bookAudioChapterLimit, bookAudioChapterTitleLimit, bookRecordingPath, bookRecordingVoices } from './bookRecordings'
+import { biographyRecordingPath, bookAudioChapterLimit, bookAudioChapterTitleLimit, bookRecordingPath, bookRecordingVoices } from './bookRecordings'
 import { z } from 'zod'
 export const kinds = ['GEO_ENTRY','GEO_CATEGORY','BOOK','ARTICLE','CATEGORY','AUTHOR','PERSON','FACT','EVENT','GAME','MONUMENT','WORK','ARTWORK','PAGE','VIDEO','SETTING'] as const
 export const kindSchema = z.enum(kinds)
@@ -12,6 +12,7 @@ const text = z.string().max(200000)
 const section = z.object({ title: text, text })
 const source = z.object({ name: text, url: z.string().url() })
 const bookRecordings = z.partialRecord(z.enum(bookRecordingVoices), z.string().max(2000).refine(bookRecordingPath))
+const biographyRecordings = z.partialRecord(z.enum(bookRecordingVoices), z.string().max(2000).refine(biographyRecordingPath))
 const bookAudioChapters = z.array(z.object({
   id: z.uuid(),
   title: z.string().trim().min(1).max(bookAudioChapterTitleLimit),
@@ -27,7 +28,7 @@ const shapes = {
   ARTICLE: z.object({ id: text, subject: text, title: text.min(1), answer: text, detail: text, video: z.string().trim().max(2000).refine(value => !value || Boolean(articleVideoSource(value)), 'Մուտքագրիր YouTube, Vimeo կամ HTTPS MP4/WebM հղում').optional(), sections: z.array(section.extend({image:z.string().max(2000).refine(v=>!v||/^\/(?!\/)[^\\]*$/.test(v)||/^https:\/\//.test(v)).optional()})).optional(), source: source.optional() }).passthrough(),
   CATEGORY: z.object({ slug: text.min(1), name: text.min(1),image:z.string().max(2000).optional(),cardVideo:z.string().max(2000).refine(value=>!value||/^\/videos\/previews\/[^\\]+\.(mp4|webm)$/.test(value)||/^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/factum\/previews\/[^/]+\.mp4$/i.test(value),'Վերբեռնիր վիդեոն՝ ավտոմատ օպտիմիզացման համար').optional() }).passthrough(),
   AUTHOR: z.object({ name: text.min(1), bio: text.optional() }).passthrough(),
-  PERSON: z.object({ id: text, name: text.min(1), years: text, role: text, bio: text, works: z.array(text), sources: z.array(source).optional(), biographySections: z.array(section).optional() }).passthrough(),
+  PERSON: z.object({ id: text, name: text.min(1), years: text, role: text, bio: text, works: z.array(text), audioRecordings: biographyRecordings.optional(), sources: z.array(source).optional(), biographySections: z.array(section).optional() }).passthrough(),
   FACT: z.object({ id: text, title: text.min(1), text, category: text }).passthrough(),
   EVENT: z.object({ year: text.min(1), title: text.min(1), era: text }).passthrough(),
   GAME: z.object({ mode: z.enum(['million','genius','logic']), difficulty: z.enum(['easy','medium','hard']), stage: z.enum(['first','middle','final']).optional(), slot:z.number().int().min(0).max(14).optional(), question: text.optional(), statement: text.optional(), answers: z.array(text).min(2).max(8).optional(), correct: z.union([z.number().int().nonnegative(), z.boolean()]), explanation: text }).passthrough().superRefine((v, ctx) => {

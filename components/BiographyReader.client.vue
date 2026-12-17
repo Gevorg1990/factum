@@ -4,7 +4,12 @@ import type { Person } from '~/data/personTypes'
 
 const props = defineProps<{ person: Person }>()
 const player = ref<HTMLAudioElement>()
-const voice = ref<'female' | 'male'>('male')
+const voices = computed(() => {
+  const saved = props.person.audioRecordings
+  return (['male', 'female'] as const).filter(option => saved?.[option])
+})
+const voice = ref<'female' | 'male'>(voices.value[0] ?? 'male')
+const recording = computed(() => props.person.audioRecordings?.[voice.value])
 const speed = ref(1)
 const state = ref<'idle' | 'loading' | 'reading' | 'paused'>('idle')
 const error = ref('')
@@ -58,7 +63,7 @@ async function fetchPart(index: number, signal: AbortSignal): Promise<Blob> {
   return response.blob()
 }
 function prepareNext(token: number) {
-  if (token !== generation || part + 1 >= count || prepared) return
+  if (recording.value || token !== generation || part + 1 >= count || prepared) return
   const controller = new AbortController()
   prepared = { part: part + 1, controller, audio: fetchPart(part + 1, controller.signal).catch(() => null) }
 }
@@ -102,7 +107,7 @@ async function playPart(token: number) {
 }
 async function play() {
   error.value = ''
-  if (state.value === 'paused' && player.value && audioUrl) {
+  if (state.value === 'paused' && player.value && (recording.value || audioUrl)) {
     const token = generation
     try {
       applySpeed()
@@ -115,6 +120,14 @@ async function play() {
   const token = generation
   state.value = 'loading'
   try {
+    if (recording.value && player.value) {
+      // Stream the published file directly, only after the visitor presses play.
+      player.value.src = recording.value
+      applySpeed()
+      await player.value.play()
+      if (token === generation) state.value = 'reading'
+      return
+    }
     const ready = available.value === true && count > 0 ? true : await status()
     if (token !== generation) return
     if (!ready) {
@@ -125,7 +138,7 @@ async function play() {
     await playPart(token)
   } catch {
     if (token !== generation) return
-    state.value = 'idle'
+    stop()
     error.value = 'Չհաջողվեց միացնել ընթերցումը։ Փորձիր կրկին։'
   }
 }
@@ -133,14 +146,20 @@ function pause() {
   player.value?.pause()
   state.value = 'paused'
 }
+function playbackError() {
+  if (!recording.value || state.value === 'idle' || !player.value?.error) return
+  stop()
+  error.value = 'Ձայնագրությունը չբեռնվեց։ Փորձիր կրկին։'
+}
 function next() {
+  if (recording.value) return stop()
   part++
   if (part >= count) stop()
   else void playPart(generation)
 }
-watch([() => props.person.id, voice], () => { stop(); error.value = '' })
+watch([() => props.person.id, voice, recording], () => { stop(); error.value = '' })
 watch(speed, applySpeed)
-onMounted(() => { void status().catch(() => {}) })
+onMounted(() => { if (!recording.value) void status().catch(() => {}) })
 onBeforeUnmount(stop)
 </script>
 
@@ -151,7 +170,7 @@ onBeforeUnmount(stop)
       <strong>Լսել կենսագրությունը</strong>
     </div>
     <div class="reader-settings mt-4">
-      <VoiceChoice v-model="voice" name="biography-reader-voice" />
+      <VoiceChoice v-model="voice" name="biography-reader-voice" :voices="voices.length ? voices : undefined" />
       <div class="reader-speed">
         <p id="biography-speed-label" class="text-sm">Ընթերցման արագությունը</p>
         <div class="reader-speed-options mt-2" role="group" aria-labelledby="biography-speed-label">
@@ -159,7 +178,7 @@ onBeforeUnmount(stop)
         </div>
       </div>
     </div>
-    <audio ref="player" preload="none" @loadedmetadata="applySpeed" @ended="next" />
+    <audio ref="player" preload="none" @loadedmetadata="applySpeed" @ended="next" @error="playbackError" />
     <div class="reader-actions mt-3">
       <button type="button" class="btn-secondary reader-primary" :disabled="state === 'loading'" @click="state === 'reading' ? pause() : play()">
         <Pause v-if="state === 'reading'" :size="16" aria-hidden="true" /><Play v-else :size="16" aria-hidden="true" />
@@ -170,7 +189,7 @@ onBeforeUnmount(stop)
     <p class="reader-status muted text-sm mt-3" :role="error ? 'alert' : 'status'" aria-live="polite">
       <span>
       <template v-if="error">{{ error }}</template>
-      <template v-else-if="available === false">Ձայնային ծառայությունը դեռ միացված չէ։</template>
+      <template v-else-if="!recording && available === false">Ձայնային ծառայությունը դեռ միացված չէ։</template>
       <template v-else-if="state === 'loading'">Ընթերցումը պատրաստվում է…</template>
       <template v-else-if="state === 'paused'">Ընթերցումը դադար է տրված։</template>
       <template v-else-if="state === 'reading'">Կարդում է կենսագրությունը…</template>

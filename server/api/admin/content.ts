@@ -9,7 +9,7 @@ import { db } from '../../utils/db'
 import { classifyContentImages } from '../../utils/cmsMedia'
 import { requireUser } from '../../utils/auth'
 import {galleryAutomaticSlot,galleryDefaultSlot,galleryIsSculpture} from '../../../utils/art/galleryLayout'
-import { bookRecordingMaxBytes, bookRecordingPath, publishedBookAudioChapters, publishedBookRecordings } from '../../../shared/bookRecordings'
+import { biographyRecordingPath, bookRecordingMaxBytes, bookRecordingPath, publishedBookAudioChapters, type VoiceRecordings } from '../../../shared/bookRecordings'
 import { head } from '@vercel/blob'
 export default defineEventHandler(async event => {
   const user = await requireUser(event, ['ADMIN','EDITOR'])
@@ -82,18 +82,20 @@ export default defineEventHandler(async event => {
     !(await db.content.findUnique({where:{kind_key:{kind:'PERSON',key:data.creatorPersonId}},select:{id:true}}))) {
     throw createError({statusCode:400,message:'Ընտրիր հեղինակի գործող էջը։'})
   }
-  if (input.kind === 'BOOK' && action !== 'archive') {
-    const chapters = publishedBookAudioChapters(data.audioChapters)
-    if (action === 'publish' && Array.isArray(data.audioChapters) && chapters.length !== data.audioChapters.length) {
+  if ((input.kind === 'BOOK' || input.kind === 'PERSON') && action !== 'archive') {
+    const isBook = input.kind === 'BOOK'
+    const pathOf = isBook ? bookRecordingPath : biographyRecordingPath
+    const chapters = isBook ? publishedBookAudioChapters(data.audioChapters) : []
+    if (isBook && action === 'publish' && Array.isArray(data.audioChapters) && chapters.length !== data.audioChapters.length) {
       throw createError({ statusCode: 400, message: 'Հրապարակելուց առաջ յուրաքանչյուր գլխին կցիր առնվազն մեկ MP3։' })
     }
     const urls = [...new Set([
-      ...Object.values(publishedBookRecordings(data.audioRecordings)),
+      ...Object.values((data.audioRecordings ?? {}) as VoiceRecordings),
       ...chapters.flatMap(chapter => Object.values(chapter.recordings)),
     ])]
     for (let offset = 0; offset < urls.length; offset += 8) {
       const batch = urls.slice(offset, offset + 8)
-      const blobs = await Promise.all(batch.map(url => head(bookRecordingPath(url)!).catch(() => null)))
+      const blobs = await Promise.all(batch.map(url => head(pathOf(url)!).catch(() => null)))
       if (blobs.some((blob, index) => !blob || blob.url !== batch[index] || blob.contentType !== 'audio/mpeg' ||
         blob.size <= 0 || blob.size > bookRecordingMaxBytes)) {
         throw createError({ statusCode: 400, message: 'MP3 ֆայլը պահոցում չի գտնվել։ Կցիր այն նորից։' })
