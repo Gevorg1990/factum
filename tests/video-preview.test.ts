@@ -64,3 +64,17 @@ test('new encyclopedia subjects without a saved video get an editable empty prev
   assert.equal(saved.key,slug)
  }
 })
+
+test('the subject banner stays separate from the card image and video poster',()=>{
+ const form=editorRecord({kind:'CATEGORY',key:'water-oceans',title:'Ջուր',data:{image:'/images/card.webp',name:'Ջուր',slug:'water-oceans'}})
+ assert.equal(form.data.heroImage,'')
+ form.data.heroImage='https://example.com/large.webp'
+ const subject=parseContent(prepareContent(form)).data
+ assert.equal(subject.heroImage,form.data.heroImage)
+ assert.equal(categoryMedia(subject as any).image,'/images/card.webp')
+ assert.equal(categoryMedia(subject as any).poster,'/images/card.webp')
+ for(const path of ['javascript:alert(1)','//untrusted.example.com/hero.webp']){
+  form.data.heroImage=path
+  assert.throws(()=>parseContent(prepareContent(form)))
+ }
+})

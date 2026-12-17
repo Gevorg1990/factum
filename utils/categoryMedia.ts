@@ -1,4 +1,4 @@
-export type CategoryMediaFields={slug:string;image?:string;cardVideo?:string;cardVideoPoster?:string}
+export type CategoryMediaFields={slug:string;image?:string;heroImage?:string;cardVideo?:string;cardVideoPoster?:string}
 export type EncyclopediaCategory=CategoryMediaFields & {name:string;shortName?:string;img?:string}
 // Preserve the original assets until a category is explicitly edited in CMS.
 export const legacyCategoryPreviews:Record<string,{src:string;poster:string}>={

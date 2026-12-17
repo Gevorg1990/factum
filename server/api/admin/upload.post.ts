@@ -14,8 +14,10 @@ export default defineEventHandler(async event=>{
   const { data: section, success } = kindSchema.optional().safeParse(parts?.find(x=>x.name==='section')?.data.toString())
   if (!success) throw createError({statusCode:400,statusMessage:'Նկարների բաժինն անվավեր է'})
   if(!file||!alt||file.data.length>8_000_000)throw createError({statusCode:400,statusMessage:'Ընտրեք մինչև 8 ՄԲ նկար և լրացրեք նկարագրությունը'})
+  const hero = section === 'CATEGORY' && parts?.some(part => part.name === 'variant' && part.data.toString() === 'subject-hero')
+  const maxSide = hero ? 2048 : 1600
   let optimized:Buffer
-  try{optimized=await sharp(file.data,{limitInputPixels:25000000}).rotate().resize({width:1600,height:1600,fit:'inside',withoutEnlargement:true}).webp({quality:80}).toBuffer()}catch{throw createError({statusCode:400,statusMessage:'Նկարի ձևաչափը սխալ է'})}
+  try{optimized=await sharp(file.data,{limitInputPixels:25000000}).rotate().resize({width:maxSide,height:maxSide,fit:'inside',withoutEnlargement:true}).webp({quality:hero ? 90 : 80}).toBuffer()}catch{throw createError({statusCode:400,statusMessage:'Նկարի ձևաչափը սխալ է'})}
   let url:string
   if(process.env.BLOB_READ_WRITE_TOKEN){
     const blob=await put(`factum/${crypto.randomUUID()}.webp`,optimized,{access:'public',contentType:'image/webp'})

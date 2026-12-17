@@ -14,4 +14,4 @@ export type CmsMediaItem = {
   sections: CmsKind[]
 }
 
-export const imageFields = new Set(['cover', 'portrait', 'creatorPortrait', 'image', 'src', 'preview'])
+export const imageFields = new Set(['cover', 'portrait', 'creatorPortrait', 'image', 'heroImage', 'src', 'preview'])

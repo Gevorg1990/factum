@@ -10,7 +10,7 @@ function nestedImages(value: unknown) {
 
 export async function classifyContentImages(tx: Prisma.TransactionClient, kind: ContentKind, data: Record<string, unknown>) {
   const references = [
-    data.cover, data.portrait, data.creatorPortrait, data.image, object(data.image).src,
+    data.cover, data.portrait, data.creatorPortrait, data.image, data.heroImage, object(data.image).src,
     data.img, data.preview, data.cardVideoPoster,
     ...nestedImages(data.sections), ...nestedImages(object(data.details).sections),
   ]

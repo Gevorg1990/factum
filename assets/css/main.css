@@ -1424,9 +1424,10 @@ html .factum-app .subject-tile > strong {
 }
 html .factum-app .encyclopedia-tile-name > span:first-child {
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  text-wrap: balance;
 }
 
 /* Result actions keep consistent spacing even when labels wrap. */

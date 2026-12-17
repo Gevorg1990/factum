@@ -3,7 +3,7 @@ import { Check, ImagePlus, Link, LoaderCircle, Search, Trash2, Upload, X } from 
 import { contentSections, type CmsKind } from '~/shared/cmsEditor'
 import { unassignedMedia, type CmsMediaItem } from '~/shared/cmsMedia'
 
-const props = defineProps<{ modelValue?: string | null; label?: string; fill?: boolean; section?: CmsKind }>()
+const props = defineProps<{ modelValue?: string | null; label?: string; fill?: boolean; hero?: boolean; section?: CmsKind }>()
 const { user } = useAuth()
 const emit = defineEmits<{ 'update:modelValue': [value: string]; selected: [item: CmsMediaItem | null] }>()
 const sectionLabel = computed(() => contentSections.find(item => item.kind === props.section)?.label ?? 'Առանց բաժնի')
@@ -89,6 +89,7 @@ async function upload(event: Event) {
   form.append('file', file)
   form.append('alt', alt.value)
   if (props.section) form.append('section', props.section)
+  if (props.hero) form.append('variant', 'subject-hero')
   uploading.value = true
   error.value = ''
   try {

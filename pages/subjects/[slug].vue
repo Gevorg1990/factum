@@ -6,7 +6,8 @@ const route = useRoute()
 const slug = String(route.params.slug)
 const categories = await usePublishedContent('CATEGORY', [...subjects,...collectionSubjects], {key:slug})
 const subject = categories[0]
-const customSubjectImage = (subject as typeof subject & {image?:string})?.image
+const subjectMedia = subject as typeof subject & { image?: string; heroImage?: string }
+const customSubjectImage = subjectMedia?.heroImage || subjectMedia?.image
 if (!subject) throw createError({ statusCode: 404, statusMessage: 'Բաժինը չի գտնվել' })
 const items = await usePublishedContent('ARTICLE', questions.filter((question) => question.subject === slug), {subject:slug,view:'catalog'})
 const { read, saved, markRead, toggleSaved } = useProgress()
@@ -123,7 +124,7 @@ function toggleQuestion(id: string) {
     <NuxtLink to="/subjects" class="gold subjects-back">← Բոլոր առարկաները</NuxtLink>
 
     <div class="encyclopedia-subject-hero mt-5">
-      <img :src="customSubjectImage || subjectImages[slug] || '/images/space-art.jpg'" :alt="subject?.name || 'Առարկա'">
+      <img decoding="async" fetchpriority="high" :src="customSubjectImage || subjectImages[slug] || '/images/space-art.jpg'" :alt="subject?.name || 'Առարկա'">
       <div class="encyclopedia-subject-hero-content">
         <p class="encyclopedia-eyebrow">COGNITIO · ՀԱՆՐԱԳԻՏԱՐԱՆ</p>
         <h1 class="heading">{{ subject?.name || 'Առարկա' }}</h1>
