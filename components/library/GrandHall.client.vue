@@ -152,7 +152,7 @@ function loadChamber(){
 }
 let motionPreference:MediaQueryList|undefined
 let secretDoors:ReturnType<typeof createLibraryRoom>['secretDoors']=[]
-let secretTargets:THREE.Mesh[]=[]
+let secretTargets:THREE.Object3D[]=[]
 let keyFragment:THREE.Mesh|undefined
 const hovered=ref<LibraryBook|null>(null),hoverPosition=ref({x:0,y:0})
 const joystick=ref({x:0,y:0}),mobile=ref(false),tip=ref('')
@@ -177,7 +177,7 @@ let bookObjects:BookObject[]=[],pickableBooks:THREE.Object3D[]=[],hoverPoint:THR
 const placements=ref<ShelfPlacements>({})
 let roomPlacements:ShelfPlacements={}
 let shelfDrag:{mesh:THREE.InstancedMesh;id:string;topic:string;original:THREE.Matrix4;markers?:THREE.InstancedMesh;slots:number[];target:number|null;travel:number;activated:boolean}|undefined
-let colliders:{x:number;z:number;r:number}[]=[],down:{x:number;y:number;id:number;travel:number;dragging:boolean}|undefined,joyId:number|undefined,joyOrigin={x:0,y:0},cleanup:(()=>void)[]=[]
+let colliders:{x:number;z:number;r:number}[]=[],down:{x:number;y:number;id:number;door:boolean;dragging:boolean}|undefined,joyId:number|undefined,joyOrigin={x:0,y:0},cleanup:(()=>void)[]=[]
 function enter(){walking.value=true;targetHeight=EYE_HEIGHT;host.value?.focus({preventScroll:true})}
 function reset(){if(chamberPosition.value!=='hall')return;atSecretDoor.value=false;gazeBlocked=undefined;gazeKey=undefined;hovered.value=null;closeBook();keys.clear();journey=undefined;walkVelocity.set(0,0);touring.value=false;walking.value=false;targetHeight=EYE_HEIGHT;camera?.position.set(initialView.x,EYE_HEIGHT,initialView.z);yaw=0;pitch=initialView.pitch;lookAt=undefined;joystick.value={x:0,y:0};document.exitPointerLock?.()}
 function dome(){atSecretDoor.value=false;lookAt=undefined;journey=undefined;walkVelocity.set(0,0);touring.value=false;pitch=1.04;host.value?.focus({preventScroll:true})}
@@ -227,17 +227,15 @@ function openSecretLock(){
  if(document.fullscreenElement===host.value)void document.exitFullscreen().catch(()=>{})
  if(document.pointerLockElement===renderer?.domElement)document.exitPointerLock()
  atSecretDoor.value=true
- if(!secretDoorOpen.value){
-  doorClosed.value=false
-  emit('door')
-  return
- }
- enterThroughDoor()
+ doorClosed.value=false
+ emit('door')
 }
-function enterThroughDoor(){
- if(!secretDoorOpen.value||props.secretOpen||props.paused||chamberPosition.value!=='hall')return
+function enterThroughDoor(withCamera:boolean){
+ if(!props.doorUnlocked||props.secretOpen||props.paused||chamberPosition.value!=='hall')return
+ doorClosed.value=false
  atSecretDoor.value=true
- void requestCameraAndEnter()
+ if(withCamera)void requestCameraAndEnter()
+ else proceedIntoChamber()
 }
 function toggleSecretDoor(){
  if(!props.doorUnlocked||chamberPosition.value!=='hall')return
@@ -417,13 +415,21 @@ function showShelfTargets(){
  markers.instanceMatrix.needsUpdate=true;markers.computeBoundingSphere();markers.userData.shelfTargets=true;scene.add(markers)
  shelfDrag.slots=slots;shelfDrag.markers=markers
 }
+function cancelPointer(event:Event){
+ if(down?.id===(event as PointerEvent).pointerId){cancelShelfDrag();down=undefined}
+}
 function pointerDown(e:PointerEvent){
  if(e.button!==0||down||props.secretOpen||chamberMoving.value)return
  if(mobile.value)gazeKey=undefined
- host.value?.focus({preventScroll:true});down={x:e.clientX,y:e.clientY,id:e.pointerId,travel:0,dragging:false};renderer?.domElement.setPointerCapture(e.pointerId)
+ host.value?.focus({preventScroll:true});down={x:e.clientX,y:e.clientY,id:e.pointerId,door:false,dragging:false};renderer?.domElement.setPointerCapture(e.pointerId)
  if(chamberPosition.value==='inside')return
- const hit=pickBook(e.clientX,e.clientY),mesh=hit?.object
- if(!(mesh instanceof THREE.InstancedMesh))return
+ const hit=pickHallTarget(e.clientX,e.clientY),mesh=hit?.object
+ if(mesh&&isSecretDoor(mesh)){
+  down.door=true
+  clearTimeout(clickTimer)
+  return
+ }
+ if(mesh===keyFragment||!(mesh instanceof THREE.InstancedMesh))return
  const book=props.books.find(item=>item.id===mesh.userData.bookId);if(!book)return
  shelfDrag={mesh,id:book.id,topic:book.topic,original:new THREE.Matrix4(),slots:[],target:null,travel:0,activated:false}
  clearTimeout(shelfHoldTimer)
@@ -454,8 +460,13 @@ function pointerMove(e:PointerEvent){
   return
  }
  if(down){
-  down.travel+=Math.hypot(dx,dy);down.x=e.clientX;down.y=e.clientY
-  if(!down.dragging){if(down.travel<6)return;down.dragging=true;journey=undefined;touring.value=false;walkVelocity.set(0,0)}
+  // Measure displacement from the press, not the sum of small movements.
+  if(!down.dragging){
+   if(!locked.value&&Math.hypot(dx,dy)<(down.door?12:6))return
+   if(!dx&&!dy)return
+   down.dragging=true;journey=undefined;touring.value=false;walkVelocity.set(0,0)
+  }
+  down.x=e.clientX;down.y=e.clientY
  }
  atSecretDoor.value=false
  mirrorTurn=undefined
@@ -463,6 +474,7 @@ function pointerMove(e:PointerEvent){
  yaw-=dx*.003;pitch=THREE.MathUtils.clamp(pitch-dy*.0025,inChamber?-1.54:-1.15,inChamber?1.54:1.4);lookAt=undefined
 }
 function pointerUp(event:PointerEvent){
+ if(!down||down.id!==event.pointerId)return
  if(shelfDrag){
   const drag=shelfDrag
   clearTimeout(shelfHoldTimer);shelfHoldTimer=undefined
@@ -472,7 +484,7 @@ function pointerUp(event:PointerEvent){
     drag.mesh.setMatrixAt(0,shelfBookMatrix(shelfSlot(drag.topic,target,showBiography.value)!))
     roomPlacements[drag.id]=target
     placements.value={...placements.value,[drag.id]:target}
-    try{window.localStorage.setItem('factum-library-placements-v2',JSON.stringify(placements.value))}catch{}
+    try{window.localStorage.setItem('factum-library-placements-v3',JSON.stringify(placements.value))}catch{}
     tip.value='Գիրքը տեղափոխվեց ազատ դարակ։'
    }else{drag.mesh.setMatrixAt(0,drag.original);tip.value='Գիրքը դիր ոսկեգույն ազատ տեղում։'}
    drag.mesh.instanceMatrix.needsUpdate=true;drag.mesh.computeBoundingSphere()
@@ -481,10 +493,15 @@ function pointerUp(event:PointerEvent){
   clearShelfDrag()
   if(drag.activated){down=undefined;tip.value='';return}
  }
- const click=down&&down.id===event.pointerId&&down.travel<6&&event.button===0
+ const press=down
  down=undefined
- if(click&&chamberPosition.value==='hall'){
+ if(!press.dragging&&event.button===0&&chamberPosition.value==='hall'){
   clearTimeout(clickTimer)
+  // The camera may have moved between pointerdown and pointerup.
+  if(press.door){
+   if(locked.value||Math.hypot(event.clientX-press.x,event.clientY-press.y)<12)openSecretLock()
+   return
+  }
   const hit=pickHallTarget(event.clientX,event.clientY)
   if(hit&&isSecretDoor(hit.object)){openSecretLock();return}
   if(hit)clickTimer=setTimeout(()=>{
@@ -527,12 +544,8 @@ function pickHallTarget(clientX:number,clientY:number){
  camera.updateMatrixWorld();scene.updateMatrixWorld();raycaster.setFromCamera(point,camera)
  return raycastHallTarget()
 }
-function pickBook(clientX:number,clientY:number){
- const hit=pickHallTarget(clientX,clientY)
- return hit&&(hit.object===keyFragment||isSecretDoor(hit.object))?undefined:hit
-}
 function isSecretDoor(object:THREE.Object3D){
- return secretDoors.some(door=>door.target===object)
+ return secretTargets.includes(object)
 }
 function raycastHallTarget(){
  const door=raycaster.intersectObjects(secretTargets,false)[0]
@@ -644,17 +657,20 @@ onMounted(async()=>{
  motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)')
  mobile.value=window.matchMedia('(pointer: coarse)').matches
  try{
-  const saved=window.localStorage.getItem('factum-library-placements-v2')
-  const stored=JSON.parse(saved??window.localStorage.getItem('factum-library-placements')??'{}')
+  const saved=window.localStorage.getItem('factum-library-placements-v3')
+  const previous=saved??window.localStorage.getItem('factum-library-placements-v2')
+  const stored=JSON.parse(previous??window.localStorage.getItem('factum-library-placements')??'{}')
   if(stored&&typeof stored==='object'&&!Array.isArray(stored)){
    const topics=new Map(props.books.map(book=>[book.id,book.topic]))
    placements.value=Object.fromEntries(Object.entries(stored).flatMap(([id,slot])=>{
     const topic=topics.get(id)
     if(!topic||!Number.isInteger(slot))return []
-    const next=saved===null?migrateLibraryShelfPlacement(topic,Number(slot)):Number(slot)
+    // Only the verse bay changed since v2. Keep the rest of the reader's layout.
+    const migrate=previous===null||(saved===null&&topic==='verse')
+    const next=migrate?migrateLibraryShelfPlacement(topic,Number(slot)):Number(slot)
     return next!==null&&shelfSlot(topic,next,showBiography.value)?[[id,next]]:[]
    })) as ShelfPlacements
-   if(saved===null)window.localStorage.setItem('factum-library-placements-v2',JSON.stringify(placements.value))
+   if(saved===null)window.localStorage.setItem('factum-library-placements-v3',JSON.stringify(placements.value))
   }
  }catch{}
  try{
@@ -668,7 +684,7 @@ onMounted(async()=>{
   try{environmentTarget=pmrem.fromScene(environment,.06,.1,100,{size:256});scene.environment=environmentTarget.texture;scene.environmentIntensity=.38}finally{environment.dispose();pmrem.dispose()}
   camera=new THREE.PerspectiveCamera(70,1,.12,80);camera.position.set(initialView.x,EYE_HEIGHT,initialView.z);camera.rotation.order='YXZ'
   roomPlacements=randomShelfPlacements(props.books,placements.value)
-  const room=createLibraryRoom(scene,mobile.value,props.books,roomPlacements);secretDoors=room.secretDoors;secretTargets=secretDoors.map(door=>door.target);for(const texture of room.textures)texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),mobile.value?4:8);colliders=room.colliders;bookObjects=room.selectable;pickableBooks=[...room.selectable.map(book=>book.mesh),...room.stackMeshes]
+  const room=createLibraryRoom(scene,mobile.value,props.books,roomPlacements);secretDoors=room.secretDoors;secretTargets=secretDoors.flatMap(door=>[door.target,...door.hinges.flatMap(({hinge})=>hinge.children)]);for(const texture of room.textures)texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),mobile.value?4:8);colliders=room.colliders;bookObjects=room.selectable;pickableBooks=[...room.selectable.map(book=>book.mesh),...room.stackMeshes]
   shelfCovers=room.covers;cleanup.push(room.covers.dispose)
   keyFragment=room.keyFragment
   destinationMarker=new THREE.Mesh(new THREE.RingGeometry(.28,.4,32),new THREE.MeshBasicMaterial({color:'#ffe0a0',transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide}))
@@ -680,8 +696,8 @@ onMounted(async()=>{
   listen(document,'visibilitychange',()=>{if(document.hidden){clearInput();stopEntryCamera()}})
   listen(window,'pagehide',stopEntryCamera)
   listen(document,'pointerlockchange',()=>{locked.value=document.pointerLockElement===renderer?.domElement;if(!locked.value)clearInput()})
-  listen(renderer.domElement,'pointerdown',pointerDown as EventListener);listen(renderer.domElement,'pointermove',pointerMove as EventListener);listen(renderer.domElement,'pointerup',pointerUp as EventListener);listen(renderer.domElement,'pointercancel',()=>{cancelShelfDrag();down=undefined});listen(renderer.domElement,'lostpointercapture',()=>{cancelShelfDrag();down=undefined});listen(renderer.domElement,'pointerleave',()=>{if(mobile.value)return;hovered.value=null;resetDoorHint();keyFragmentAimed.value=false;hoverPoint=undefined});listen(renderer.domElement,'contextmenu',e=>e.preventDefault())
-  listen(renderer.domElement,'dblclick',((event:MouseEvent)=>{event.preventDefault();clearTimeout(clickTimer);approachPoint(event.clientX,event.clientY)}) as EventListener)
+  listen(renderer.domElement,'pointerdown',pointerDown as EventListener);listen(renderer.domElement,'pointermove',pointerMove as EventListener);listen(renderer.domElement,'pointerup',pointerUp as EventListener);listen(renderer.domElement,'pointercancel',cancelPointer);listen(renderer.domElement,'lostpointercapture',cancelPointer);listen(renderer.domElement,'pointerleave',()=>{if(mobile.value)return;hovered.value=null;resetDoorHint();keyFragmentAimed.value=false;hoverPoint=undefined});listen(renderer.domElement,'contextmenu',e=>e.preventDefault())
+  listen(renderer.domElement,'dblclick',((event:MouseEvent)=>{event.preventDefault();clearTimeout(clickTimer);if(!props.secretOpen)approachPoint(event.clientX,event.clientY)}) as EventListener)
   listen(renderer.domElement,'webglcontextlost',e=>{e.preventDefault();failed.value=true;clearInput();emit('error')})
   renderFrame=time=>{
    const moving=Boolean(journey||down||lookAt||mirrorTurn||keys.size||joyId!==undefined||pullouts.size||walkVelocity.lengthSq()>.001)
@@ -798,12 +814,12 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterThrough
   <SiteLoader v-if="loading" label="Բացվում է գրադարանը…" />
   <div v-if="failed" class="hall-loading"><Landmark :size="36"/><strong>3D սրահը չհաջողվեց բացել</strong><span>Փորձիր թարմացնել էջը կամ միացնել բրաուզերի գրաֆիկական արագացումը։</span></div>
   <template v-if="!loading&&!failed">
-   <div v-show="chamberPosition!=='inside'||viewingArchive" class="hall-badge"><i/>{{chamberPosition==='inside'?'ԳՐՔԵՐԻ ԳԱՂՏՆԻ ՍԵՆՅԱԿ':'COGNITIO · ԳՐԱԴԱՐԱՆԻ ՄԵԾ ՍՐԱՀ'}}<span v-if="chamberPosition!=='inside'">ՍՐԱՀ 01</span></div>
+   <div v-show="chamberPosition!=='inside'||viewingArchive" class="hall-badge"><i/>{{chamberPosition==='inside'?'ԳՐՔԵՐԻ ԳԱՂՏՆԻ ՍԵՆՅԱԿ':'COGNITIO · ԳՐԱԴԱՐԱՆԻ ՄԵԾ ՍՐԱՀ'}}</div>
    <div v-if="atSecretDoor&&!selectedBook&&!secretOpen&&chamberPosition==='hall'" class="hall-buttons hall-door-action">
     <button v-if="!doorUnlocked" type="button" class="enter-button" @click="openSecretLock"><DoorClosed :size="17" aria-hidden="true"/>Բացել փականը</button>
     <button v-else type="button" @click="toggleSecretDoor"><DoorClosed :size="17" aria-hidden="true"/>{{secretDoorOpen?'Փակել դուռը':'Բացել դուռը'}}</button>
    </div>
-   <span v-if="doorUnlocked&&atSecretDoor&&chamberPosition==='hall'" id="door-camera-details" class="sr-only">{{secretDoorOpen?'Մտնելու համար սեղմիր Enter կամ ընտրիր սպիտակ լույսը։ Տեսախցիկը կմիանա թույլտվության դեպքում։ Պատկերը կմնա Ձեր սարքում և չի պահպանվի։':'Դուռը բացելու համար սեղմիր Enter։'}}</span>
+   <span v-if="doorUnlocked&&atSecretDoor&&chamberPosition==='hall'" id="door-camera-details" class="sr-only">{{secretDoorOpen?'Սեղմիր Enter կամ ընտրիր սպիտակ լույսը՝ մուտքի տարբերակները տեսնելու համար։':'Դուռը բացելու համար սեղմիր Enter։'}}</span>
    <LazyLibraryChamberWorld v-if="chamberPosition==='inside'" v-show="!passageTravelling&&(archiveOnEntry||whiteRoomPresented)" ref="worldUI" :anchors="anchors" :inscription="inscription" :fallback="!chamberReady" :mobile="mobile" :camera-stream="entryCamera" :intro-ready="whiteRoomPresented" :archive-on-entry="archiveOnEntry" @leave="leaveSecretRoom" @reveal="setPassage" @locks="setLocks" @surge="setSurge" @explore="explorePassage" @legacy="emit('legacy')" @reflection="setChamberReflection" @camera-stop="stopEntryCamera" @room-ready="onWhiteRoomReady" @archive="setArchive"/>
    <div v-if="chamberPosition==='hall'" class="hall-top-actions">
     <template v-if="revealingShelfKey">
@@ -877,7 +893,7 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterThrough
 
 .book-hover{position:absolute;z-index:4;display:flex;gap:12px;width:270px;padding:13px;border:1px solid #dfc38d88;background:#0d1b29f0;backdrop-filter:blur(15px);border-radius:12px;pointer-events:none;box-shadow:0 12px 35px #0007;color:#eee1c5}.book-hover>.book-face{width:55px;height:82px;background:#19212a;border-radius:3px}.book-hover>div{display:flex;flex-direction:column;gap:6px;min-width:0}.book-hover small{font-size:8px;color:#bda26f}.book-hover strong{font-size:12px;line-height:1.6}.book-hover span{font-size:10px;color:#b0c1c8;line-height:1.5}.book-hover em{font-size:8px;font-style:normal;color:#869ba7}
 
-.grand-hall{position:relative;width:100%;height:100%;min-height:580px;background:#1c2023;outline:none;overflow:hidden;isolation:isolate}.grand-hall:focus-visible{box-shadow:inset 0 0 0 2px #d2b77e}.hall-canvas{position:absolute;inset:0;touch-action:none}.hall-canvas :deep(canvas){display:block;width:100%;height:100%}.hall-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:radial-gradient(ellipse at 50% 30%,#384044,#111b26 70%);color:#dfc594;font-size:12px;text-align:center;padding:25px}.hall-loading i{width:90px;height:2px;background:linear-gradient(90deg,transparent,#d7bc87,transparent);animation:loading-pulse 1.8s ease-in-out infinite}.hall-loading strong{font-size:20px}.hall-badge{position:absolute;top:24px;left:25px;display:flex;align-items:center;gap:10px;padding:11px 15px;border:1px solid #fff1c832;background:#0b1924bb;border-radius:24px;backdrop-filter:blur(12px);font-size:9px;letter-spacing:1.5px;color:#ead9b3;pointer-events:none}.hall-badge>i{width:5px;height:5px;border-radius:50%;background:#d8c28f;box-shadow:0 0 9px #d8c28f}.hall-badge>span{border-left:1px solid #ffffff2a;padding-left:12px;font-size:8px;color:#b9c7c6}.hall-top-actions{position:absolute;right:20px;top:22px;display:flex;gap:8px}.hall-top-actions button{display:grid;place-items:center;width:36px;height:36px;border:1px solid #ffffff36;background:#0b1924b8;border-radius:50%;color:#eddfc2;backdrop-filter:blur(8px)}.hall-bottom{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:30px 25px 22px;background:linear-gradient(transparent,#091522e8);pointer-events:none}.hall-instructions{display:flex;align-items:center;gap:10px;font-size:10px;color:#f2e8d0;text-shadow:0 1px 4px #000}.hall-buttons{display:flex;gap:9px;pointer-events:auto}.hall-buttons button{display:flex;align-items:center;gap:8px;padding:12px 17px;background:#0d1c28be;border:1px solid #d5be8a70;border-radius:9px;color:#f1dfb9;font-size:11px;backdrop-filter:blur(8px)}.hall-buttons .enter-button{background:linear-gradient(130deg,#e8d1a5,#c5a36b);color:#152334;border-color:#ebd2a4}.hall-crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;background:#fff8da;border-radius:50%;box-shadow:0 0 3px #000;pointer-events:none}.tour-status{position:absolute;top:78px;left:27px;padding:9px 13px;color:#fff3d1;background:#0b1924b8;border-radius:8px;font-size:10px;pointer-events:none}.hall-tip{position:absolute;bottom:88px;left:25px;font-size:11px;color:#fff1d0;background:#152333d9;padding:9px;border-radius:8px}.touch-joystick{position:absolute;left:22px;bottom:105px;width:98px;height:98px;border:1px solid #eedab566;border-radius:50%;background:#0b19243d;backdrop-filter:blur(4px);touch-action:none;user-select:none}.touch-joystick>span{position:absolute;left:28px;top:28px;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#ead6ad,#ac8858);border:1px solid #fff3d599;box-shadow:0 4px 14px #0005;pointer-events:none}.touch-joystick>svg{position:absolute;color:#e8d7ad88;pointer-events:none}.joy-up{left:42px;top:6px}.joy-down{left:42px;bottom:6px}.joy-left{top:42px;left:6px}.joy-right{top:42px;right:6px}.grand-hall:fullscreen{height:100vh}.hall-top-actions button:focus-visible,.hall-buttons button:focus-visible{outline:2px solid #f1d6a0;outline-offset:3px}@keyframes loading-pulse{50%{opacity:.25;transform:scaleX(.6)}}@media(max-width:700px){.grand-hall{min-height:580px}.hall-badge{left:13px;top:16px;letter-spacing:.5px;font-size:7px;padding:10px}.hall-badge>span{display:none}.hall-top-actions{right:12px;top:13px}.hall-bottom{flex-direction:column-reverse;align-items:flex-end;padding:30px 13px 16px}.hall-instructions{font-size:8px;max-width:100%;line-height:1.8}.hall-buttons button{font-size:10px;padding:10px 12px}.hall-tip{left:12px;right:12px;bottom:78px;font-size:9px}.tour-status{top:64px;left:13px}}@media(prefers-reduced-motion:reduce){.hall-loading i{animation:none}}
+.grand-hall{position:relative;width:100%;height:100%;min-height:580px;background:#1c2023;outline:none;overflow:hidden;isolation:isolate}.grand-hall:focus-visible{box-shadow:inset 0 0 0 2px #d2b77e}.hall-canvas{position:absolute;inset:0;touch-action:none}.hall-canvas :deep(canvas){display:block;width:100%;height:100%}.hall-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:radial-gradient(ellipse at 50% 30%,#384044,#111b26 70%);color:#dfc594;font-size:12px;text-align:center;padding:25px}.hall-loading i{width:90px;height:2px;background:linear-gradient(90deg,transparent,#d7bc87,transparent);animation:loading-pulse 1.8s ease-in-out infinite}.hall-loading strong{font-size:20px}.hall-badge{position:absolute;top:24px;left:25px;display:flex;align-items:center;gap:10px;padding:11px 15px;border:1px solid #fff1c832;background:#0b1924bb;border-radius:24px;backdrop-filter:blur(12px);font-size:9px;letter-spacing:1.5px;color:#ead9b3;pointer-events:none}.hall-badge>i{width:5px;height:5px;border-radius:50%;background:#d8c28f;box-shadow:0 0 9px #d8c28f}.hall-top-actions{position:absolute;right:20px;top:22px;display:flex;gap:8px}.hall-top-actions button{display:grid;place-items:center;width:36px;height:36px;border:1px solid #ffffff36;background:#0b1924b8;border-radius:50%;color:#eddfc2;backdrop-filter:blur(8px)}.hall-bottom{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:30px 25px 22px;background:linear-gradient(transparent,#091522e8);pointer-events:none}.hall-instructions{display:flex;align-items:center;gap:10px;font-size:10px;color:#f2e8d0;text-shadow:0 1px 4px #000}.hall-buttons{display:flex;gap:9px;pointer-events:auto}.hall-buttons button{display:flex;align-items:center;gap:8px;padding:12px 17px;background:#0d1c28be;border:1px solid #d5be8a70;border-radius:9px;color:#f1dfb9;font-size:11px;backdrop-filter:blur(8px)}.hall-buttons .enter-button{background:linear-gradient(130deg,#e8d1a5,#c5a36b);color:#152334;border-color:#ebd2a4}.hall-crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;background:#fff8da;border-radius:50%;box-shadow:0 0 3px #000;pointer-events:none}.tour-status{position:absolute;top:78px;left:27px;padding:9px 13px;color:#fff3d1;background:#0b1924b8;border-radius:8px;font-size:10px;pointer-events:none}.hall-tip{position:absolute;bottom:88px;left:25px;font-size:11px;color:#fff1d0;background:#152333d9;padding:9px;border-radius:8px}.touch-joystick{position:absolute;left:22px;bottom:105px;width:98px;height:98px;border:1px solid #eedab566;border-radius:50%;background:#0b19243d;backdrop-filter:blur(4px);touch-action:none;user-select:none}.touch-joystick>span{position:absolute;left:28px;top:28px;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#ead6ad,#ac8858);border:1px solid #fff3d599;box-shadow:0 4px 14px #0005;pointer-events:none}.touch-joystick>svg{position:absolute;color:#e8d7ad88;pointer-events:none}.joy-up{left:42px;top:6px}.joy-down{left:42px;bottom:6px}.joy-left{top:42px;left:6px}.joy-right{top:42px;right:6px}.grand-hall:fullscreen{height:100vh}.hall-top-actions button:focus-visible,.hall-buttons button:focus-visible{outline:2px solid #f1d6a0;outline-offset:3px}@keyframes loading-pulse{50%{opacity:.25;transform:scaleX(.6)}}@media(max-width:700px){.grand-hall{min-height:580px}.hall-badge{left:13px;top:16px;letter-spacing:.5px;font-size:7px;padding:10px}.hall-top-actions{right:12px;top:13px}.hall-bottom{flex-direction:column-reverse;align-items:flex-end;padding:30px 13px 16px}.hall-instructions{font-size:8px;max-width:100%;line-height:1.8}.hall-buttons button{font-size:10px;padding:10px 12px}.hall-tip{left:12px;right:12px;bottom:78px;font-size:9px}.tour-status{top:64px;left:13px}}@media(prefers-reduced-motion:reduce){.hall-loading i{animation:none}}
 
 /* A firm cover and narrow spine, with the image filling the board. */
 .book-cover-frame{position:relative;overflow:hidden;border:0;border-radius:5px;background:#142231;box-shadow:8px 14px 22px #000a,inset -2px 0 #ffffff22}

@@ -89,6 +89,13 @@ test('the hall builds finite real geometry with exactly one physical copy per re
     assert.equal(ray.intersectObjects([...room.secretDoors.map(entry=>entry.target),...room.stackMeshes])[0]?.object,target)
     assert.equal(target.geometry.parameters.height,height)
     assert.ok(Math.abs(target.geometry.parameters.width-width)<.2)
+    // At an oblique angle the handle projects outside the old, flat hit area.
+    for(const side of [-1,1]){
+     const edge=new THREE.Vector3(side*(width/2-.02),2.9,.36)
+     target.parent!.localToWorld(edge)
+     camera.lookAt(edge);camera.updateMatrixWorld();ray.setFromCamera(new THREE.Vector2(),camera)
+     assert.equal(ray.intersectObject(target,false)[0]?.object,target)
+    }
     for(const {hinge,openAngle} of hinges)hinge.rotation.y=openAngle
     scene.updateMatrixWorld(true)
     const aimAt=(x:number,y:number,z:number)=>{
@@ -183,6 +190,22 @@ test('psychology and philosophy are adjacent and the science bay has no neighbor
  assert.equal(shelfSlot('psychology',0)?.bay,shelfSlot('philosophy',0)?.bay)
 })
 
+test('myths and verse have separate halves of the same bay and verse pins retain their row',()=>{
+ const verse=shelfSection(4),myths=shelfSection(13)
+ assert.equal(verse.angle,myths.angle)
+ assert.deepEqual([verse.center,myths.center],[-2.7,2.7])
+ const entries=libraryShelfEntries(['verse','myths'].map((topic,i)=>({...libraryBooks[0]!,id:topic,topic,shelf:i?13:4})))
+ assert.equal(entries.length,2)
+ assert.ok(entries[0]!.lateral<0&&entries[1]!.lateral>0)
+ for(let row=0;row<9;row++){
+  for(const column of [0,18,35]){
+   const index=migrateLibraryShelfPlacement('verse',row*36+column)!
+   assert.equal(Math.floor(index/18),row)
+   assert.ok(shelfSlot('verse',index)!.lateral<0)
+  }
+ }
+})
+
 test('new book subjects have distinct identifiers, valid bays and usable CMS shelf slots',()=>{
  assert.equal(new Set(libraryTopics.map(topic=>topic.id)).size,libraryTopics.length)
  assert.equal(new Set(libraryTopics.map(topic=>topic.shelf)).size,libraryTopics.length)
@@ -192,7 +215,7 @@ test('new book subjects have distinct identifiers, valid bays and usable CMS she
   assert.ok(slot.bay>=0&&slot.bay<8,topic.id)
   assert.ok(Math.abs(slot.lateral)<5.4,topic.id)
  }
- for(const topic of ['psychology','science-fiction','fantasy','philosophy'])assert.ok(libraryTopics.some(item=>item.id===topic))
+ for(const topic of ['psychology','science-fiction','fantasy','philosophy','myths'])assert.ok(libraryTopics.some(item=>item.id===topic))
 })
 
 test('all bundled and importable books match their literary subject',()=>{

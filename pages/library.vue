@@ -62,7 +62,7 @@ async function finishCatalog(){
   catalogError.value=true
  }finally{loadingCatalog.value=false}
 }
-const hall=ref<{visit:(index:number)=>void;reset:()=>void;focusBook:(id:string)=>boolean;findSecretEntry:(shelf:number)=>boolean;leaveSecretRoom:()=>void;enterThroughDoor:()=>void}>(),active=ref<number|null>(null),ready=ref(false)
+const hall=ref<{visit:(index:number)=>void;reset:()=>void;focusBook:(id:string)=>boolean;findSecretEntry:(shelf:number)=>boolean;leaveSecretRoom:()=>void;enterThroughDoor:(withCamera:boolean)=>void}>(),active=ref<number|null>(null),ready=ref(false)
 const {has,grant,ready:chamberProgressReady,error:chamberProgressError,sync:syncChamberProgress}=useChamberProgress()
 const secretOpen=ref(false),secretVisited=ref(false)
 const hallUnavailable=ref(false)
@@ -73,10 +73,10 @@ function openSecretRoom(fromDoor=false){
  if(!chamberProgressReady.value)void syncChamberProgress()
  secretVisited.value=true;secretOpen.value=true
 }
-async function enterThroughDoor(){
+async function enterThroughDoor(withCamera:boolean){
  secretOpen.value=false
  await nextTick()
- hall.value?.enterThroughDoor()
+ hall.value?.enterThroughDoor(withCamera)
 }
 function unlockSecretRoom(){
  grant('door')
@@ -90,7 +90,8 @@ async function closeSecretRoom(){
  }
 }
 function findSecretEntry(shelf:number){
- if(!hall.value?.findSecretEntry(shelf)&&!doorUnlocked.value){openSecretRoom();return}
+ hall.value?.findSecretEntry(shelf)
+ openSecretRoom(true)
  roomFrame.value?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'})
 }
 function readDiscoveredBook(id:string,listen:boolean){secretOpen.value=false;readBook(id,listen?'resume':'beginning',listen)}
@@ -231,14 +232,14 @@ useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
   <div class="library-path"><NuxtLink to="/"><ArrowLeft :size="14"/>Գլխավոր</NuxtLink><span>COGNITIO · ՎԻՐՏՈՒԱԼ ԳՐԱԴԱՐԱՆ</span><span class="room-number">ԱՌԱՋԻՆ ՍՐԱՀ</span></div>
   <header class="library-title"><div><p class="library-kicker">ՄԻ ՏԱՐԱԾՔ, ՀԱԶԱՐ ԱՇԽԱՐՀ</p><h1>Գիտելիքի <em>մեծ սրահը</em></h1><p class="library-subtitle">Մարմարե սյուների ու ոսկեգույն գմբեթի ներքո՝ քո հաջորդ բացահայտումը։</p></div><div class="library-seal" aria-hidden="true"><Landmark :size="32" :stroke-width="1"/><span>COGNITIO</span></div></header>
   <section ref="roomFrame" class="grand-library-frame" aria-label="Գրադարանի ինտերակտիվ 3D միջավայր"><ClientOnly><SiteLoader v-if="waitingForCatalog" label="Բացվում է գրադարանը…" /><LazyLibraryGrandHall v-else :key="hallBooks.length" ref="hall" :books="hallBooks" :shelf-key-book-id="shelfKeyBook?.id" :paused="Boolean(reader)" :secret-open="secretOpen" :door-unlocked="doorUnlocked" :has-hidden-key="Boolean(hiddenKeyBook)" @legacy="openSecretRoom()" @ready="onHallReady" @error="hallUnavailable=true" @door="openSecretRoom(true)" @read="readBook" @listen="id=>readBook(id,'resume',true)"/><template #fallback><SiteLoader label="Բացվում է գրադարանը…" /></template></ClientOnly></section>
-  <LazyLibrarySecretRoom v-if="secretVisited" :open="secretOpen" :door-prompt="doorPrompt" @enter="enterThroughDoor" :unlocked="doorUnlocked" :books="libraryBooks" :key-book="hiddenKeyBook" :shelf-key-book="shelfKeyBook" :hall-unavailable="hallUnavailable" @close="closeSecretRoom" @unlock="unlockSecretRoom" @book="readDiscoveredBook"/>
+  <LazyLibrarySecretRoom v-if="secretVisited" :open="secretOpen" :door-prompt="doorPrompt&&!hallUnavailable" :hall-ready="ready" @enter="enterThroughDoor" :unlocked="doorUnlocked" :books="libraryBooks" :key-book="hiddenKeyBook" :shelf-key-book="shelfKeyBook" :hall-unavailable="hallUnavailable" @close="closeSecretRoom" @unlock="unlockSecretRoom" @book="readDiscoveredBook"/>
   <p v-if="chamberProgressError&&!secretOpen" role="status">Չհաջողվեց համաժամացնել գաղտնի սենյակի առաջընթացը։ <button type="button" @click="syncChamberProgress">Կրկին փորձել</button></p>
   <p v-if="targetNotice" role="status">{{targetNotice}}</p>
   <nav class="library-room-nav" aria-label="Մոտենալ գրադարանի բաժիններին">
    <button type="button" class="library-all-room" :disabled="!ready" :class="{active:active===null}" :aria-pressed="active===null" @click="active=null;hall?.reset()"><Columns3 :size="18"/><span>Ամբողջ սրահը</span></button>
    <div class="library-topic-grid">
     <template v-for="topic in availableTopics" :key="topic.id">
-     <button v-if="topic.door" class="library-door-link" type="button" @click="findSecretEntry(topic.shelf)"><DoorClosed :size="17"/><span>Գաղտնի դուռ</span><ArrowUpRight :size="15"/></button>
+     <button v-if="topic.door" class="library-door-link" type="button" aria-haspopup="dialog" @click="findSecretEntry(topic.shelf)"><DoorClosed :size="17"/><span>Գաղտնի դուռ</span><ArrowUpRight :size="15"/></button>
      <button v-else type="button" :disabled="!ready" :class="{active:active===topic.shelf}" :aria-pressed="active===topic.shelf" @click="visit(topic.shelf)"><small>{{waitingForCatalog ? '…' : topic.count ? `${topic.count} գիրք` : 'Բաժին'}}</small><span>{{topic.short}}</span><ArrowUpRight :size="15"/></button>
     </template>
    </div>

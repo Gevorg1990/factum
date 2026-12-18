@@ -4,8 +4,8 @@ import {ArrowLeft,BookOpen,ChevronDown,ChevronUp,Compass,Feather,KeyRound,LockKe
 import type {LibraryBook} from '~/data/library/catalog'
 import {hallKeyBookId,hiddenBookKey,hiddenHallKey,useChamberProgress} from '~/utils/library/chamberProgress'
 
-const props=defineProps<{open:boolean;doorPrompt?:boolean;unlocked:boolean;books:readonly LibraryBook[];keyBook?:LibraryBook;shelfKeyBook?:LibraryBook;hallUnavailable?:boolean}>()
-const emit=defineEmits<{close:[];enter:[];unlock:[];book:[id:string,listen:boolean]}>()
+const props=defineProps<{open:boolean;doorPrompt?:boolean;hallReady?:boolean;unlocked:boolean;books:readonly LibraryBook[];keyBook?:LibraryBook;shelfKeyBook?:LibraryBook;hallUnavailable?:boolean}>()
+const emit=defineEmits<{close:[];enter:[withCamera:boolean];unlock:[];book:[id:string,listen:boolean]}>()
 const dialog=ref<HTMLDialogElement>()
 const roomHeading=ref<HTMLElement>(), spellHeading=ref<HTMLElement>()
 const objects=[
@@ -213,8 +213,14 @@ onBeforeUnmount(stopListening)
     <p v-if="!progressError" role="status">Ստուգում ենք գտնված բանալիները…</p>
    </template>
    <div v-else-if="unlocked&&doorPrompt">
-    <p>Դուռը բաց է։ Սենյակում կարող ես տեսնել քո արտացոլանքը, եթե թույլատրես տեսախցիկի օգտագործումը։ Կարող ես մտնել նաև առանց տեսախցիկի։</p>
-    <button type="button" class="secret-return" @click="emit('enter')">Մտնել սենյակ</button>
+    <p v-if="!hallReady" role="status">Սրահը բեռնվում է…</p>
+    <template v-else>
+     <p>Դուռը բաց է։ Կարող ես մտնել առանց տեսախցիկի կամ միացնել այն՝ սենյակում քո արտացոլանքը տեսնելու համար։ Պատկերը մնում է քո սարքում և չի պահպանվում։</p>
+     <div class="secret-entry-options">
+      <button type="button" class="secret-return" @click="emit('enter',false)">Մտնել սենյակ</button>
+      <button type="button" class="secret-return" @click="emit('enter',true)">Մտնել տեսախցիկով</button>
+     </div>
+    </template>
    </div>
    <div v-else-if="!unlocked" class="secret-lock" :class="{'is-spell':allKeysFound}">
     <p v-if="!allKeysFound" class="lock-clue">{{ needsBookKey ? 'Լուծիր երեք հանելուկները և գտիր չորրորդ բանալու երկու թաքցված կեսերը։ Այդպես կկարողանաս բացել դուռը։' : 'Լուծիր երեք հանելուկները և գտիր դռան բանալիները։' }}</p>
@@ -358,6 +364,9 @@ onBeforeUnmount(stopListening)
 .secret-close{display:grid;place-items:center;min-width:44px;padding:0}
 .secret-return,.reward-actions button{display:inline-flex;align-items:center;gap:8px}
 .secret-return{margin-top:19px;background:transparent}
+.secret-entry-options{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.secret-entry-options button{margin-top:0}
+.secret-entry-options button:first-child{background:#efd098;color:#1c2528;font-weight:700}
 .secret-dialog button:hover,.secret-dialog button[aria-pressed=true]{background:#785435;color:#fff4d9;border-color:#f5ce89}
 .secret-dialog button:focus-visible{outline:2px solid #f7cb83;outline-offset:3px}
 .secret-lock{text-align:center;border:1px solid #ba955f6b;border-radius:100px 100px 13px 13px;padding:clamp(21px,5vw,40px) 14px 10px;background:repeating-linear-gradient(92deg,#5a39260c 0 2px,#3521172c 3px 13px),radial-gradient(ellipse at 50% 10%,#65412a,#271a15 78%)}

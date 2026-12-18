@@ -4,6 +4,7 @@ export const libraryTopics = [
  {id:'poetry',title:'Պոեմներ',short:'Պոեմներ',shelf:2,color:'#b89964'},
  {id:'novels',title:'Վեպեր',short:'Վեպեր',shelf:3,color:'#72a897'},
  {id:'verse',title:'Բանաստեղծություններ',short:'Բանաստեղծություններ',shelf:4,color:'#a798bf'},
+ {id:'myths',title:'Առասպելներ և ավանդություններ',short:'Առասպելներ և ավանդություններ',shelf:13,color:'#c38d5b'},
  {id:'history',title:'Պատմություն',short:'Պատմություն',shelf:5,color:'#b89c75'},
  {id:'science',title:'Գիտություն',short:'Գիտություն',shelf:6,color:'#7ca7b4'},
  {id:'biography',title:'Կենսագրություններ',short:'Կենսագրություններ',shelf:7,color:'#90a878'},

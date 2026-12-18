@@ -84,7 +84,7 @@ test('Armenian library books save without publication metadata and still validat
  assert.equal(form.data.topic,'')
  Object.assign(form.data,{topic:'prose',author:'Փորձնական հեղինակ',description:'Հայերեն պատմություն',cover:'/images/library/gikor-hy.webp',text:'Հայերեն ամբողջական տեքստ։ '.repeat(20)})
  const result=parseContent(prepareContent(form));assert.equal(result.data.id,form.key);assert.equal(result.data.title,form.title);for(const key of ['source','textLicense','coverCredit','coverSource','coverLicense','edition','rightsConfirmed'])assert.equal(Object.hasOwn(form.data,key),false);assert.equal(result.data.text,form.data.text.trim())
- for(const topic of ['psychology','science-fiction','fantasy','philosophy'])assert.equal(parseContent(prepareContent({...form,data:{...form.data,topic}})).data.topic,topic)
+ for(const topic of ['psychology','science-fiction','fantasy','philosophy','myths'])assert.equal(parseContent(prepareContent({...form,data:{...form.data,topic}})).data.topic,topic)
  for(const patch of [{topic:'missing'},{text:'English only '.repeat(20)},{cover:'javascript:alert(1)'}])assert.throws(()=>parseContent(prepareContent({...form,data:{...form.data,...patch}})))
  const recording='https://media.public.blob.vercel-storage.com/factum/book-audio/01234567-89ab-cdef-0123-456789abcdef.mp3'
  assert.deepEqual(parseContent(prepareContent({...form,data:{...form.data,audioRecordings:{female:recording}}})).data.audioRecordings,{female:recording})
