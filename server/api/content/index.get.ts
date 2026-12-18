@@ -44,6 +44,10 @@ export default defineEventHandler(async event=>{
   const category = directory && typeof query.category === 'string' ? query.category.trim().slice(0,160) : ''
   const term = normalizeDirectoryTerm(q)
   const aliasIds = directory ? aliasIdsForTerm(term) : []
+  if (kind === 'EVENT' && query.view === 'featured' && !key) {
+    const { historyPreview } = await import('../../utils/readingIndex')
+    return historyPreview(page, limit)
+  }
   if (query.view === 'catalog' && !key && (kind === 'EVENT' || (kind === 'ARTICLE' && subject))) {
     const { readingIndex } = await import('../../utils/readingIndex')
     return readingIndex(kind, subject || '', term)

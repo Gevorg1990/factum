@@ -201,6 +201,25 @@ test('rendered search results show the subject even when cached API data lacks m
  assert.match(html,/href="\/subjects\/chemistry"/)
 })
 
+test('every dated event has a stable link, a sourced reading and distinct sections',async()=>{
+ const {timeline}=await import(contentUrl)
+ const {historyDetails,historySources}=await import(url(read('data/historyDetails.ts')))
+ const keys=timeline.map(item=>item.id)
+ assert.equal(new Set(keys).size,keys.length)
+ assert.deepEqual(Object.keys(historyDetails).sort(),[...keys].sort())
+ for(const {id,year} of timeline){
+  const {intro,sections,facts}=historyDetails[id]
+  assert.ok(year && intro && sections.length>=2,id)
+  assert.ok(sections.every(section=>section.heading && section.body),id)
+  assert.equal(new Set(sections.map(section=>section.heading)).size,sections.length)
+  assert.ok(facts.some(fact=>fact && !fact.startsWith('Աղբյուր')),id)
+  assert.equal(new URL(historySources[id].url).protocol,'https:',id)
+ }
+ const {items}=await handler({q:'Գեղարդավանքի Կաթողիկե'})
+ const church=items.find(item=>item.url==='/history?event=1201')
+ assert.match(church.description,/1215/)
+})
+
 test('history page opens and scrolls to the event supplied by a search link',async t=>{
  const {parse,compileScript}=require('@vue/compiler-sfc')
  const vueUrl=new URL('file://'+require.resolve('vue')).href

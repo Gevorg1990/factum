@@ -16,7 +16,7 @@ import { localGallerySearchRecords, publishedGallerySearchRecords } from '../uti
  const records:SearchRecord[]=[
  ...allEncyclopediaQuestions.map(x=>({title:x.title,description:x.answer,content:[x.detail, ...(x.sections || []).flatMap(section => [section.title, section.text]), x.example || '', x.takeaway || '', x.id === 'c1' ? atomContent : ''].join(' '),url:'/articles/'+x.id,kind:'Հոդված'})),
  ...people.map(x=>({title:x.name,description:x.role+' · '+x.bio,content:(x.biographySections || []).map(section => section.title+' '+section.text).join(' '),url:'/people/'+x.id,kind:'Կենսագրություն'})),
- ...timeline.map(x=>({title:x.title,description:x.year+' · '+x.era,url:'/history?event='+encodeURIComponent(x.year),kind:'Պատմություն'})),
+ ...timeline.map(x=>({title:x.title,description:x.year+' · '+x.era,url:'/history?event='+encodeURIComponent(x.id),kind:'Պատմություն'})),
  ...facts.map(x=>({title:x.title,description:x.text,url:'/facts?fact='+encodeURIComponent(x.id),kind:'Փաստ'})),
  ...bibleBooks.map(x=>({title:x.name,description:`${x.category} · ${x.chapters} գլուխ`,url:'/bible',kind:'Աստվածաշնչի գիրք'})),
  ...personMonuments.map(x=>({title:x.name,description:[x.city,x.location,x.sculptor].filter(Boolean).join(' · '),url:'/people/'+x.personId,kind:'Հուշարձան'})),

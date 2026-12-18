@@ -5,7 +5,7 @@ import type { ContentKind } from '@prisma/client'
 import { legacyLiteratureQuestions } from '../../data/encyclopedia/literatureLegacy'
 import { legacyHealthQuestions } from '../../data/encyclopedia/healthLegacy'
 import { allEncyclopediaQuestions, questions, subjects, collectionSubjects, people, timeline } from '../../data/content'
-import { historyDetails } from '../../data/historyDetails'
+import { historyDetails, historySources } from '../../data/historyDetails'
 import { facts } from '../../data/facts'
 import additionalFacts from '../data/additionalFacts.json'
 import { directoryPeople, extraMonuments } from '../../data/directoryPeople'
@@ -27,7 +27,7 @@ export function legacyContent(): LegacyRecord[] {
       kind: 'PERSON' as const, key: x.id, title: x.name, data: expandBiography(x.id, x),
     })),
     ...[...facts,...additionalFacts].map(x=>({kind:'FACT' as const,key:x.id,title:x.title,data:x})),
-    ...timeline.map(x=>({kind:'EVENT' as const,key:x.year,title:x.title,data:{...x,details:historyDetails[x.year]}})),
+    ...timeline.map(x=>({kind:'EVENT' as const,key:x.id,title:x.title,data:{...x,details:historyDetails[x.id],source:historySources[x.id]}})),
     ...[...personMonuments,...extraMonuments].map(x=>({kind:'MONUMENT' as const,key:x.id,title:x.name,data:x})),
     ...profiles.flatMap(person => person.works.map((title, index) => {
       const details = person.workInformation?.[title] || workDetails[person.id]?.[title]

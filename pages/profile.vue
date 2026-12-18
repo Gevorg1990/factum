@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type {Question} from '~/data/content'
 import type {GeoFact} from '~/utils/geography/types'
-import { allEncyclopediaQuestions, people, facts, timeline, subjects, collectionSubjects } from '~/data/content'
+import { allEncyclopediaQuestions, people, facts, subjects, collectionSubjects } from '~/data/content'
 import { resultLevels, shareableGames, type ShareableGame } from '~/utils/gameResult'
 import { optimizedImage } from '~/data/optimizedImages'
 import { readGameRecords, removeGameRecord, restoreGameRecord, gameRecordsEvent, type GameRecord, type RemovedGameRecord } from '~/utils/gameRecords'
@@ -153,9 +153,8 @@ function describeEntry(id: string): SavedEntry {
   }
 
   if (id.startsWith('history-')) {
-    const year = id.slice('history-'.length)
-    const event = timeline.find(item => String(item.year) === year)
-    return { id, title: event?.title ?? `Պատմություն · ${year}`, to: `/history?event=${encodeURIComponent(year)}`, kind: 'Հայոց պատմություն', category: 'history' }
+    const key = id.slice('history-'.length)
+    return { id, title: 'Պահպանված պատմական իրադարձություն', to: `/history?event=${encodeURIComponent(key)}`, kind: 'Հայոց պատմություն', category: 'history' }
   }
 
   if (id.startsWith('bible-')) {

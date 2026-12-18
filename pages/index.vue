@@ -2,7 +2,7 @@
 import type { Person } from '~/data/personTypes'
 import { categoryMedia } from '~/utils/categoryMedia'
 import { optimizedImage } from '~/data/optimizedImages'
-import { subjects as legacySubjects, collectionSubjects, timeline as legacyTimeline, facts as legacyFacts } from '~/data/content'
+import { subjects as legacySubjects, collectionSubjects, type timeline as legacyTimeline, facts as legacyFacts } from '~/data/content'
 import { selectHomeFacts } from '~/utils/homeFacts'
 import { cardTheme, gameAccents } from '~/data/cardThemes'
 import { ArrowRight, Sparkles, BookOpen, CircleHelp, Brain, LibraryBig, Images, Users, ChevronRight, ChevronLeft } from 'lucide-vue-next'
@@ -23,7 +23,7 @@ const statsItems = [
 const [subjects, armenianPeople, timeline, facts] = await Promise.all([
   usePublishedContent('CATEGORY',[...legacySubjects,...collectionSubjects.map(item=>({...item,img:item.slug}))]),
   usePublishedContent<Person>('PERSON',[],{limit:5,armenian:true,view:'carousel'}),
-  usePublishedContent<typeof legacyTimeline[number] & { id?: string }>('EVENT',legacyTimeline,{limit:20}),
+  usePublishedContent<typeof legacyTimeline[number]>('EVENT',[],{limit:20,view:'featured'}),
   usePublishedContent('FACT',legacyFacts,{limit:12,view:'carousel'}),
 ])
 useHead({link:[

@@ -45,6 +45,13 @@ const historyIndex = defineCachedFunction(async () => {
   return result.map(row => eventRow(row.id,{...row,details:{intro:row.intro || ''}}))
 }, {name:'event-index-v1', maxAge:30, swr:false, getKey: () => databaseEnabled() ? 'db' : 'files'})
 
+// Homepage cards only render the date, title and era. Reuse the cached catalog.
+export async function historyPreview(page: number, limit: number) {
+  const rows = await historyIndex()
+  const items = rows.slice((page - 1) * limit, page * limit).map(({ id, year, title, era }) => ({ id, year, title, era }))
+  return { items, page, limit, total: rows.length, source: databaseEnabled() ? 'database' : 'files' }
+}
+
 export async function readingIndex(kind: 'EVENT'|'ARTICLE', subject: string, search: string) {
   const source = databaseEnabled() ? 'database' : 'files'
   if (kind === 'EVENT') {
