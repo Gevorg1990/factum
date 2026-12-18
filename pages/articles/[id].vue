@@ -16,7 +16,12 @@ if (!question && typeof route.params.id === 'string' && /^health-(?:heart|lungs|
 const published = await usePublishedContent('ARTICLE', question ? [question] : [], { key: String(route.params.id) })
 question = published[0]
 if (!question) throw createError({ statusCode: 404, statusMessage: 'Նյութը չի գտնվել' })
-const subject = [...subjects, ...collectionSubjects].find(item => item.slug === question?.subject)
+const subjectSlug = question.subject
+const localSubject = [...subjects, ...collectionSubjects].find(item => item.slug === subjectSlug)
+const subject = localSubject ?? (subjectSlug
+  ? (await usePublishedContent<{name:string}>('CATEGORY', [], { key: subjectSlug }))[0]
+  : undefined)
+const subjectName = subject?.name || 'Հանրագիտարան'
 const isAtomArticle = computed(() => question?.id === 'c1')
 const { saved, markRead, toggleSaved } = useProgress()
 
@@ -31,13 +36,13 @@ useSavedScroll(() => route.hash === '#saved-article' ? 'saved-article' : undefin
 <template>
   <main class="shell page-with-back py-10 max-w-5xl">
     <NuxtLink :to="`/subjects/${question?.subject || ''}`" class="gold">
-      ← {{ subject?.name || 'Հանրագիտարան' }}
+      ← {{ subjectName }}
     </NuxtLink>
 
     <article v-if="question" id="saved-article" tabindex="-1" class="panel mt-5 atom-article saved-destination">
       <div class="atom-article-intro">
         <div>
-          <p class="gold text-sm mb-3">COGNITIO · {{ subject?.name }}</p>
+          <p class="gold text-sm mb-3">COGNITIO · {{ subjectName }}</p>
           <h1 class="heading">{{ question.title }}</h1>
           <p class="atom-article-lead">{{ question.answer }}</p>
           <p v-if="isAtomArticle" class="muted mt-4 leading-8">

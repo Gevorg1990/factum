@@ -92,3 +92,22 @@ test('subject pagination, CMS catalog search, reading and saved filters work tog
     }
   })
 })
+
+test('article header resolves a CMS-only category by slug without fetching the directory', async () => {
+  const {descriptor}=parse(readFileSync(new URL('../pages/articles/[id].vue',import.meta.url),'utf8'))
+  const script=descriptor.scriptSetup.content.replace(/^import .*$/gm,'')
+  const {runInNewContext}=await import('node:vm')
+  const js=ts.transpileModule('(async()=>{'+script+'\nreturn subjectName})()', {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText
+  for (const [slug,category,expected] of [['kitchen','Խոհանոց','Խոհանոց'],['removed',null,'Հանրագիտարան'],['physics',null,'Ֆիզիկա']]) {
+    const calls=[]
+    const scope={subjects,collectionSubjects,allEncyclopediaQuestions:[],useRoute:()=>({params:{id:'cms-001'}}),
+      usePublishedContent:async(kind,_,args)=>{
+        calls.push([kind,args.key])
+        if (kind==='ARTICLE') return [{id:'cms-001',subject:slug,title:'Հարց'}]
+        return category ? [{slug,name:category}] : []
+      },
+      useProgress:()=>({}),computed:fn=>fn(),onMounted(){},useHead(){},useSavedScroll(){}}
+    assert.equal(await runInNewContext(js,scope),expected)
+    assert.deepEqual(calls,slug==='physics'?[['ARTICLE','cms-001']]:[['ARTICLE','cms-001'],['CATEGORY',slug]])
+  }
+})
