@@ -1,32 +1,10 @@
-# Live Armenian speech
+# Armenian audio
 
-All published Armenian profiles read their own current biographies on demand through
-Azure Speech. Visitors choose Anahit (female) or Hayk (male). No generated MP3
-is needed. Audio is requested in short parts as WAV and held only in memory.
-The first part is a short sentence to reduce startup delay; subsequent parts
-load in advance during playback. The server temporarily caches identical parts
-to avoid repeated synthesis.
-Switching voices or leaving the page stops playback and cancels pending requests.
+Published biographies and books with audio use recordings attached in the CMS.
+Visitors can play the published MP3s without requesting text-to-speech or
+microphone access. The globe and periodic table quizzes use text mode.
 
-The same server-side speech provider also reads questions in both voice games:
-country/capital questions on `/globe` and symbol-to-Armenian-name chemical
-element questions on `/periodic-table`. Geography retains all three directions;
-the periodic-table game offers only symbol → name. Both default to Hayk and offer Anahit,
-and stop playback when the microphone starts, a new question begins or the game exits.
-Opening the map/table, checking an answer and changing the selected voice leave
-the current reading uninterrupted. The selected voice applies on the next read.
-Game reading uses a fixed speed; the biography retains its speed selector.
-Known speech aliases are displayed in Armenian in Armenian mode (for example,
-Erevan and Yerevan become Երևան), while unknown transcripts stay editable.
-Both games use Armenian only. After a question finishes reading, its microphone
-starts automatically when supported and permitted by the browser. Visitors can
-turn this off with the automatic microphone checkbox. A final spoken answer is
-checked automatically; correct answers advance after 2.5 seconds, while wrong
-answers stay visible until the visitor continues. Microphone recognition
-is handled by the browser. The game endpoint resolves questions from stored
-country/element IDs rather than accepting arbitrary text.
-Checking an answer plays a distinct correct/wrong feedback cue locally; skipping
-does not. Feedback stops when moving on, starting the microphone or leaving.
+## Optional AVoice server
 
 Run the [AVoice inference server](https://github.com/Hakob-Harutyunyan/AVoice)
 with the [Armenian model](https://huggingface.co/Hak5/AVoice-TTS). For local CPU
@@ -43,11 +21,10 @@ NUXT_AVOICE_URL=http://127.0.0.1:8765
 ```
 
 For a hosted AVoice instance, use its HTTPS base URL and set `NUXT_AVOICE_TOKEN`
-when the server's reverse proxy requires a bearer token. If the AVoice URL is
-unset, existing deployments can continue to use their Azure settings.
-Requests accept published books and Armenian biographies, valid game questions,
-and two voice options.
-The biography metadata and audio requests both identify the selected person.
+when the server's reverse proxy requires a bearer token. When the URL is
+unset, AVoice synthesis is unavailable. Published recordings still play.
+
+## Sonabo
 
 For progressive book playback on Apple Silicon, install `mlx-audio`, `fastapi`
 and `uvicorn` in a Python environment and make `ffmpeg` available on `PATH`.
@@ -119,11 +96,10 @@ and provider, then preview and download one MP3. Leave the editor open during th
 export. A stopped or failed export can resume from the last completed segment in
 that editor session.
 
-The editor defaults to Sonabo for books and AVoice for other materials. AVoice
-uses `NUXT_AVOICE_URL` and the optional `NUXT_AVOICE_TOKEN`. Sonabo uses
-`NUXT_SONABO_URL` and the optional `NUXT_SONABO_TOKEN`. The optional Azure Speech
-choice uses `NUXT_AZURE_SPEECH_REGION` and `NUXT_AZURE_SPEECH_KEY`. For generation
-off the development computer, configure a hosted endpoint or use Azure. The bundled
+The editor defaults to Sonabo for books and biographies, and AVoice for
+other materials. AVoice uses its server URL and optional token as described
+above. Sonabo uses the local connector or a hosted service configured with
+`NUXT_SONABO_URL` and the optional `NUXT_SONABO_TOKEN`. The bundled
 FFmpeg encodes compatible MP3 segments, and the editor's browser assembles the
 download.
 

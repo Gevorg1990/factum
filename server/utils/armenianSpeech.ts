@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
-import { biographySsml, speechCenturyText, type BiographyVoice } from '../../utils/biographySpeech'
+import { speechCenturyText, type BiographyVoice } from '../../utils/biographySpeech'
 
-type SpeechConfig = { avoiceUrl?: string; avoiceToken?: string; azureSpeechKey?: unknown; azureSpeechRegion?: unknown; sonaboUrl?: string; sonaboToken?: string }
+type SpeechConfig = { avoiceUrl?: string; avoiceToken?: string; sonaboUrl?: string; sonaboToken?: string }
 function speechError(options: { statusCode: number; statusMessage: string; data?: unknown }) {
   return Object.assign(new Error(options.statusMessage), options)
 }
@@ -18,11 +18,8 @@ function speechEndpoint(address?: string) {
     return null
   }
 }
-function azureAvailable(config: SpeechConfig) {
-  return Boolean(config.azureSpeechKey && /^[a-z0-9-]+$/.test(String(config.azureSpeechRegion || '')))
-}
 export function armenianSpeechAvailable(config: SpeechConfig) {
-  return config.avoiceUrl ? Boolean(speechEndpoint(config.avoiceUrl)) : azureAvailable(config)
+  return Boolean(speechEndpoint(config.avoiceUrl))
 }
 
 export function sonaboAvailable(config: SpeechConfig) {
@@ -65,14 +62,11 @@ const cache = new Map<string, { audio: Buffer; expires: number }>()
 const pending = new Map<string, Promise<Buffer>>()
 
 export async function synthesizeArmenianSpeech(text: string, voice: BiographyVoice, config: SpeechConfig, fetcher: typeof fetch = fetch): Promise<Buffer> {
-  const avoice = speechEndpoint(config.avoiceUrl)
-  if (!avoice && (config.avoiceUrl || !azureAvailable(config))) {
+  const endpoint = speechEndpoint(config.avoiceUrl)
+  if (!endpoint) {
     throw speechError({ statusCode: 503, statusMessage: 'Speech service is not configured', data: { code: 'SPEECH_NOT_CONFIGURED' } })
   }
-  const endpoint = avoice ?? `https://${config.azureSpeechRegion}.tts.speech.microsoft.com/cognitiveservices/v1`
-  const body = avoice
-    ? JSON.stringify({ text: speechCenturyText(text), language: 'hy', instruct: voice })
-    : biographySsml(text, voice)
+  const body = JSON.stringify({ text: speechCenturyText(text), language: 'hy', instruct: voice })
   const key = createHash('sha256').update(`${endpoint}:${body}`).digest('hex')
   const cached = cache.get(key)
   let audio = cached && cached.expires > Date.now() ? cached.audio : undefined
@@ -81,18 +75,13 @@ export async function synthesizeArmenianSpeech(text: string, voice: BiographyVoi
     if (!request) {
       if (pending.size >= 2) throw speechError({ statusCode: 429, statusMessage: 'Speech service is busy' })
       request = (async () => {
-        const headers: Record<string, string> = avoice ? {
+        const headers: Record<string, string> = {
           'Content-Type': 'application/json',
           Accept: 'audio/wav',
-        } : {
-          'Ocp-Apim-Subscription-Key': String(config.azureSpeechKey),
-          'Content-Type': 'application/ssml+xml',
-          'X-Microsoft-OutputFormat': 'riff-24khz-16bit-mono-pcm',
-          'User-Agent': 'FACTUM',
         }
-        if (avoice && config.avoiceToken) headers.Authorization = `Bearer ${config.avoiceToken}`
+        if (config.avoiceToken) headers.Authorization = `Bearer ${config.avoiceToken}`
         const response = await fetcher(endpoint, {
-          method: 'POST', signal: AbortSignal.timeout(avoice ? 270000 : 30000),
+          method: 'POST', signal: AbortSignal.timeout(270000),
           redirect: 'error', headers, body,
         })
         if (!response.ok) throw new Error('Speech provider unavailable')

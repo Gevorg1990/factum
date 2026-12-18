@@ -1,7 +1,7 @@
 import type { BiographyVoice } from './biographySpeech'
 import { sonaboConnectorHost, sonaboConnectorPort } from './cmsSpeech'
 
-export type CmsSpeechProvider = 'avoice' | 'sonabo' | 'sonabo-mac' | 'azure'
+export type CmsSpeechProvider = 'avoice' | 'sonabo' | 'sonabo-mac'
 
 export async function fetchCmsSpeechPart(text: string, voice: BiographyVoice, provider: CmsSpeechProvider, pairingCode: string, signal: AbortSignal) {
   const local = provider === 'sonabo-mac'

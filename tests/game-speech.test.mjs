@@ -56,16 +56,20 @@ test('unconfigured service exposes only its availability and makes no external r
   await assert.rejects(post(body()), error => error.statusCode === 503)
   assert.equal(calls.length, 0)
   config = { azureSpeechKey: 'private-key', azureSpeechRegion: 'eastus' }
+  assert.deepEqual(await get({}), { available: false })
+  await assert.rejects(post(body()), error => error.statusCode === 503)
+  assert.equal(calls.length, 0)
+  config = { avoiceUrl: 'https://voice.example' }
   assert.deepEqual(await get({}), { available: true })
 })
 test('both games use the selected Armenian neural voice and return WAV', async () => {
   const first = body(); assert.deepEqual(await post(first), wav)
   assert.equal(first.headers['Content-Type'], 'audio/wav')
-  assert.match(calls.at(-1).options.body, /hy-AM-HaykNeural/)
+  assert.equal(JSON.parse(calls.at(-1).options.body).instruct, 'male')
   assert.match(calls.at(-1).options.body, /Հայաստան։ Ո՞րն է այս երկրի մայրաքաղաքը/)
   const chemistry = body({ topic: 'chemistry', reference: '26', direction: 'forward', voice: 'female' })
   await post(chemistry)
-  assert.match(calls.at(-1).options.body, /hy-AM-AnahitNeural/)
+  assert.equal(JSON.parse(calls.at(-1).options.body).instruct, 'female')
   assert.match(calls.at(-1).options.body, /էֆ ի։/)
 })
 test('repeated questions reuse audio while different voices generate separate audio', async () => {
@@ -88,7 +92,7 @@ test('provider failures remain retriable and do not expose private details', asy
   assert.deepEqual(await post(body({ reference: 'GEO' })), wav)
 })
 
-test('configured AVoice takes precedence, keeps its token on the server and caches by voice', async () => {
+test('AVoice keeps its token on the server and caches by endpoint and voice', async () => {
   config = { ...config, avoiceUrl: 'https://speech.example.test/armenian/', avoiceToken: 'private-avoice-token' }
   assert.deepEqual(await get({}), { available: true })
   const before = calls.length

@@ -113,7 +113,6 @@ onBeforeUnmount(() => {
           <option value="sonabo-mac">Sonabo՝ այս MacBook-ում</option>
           <option value="sonabo">Sonabo</option>
           <option v-if="kind !== 'PERSON'" value="avoice">AVoice</option>
-          <option v-if="kind !== 'PERSON'" value="azure">Azure Speech</option>
         </select>
       </label>
     </div>

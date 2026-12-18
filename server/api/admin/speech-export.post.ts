@@ -9,15 +9,12 @@ export default defineEventHandler(async event => {
   const { text, voice, provider } = body || {}
   if (typeof text !== 'string' || !text.trim() || text.length > cmsSpeechPartLimit ||
     (voice !== 'male' && voice !== 'female') ||
-    (provider !== 'avoice' && provider !== 'sonabo' && provider !== 'azure')) {
+    (provider !== 'avoice' && provider !== 'sonabo')) {
     throw createError({ statusCode: 400, message: 'Ստուգիր տեքստի հատվածը և ձայնը։' })
   }
 
   const config = useRuntimeConfig(event)
-  const wavConfig = provider === 'avoice'
-    ? { avoiceUrl: config.avoiceUrl, avoiceToken: config.avoiceToken }
-    : { azureSpeechKey: config.azureSpeechKey, azureSpeechRegion: config.azureSpeechRegion }
-  if (provider === 'sonabo' ? !sonaboAvailable(config) : !armenianSpeechAvailable(wavConfig)) {
+  if (provider === 'sonabo' ? !sonaboAvailable(config) : !armenianSpeechAvailable(config)) {
     throw createError({ statusCode: 503, message: 'Ընտրված ձայնային ծառայությունը կարգավորված չէ։' })
   }
 
@@ -28,7 +25,7 @@ export default defineEventHandler(async event => {
   try {
     const audio = provider === 'sonabo'
       ? await bufferCmsSpeech(await streamSonaboSpeech(text, voice, config, signal))
-      : await synthesizeArmenianSpeech(text, voice, wavConfig)
+      : await synthesizeArmenianSpeech(text, voice, config)
     const mp3 = await encodeCmsSpeechMp3(audio, provider === 'sonabo' ? 'mp3' : 'wav', signal)
     setHeader(event, 'Content-Type', 'audio/mpeg')
     return mp3

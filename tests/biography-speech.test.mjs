@@ -13,7 +13,7 @@ const viktor = armenianPeople.find(person => person.id === 'hambardzumyan')
 const recordingUrl = moduleUrl(new URL('../shared/bookRecordings.ts', import.meta.url))
 const speechUrl = moduleUrl(new URL('../server/utils/armenianSpeech.ts', import.meta.url))
 const { synthesizeArmenianSpeech } = await import(speechUrl)
-const { biographyChunks, biographySsml } = await import(helperUrl)
+const { biographyChunks, speechCenturyText } = await import(helperUrl)
 const { hambardzumyanBiography } = await import(bioUrl)
 let config = {}, calls = [], fail = false
 const wav = Buffer.alloc(48); wav.write('RIFF'); wav.write('WAVE', 8)
@@ -44,13 +44,14 @@ test('chunks contain exactly the biography prose, without headings or the separa
   for (const section of hambardzumyanBiography.biographySections) assert.ok(text.includes(normalize(section.text)))
   assert.equal(text, normalize([hambardzumyanBiography.bio, ...hambardzumyanBiography.biographySections.map(s => s.text)].join(' ')))
 })
-test('SSML selects real Armenian female/male voices and escapes source text', () => {
-  assert.match(biographySsml('<voice>&"\'', 'female'), /hy-AM-AnahitNeural/)
-  assert.match(biographySsml('<voice>&"\'', 'female'), /&lt;voice&gt;&amp;&quot;&apos;/)
-  assert.match(biographySsml('Հայերեն', 'male'), /hy-AM-HaykNeural/)
+test('retired provider settings cannot be used to synthesize speech', async () => {
+  const legacy = { azureSpeechKey: 'private-key', azureSpeechRegion: 'westeurope' }
+  await assert.rejects(synthesizeArmenianSpeech('Հայերեն', 'male', legacy, globalThis.__speechTest.fetch),
+    error => error.statusCode === 503 && error.data.code === 'SPEECH_NOT_CONFIGURED')
+  assert.equal(calls.length, 0)
 })
 test('only published MP3s are playable, even with synthesis credentials configured', async () => {
-  config = { azureSpeechKey: 'private-key', azureSpeechRegion: 'westeurope' }
+  config = { avoiceUrl: 'https://voice.example', avoiceToken: 'private-key', sonaboUrl: 'https://sonabo.example' }
   const query = { personId: 'hambardzumyan' }
   assert.deepEqual(await get({ query }), { available: false, chunks: 0 })
   await assert.rejects(post(body()), error => error.statusCode === 404)
@@ -75,12 +76,13 @@ test('rejects unpublished people, arbitrary voices, invalid parts and missing bo
 const synth = (voice = 'female', part = 0) => synthesizeArmenianSpeech(biographyChunks(viktor)[part], voice, config, globalThis.__speechTest.fetch)
 test('returns WAV, keeps credentials server-side and caches each voice independently', async () => {
   assert.deepEqual(await synth(), wav)
-  assert.equal(calls[0].url, 'https://westeurope.tts.speech.microsoft.com/cognitiveservices/v1')
-  assert.equal(calls[0].options.headers['Ocp-Apim-Subscription-Key'], 'private-key')
-  assert.equal(calls[0].options.headers['X-Microsoft-OutputFormat'], 'riff-24khz-16bit-mono-pcm')
+  assert.equal(calls[0].url, 'https://voice.example/v1/audio/speech')
+  assert.equal(calls[0].options.headers.Authorization, 'Bearer private-key')
+  assert.equal(calls[0].options.headers.Accept, 'audio/wav')
+  assert.equal(JSON.parse(calls[0].options.body).instruct, 'female')
   await synth(); assert.equal(calls.length, 1)
   await synth('male'); assert.equal(calls.length, 2)
-  assert.match(calls[1].options.body, /hy-AM-HaykNeural/)
+  assert.equal(JSON.parse(calls[1].options.body).instruct, 'male')
 })
 test('provider failures return a safe retriable error and are not cached', async () => {
   fail = true
@@ -90,11 +92,11 @@ test('provider failures return a safe retriable error and are not cached', async
 })
 test('Roman centuries are pronounced in Armenian while other Roman labels are preserved', () => {
   for (const [text, spoken] of [['XX դարի', 'քսաներորդ դարի'], ['XIX դարում', 'տասնիններորդ դարում'], ['XXI դար', 'քսանմեկերորդ դար'], ['IV դար', 'չորրորդ դար'], ['XIX–XX դարերի', 'տասնիններորդ–քսաներորդ դարերի']]) {
-    assert.ok(biographySsml(text, 'male').includes(spoken))
+    assert.ok(speechCenturyText(text).includes(spoken))
   }
-  assert.ok(biographySsml('XX և Au, Fe', 'male').includes('XX և Au, Fe'))
+  assert.ok(speechCenturyText('XX և Au, Fe').includes('XX և Au, Fe'))
   const text = 'Նա XX դարի գիտնական էր։'
-  biographySsml(text, 'male')
+  speechCenturyText(text)
   assert.equal(text, 'Նա XX դարի գիտնական էր։')
 })
 test('every biography yields just the narrative for the CMS, never synthesized audio on the public route', async () => {
@@ -110,7 +112,7 @@ test('every biography yields just the narrative for the CMS, never synthesized a
   }
 })
 
-test('the shared synthesizer supports AVoice without an Azure key', async () => {
+test('the shared synthesizer supports local AVoice', async () => {
   config = { avoiceUrl: 'http://127.0.0.1:8765' }
   assert.deepEqual(await synth(), wav)
   assert.equal(calls.at(-1).url, 'http://127.0.0.1:8765/v1/audio/speech')

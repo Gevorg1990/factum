@@ -107,34 +107,30 @@ test('only CMS editors can request an MP3 segment from a configured voice provid
         const mp3 = await encodeCmsSpeechMp3(wav, 'wav')
         return new Response(Uint8Array.from(mp3), { headers: { 'Content-Type': 'audio/mpeg' } })
       }
-      if (url === 'https://voice.example/v1/audio/speech') {
-        assert.deepEqual(JSON.parse(String(options.body)), { text: 'Բարի լույս։', language: 'hy', instruct: 'female' })
-        assert.equal(new Headers(options.headers).get('Authorization'), 'Bearer test-token')
-      } else {
-        assert.equal(url, 'https://westeurope.tts.speech.microsoft.com/cognitiveservices/v1')
-        assert.match(String(options.body), /hy-AM-AnahitNeural/)
-      }
+      assert.equal(url, 'https://voice.example/v1/audio/speech')
+      assert.deepEqual(JSON.parse(String(options.body)), { text: 'Բարի լույս։', language: 'hy', instruct: 'female' })
+      assert.equal(new Headers(options.headers).get('Authorization'), 'Bearer test-token')
       return new Response(Uint8Array.from(wav))
     })
     await assert.rejects(async () => handler(request), { statusCode: 403 })
     assert.equal(provider.mock.callCount(), 0)
     event.context.factumUser.role = 'EDITOR'
-    const audio = await handler(request)
-    assert.equal(provider.mock.callCount(), 1)
-    assert.equal(event.headers.get('Content-Type'), 'audio/mpeg')
-    assert.ok(Buffer.isBuffer(audio) && audio[0] === 0xff)
+    // A stale CMS tab must not reach the retired provider, even with old keys installed.
+    await assert.rejects(async () => handler(request), { statusCode: 400 })
+    assert.equal(provider.mock.callCount(), 0)
     event.body.provider = 'avoice'
     await assert.rejects(async () => handler(request), { statusCode: 503 })
-    assert.equal(provider.mock.callCount(), 1)
+    assert.equal(provider.mock.callCount(), 0)
     config.avoiceUrl = 'https://voice.example'
     const avoice = await handler(request)
-    assert.equal(provider.mock.callCount(), 2)
+    assert.equal(provider.mock.callCount(), 1)
+    assert.equal(event.headers.get('Content-Type'), 'audio/mpeg')
     assert.ok(Buffer.isBuffer(avoice) && avoice[0] === 0xff)
     event.body.provider = 'sonabo'
     await assert.rejects(async () => handler(request), { statusCode: 503 })
     config.sonaboUrl = 'https://sonabo.example'
     const sonabo = await handler(request)
-    assert.equal(provider.mock.callCount(), 3)
+    assert.equal(provider.mock.callCount(), 2)
     assert.ok(Buffer.isBuffer(sonabo) && sonabo[0] === 0xff)
   } finally {
     for (const key of Object.keys(globals)) Reflect.deleteProperty(globalThis, key)
