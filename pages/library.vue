@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BookFace from '~/components/library/BookFace.vue'
-import {ArrowLeft,ArrowUpRight,Columns3,Landmark,Search,Heart,Bookmark,Clock3,DoorClosed,Check} from 'lucide-vue-next'
+import {ArrowLeft,ArrowUpRight,Columns3,Landmark,Search,Heart,Bookmark,Clock3,DoorClosed} from 'lucide-vue-next'
 import {secretDoorTopics} from '~/utils/library/navigation'
 import {bookSearchTerms,bookSearchText,mergeBookResults,normalizeBookSearch} from '~/utils/library/search'
 import {shuffleByTopic,orderByTopic} from '~/utils/library/shuffle'
@@ -96,12 +96,11 @@ function findSecretEntry(shelf:number){
 }
 function readDiscoveredBook(id:string,listen:boolean){secretOpen.value=false;readBook(id,listen?'resume':'beginning',listen)}
 const {library,toggleBook}=useProgress()
-const {finished,finishError}=useFinishedBooks()
 const {records,load}=useLibraryReading()
 const resumeBookmarks=computed(()=>Object.fromEntries(Object.entries(records.value).map(([id,state])=>[id,latestReadingBookmark(state)])))
 const readerStart=ref<'beginning'|'bookmark'|'resume'>('resume')
 const readerListen=ref(false)
-const personal=ref<'all'|'favorites'|'reading'|'bookmarks'|'finished'>('all')
+const personal=ref<'all'|'favorites'|'reading'|'bookmarks'>('all')
 const query=ref(''),limit=ref(12),reader=ref<LibraryBook|null>(null),roomFrame=ref<HTMLElement>()
 const searchTerm=computed(()=>normalizeBookSearch(query.value))
 const searchIndex=computed(()=>libraryBooks.value.map(book=>({book,text:bookSearchText(book)})))
@@ -151,10 +150,9 @@ const filteredBooks=computed(()=>{
   if(active.value!==null&&book.shelf!==active.value)return false
   if(personal.value==='all')return true
   if(personal.value==='favorites')return library.value.includes(book.id)
-  if(personal.value==='finished')return finished.has(book.id)
   const record=records.value[book.id]
   if(personal.value==='bookmarks')return Boolean(record?.bookmarks.length)
-  return !finished.has(book.id)&&record?.updatedAt&&(library.value.includes(book.id)||record.bookmarks.length)
+  return record?.updatedAt&&(library.value.includes(book.id)||record.bookmarks.length)
  })
 })
 const availableTopics=computed(()=>{
@@ -246,15 +244,11 @@ useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
     </template>
    </div>
   </nav>
-  <section class="library-editions" aria-label="Գրքերը և բաժինները"><nav class="personal-library-tabs" aria-label="Իմ գրադարանը"><button :aria-pressed="personal==='all'" @click="personal='all'">Բոլոր գրքերը</button><button :aria-pressed="personal==='favorites'" @click="personal='favorites';active=null"><Heart :size="15"/>Պահպանված գրքեր</button><button :aria-pressed="personal==='reading'" @click="personal='reading';active=null"><Clock3 :size="15"/>Շարունակել կարդալ</button><button :aria-pressed="personal==='bookmarks'" @click="personal='bookmarks';active=null"><Bookmark :size="15"/>Էջանշաններով</button>
-    <button type="button" :aria-pressed="personal==='finished'" @click="personal='finished';active=null"><Check :size="16" aria-hidden="true"/>Կարդացած գրքեր</button>
-   </nav>
-   <p v-if="finishError" role="alert">Այս դիտարկիչում չհաջողվեց պահպանել կարդացած գրքերի նշումները։</p>
-   <header><div><h2>Գտիր քո գիրքը</h2><p>{{catalog?.total||libraryBooks.length}} տարբեր գիրք · Հայերեն բնագրեր</p></div><label class="catalog-search"><Search :size="17"/><input v-model="query" maxlength="160" type="search" placeholder="Գրքի անուն կամ հեղինակ…" aria-label="Որոնել գրադարանի գրքերը"/></label></header><p class="catalog-results" role="status">{{searching&&!filteredBooks.length?'Որոնում ենք…':resultCount+' գիրք'}}{{active!==null?' · '+libraryTopics.find(topic=>topic.shelf===active)?.short:''}}</p><div class="edition-grid"><article v-for="book in visibleBooks" :key="book.id" class="edition-card" :class="{'is-finished':finished.has(book.id)}" :style="{'--book-accent':book.color}"><button type="button" class="edition-main" :disabled="!ready" :aria-label="`${book.title}՝ գտնել դարակում`" @click="findBook(book)"><span class="edition-cover"><BookFace :src="book.cover" :alt="`${book.title} գրքի շապիկ`" loading="lazy"/><span v-if="finished.has(book.id)" class="finished-seal" aria-hidden="true"><Check :size="17" :stroke-width="3"/></span></span><span class="edition-details"><small>{{libraryTopics.find(topic=>topic.id===book.topic)?.short}}</small><strong>{{book.title}}</strong><span>{{book.author}}</span><b>Գտնել դարակում <ArrowUpRight :size="13" aria-hidden="true"/></b></span></button>
+  <section class="library-editions" aria-label="Գրքերը և բաժինները"><nav class="personal-library-tabs" aria-label="Իմ գրադարանը"><button :aria-pressed="personal==='all'" @click="personal='all'">Բոլոր գրքերը</button><button :aria-pressed="personal==='favorites'" @click="personal='favorites';active=null"><Heart :size="15"/>Պահպանված գրքեր</button><button :aria-pressed="personal==='reading'" @click="personal='reading';active=null"><Clock3 :size="15"/>Շարունակել կարդալ</button><button :aria-pressed="personal==='bookmarks'" @click="personal='bookmarks';active=null"><Bookmark :size="15"/>Էջանշաններով</button></nav><header><div><h2>Գտիր քո գիրքը</h2><p>{{catalog?.total||libraryBooks.length}} տարբեր գիրք · Հայերեն բնագրեր</p></div><label class="catalog-search"><Search :size="17"/><input v-model="query" maxlength="160" type="search" placeholder="Գրքի անուն կամ հեղինակ…" aria-label="Որոնել գրադարանի գրքերը"/></label></header><p class="catalog-results" role="status">{{searching&&!filteredBooks.length?'Որոնում ենք…':resultCount+' գիրք'}}{{active!==null?' · '+libraryTopics.find(topic=>topic.shelf===active)?.short:''}}</p><div class="edition-grid"><article v-for="book in visibleBooks" :key="book.id" class="edition-card" :style="{'--book-accent':book.color}"><button type="button" class="edition-main" :disabled="!ready" :aria-label="`${book.title}՝ գտնել դարակում`" @click="findBook(book)"><span class="edition-cover"><BookFace :src="book.cover" :alt="`${book.title} գրքի շապիկ`" loading="lazy"/></span><span class="edition-details"><small>{{libraryTopics.find(topic=>topic.id===book.topic)?.short}}</small><strong>{{book.title}}</strong><span>{{book.author}}</span><b>Գտնել դարակում <ArrowUpRight :size="13" aria-hidden="true"/></b></span></button>
     <LibraryBookActions :book="book" :saved="library.includes(book.id)" :bookmark="resumeBookmarks[book.id]"
       @read="readBook(book.id,'beginning')" @listen="readBook(book.id,'resume',true)"
       @save="toggleBook(book.id)" @resume="readBook(book.id,'bookmark')"/>
-   </article></div><p v-if="searchFailed" role="status">Որոնումը չհաջողվեց։ <button type="button" @click="fetchMatches(nextSearchPage??1)">Կրկին փորձել</button></p><p v-else-if="catalogError&&!searchTerm" role="status">Բոլոր գրքերը բեռնել չհաջողվեց։ Փորձիր կրկին։</p><div v-else-if="!searching&&!nextSearchPage&&!filteredBooks.length" class="catalog-empty">{{personal==='finished'&&!query.trim()&&!catalogIncomplete ? active===null ? 'Կարդացած գրքերդ այստեղ կերևան, երբ սեղմես «Նշել որպես կարդացած»։' : 'Այս բաժնում դեռ կարդացած գիրք չես նշել։' : active!==null&&!query.trim() ? catalogIncomplete ? 'Բաժնի գրքերը բեռնվում են…' : 'Այս բաժնում դեռ գրքեր չկան։' : 'Գիրք չի գտնվել։ Փոխիր որոնումը կամ ընտրիր «Ամբողջ սրահը»։'}}</div><button v-if="visibleBooks.length<filteredBooks.length||nextSearchPage||(catalogIncomplete&&!searchTerm)" class="catalog-more" :disabled="(searchTerm?searching:loadingCatalog)&&visibleBooks.length===filteredBooks.length" @click="showNextBooks">Ցույց տալ հաջորդ գրքերը</button></section>
+   </article></div><p v-if="searchFailed" role="status">Որոնումը չհաջողվեց։ <button type="button" @click="fetchMatches(nextSearchPage??1)">Կրկին փորձել</button></p><p v-else-if="catalogError&&!searchTerm" role="status">Բոլոր գրքերը բեռնել չհաջողվեց։ Փորձիր կրկին։</p><div v-else-if="!searching&&!nextSearchPage&&!filteredBooks.length" class="catalog-empty">{{active!==null&&!query.trim() ? catalogIncomplete ? 'Բաժնի գրքերը բեռնվում են…' : 'Այս բաժնում դեռ գրքեր չկան։' : 'Գիրք չի գտնվել։ Փոխիր որոնումը կամ ընտրիր «Ամբողջ սրահը»։'}}</div><button v-if="visibleBooks.length<filteredBooks.length||nextSearchPage||(catalogIncomplete&&!searchTerm)" class="catalog-more" :disabled="(searchTerm?searching:loadingCatalog)&&visibleBooks.length===filteredBooks.length" @click="showNextBooks">Ցույց տալ հաջորդ գրքերը</button></section>
   <LazyLibraryBookReader v-if="reader" :key="reader.id+':'+readerStart+':'+readerListen" :book="reader" :start="readerStart" :listen="readerListen" :has-hidden-key="reader.id===hiddenKeyBook?.id" @close="reader=null"/>
  </main>
 </template>
@@ -263,8 +257,6 @@ useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
 .grand-library-frame>.site-loader{height:100%}
 .library-topic-grid .library-door-link{color:#f1d5a0;background:#39291b66}
 
-.edition-card.is-finished{border-color:#569b88}
-.edition-card .finished-seal{position:absolute;z-index:2;right:6px;bottom:6px;display:grid;place-items:center;width:26px;height:26px;color:#effff3;background:#17624e;border:1px solid #b9eed9;border-radius:50%;box-shadow:0 2px 6px #0008}
 .personal-library-tabs{display:flex;flex-wrap:wrap;gap:9px;margin:0 0 24px}.personal-library-tabs button{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #b49a633f;border-radius:20px;background:#101e31;font-size:10px;color:#aebdcb}.personal-library-tabs button[aria-pressed=true]{color:#e4c58a;border-color:#c5a267aa;background:#b7975c16}
 
 .catalog-search{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid #bca46c40;border-radius:10px;background:#122238;color:#b5c1cc}.catalog-search input{background:transparent;outline:none;width:240px;max-width:100%;font-size:11px;color:#eadfc9}.catalog-results{font-size:10px;color:#9aabba;margin-bottom:16px}.catalog-empty{padding:35px;text-align:center;color:#a8b6c4;font-size:12px;border:1px dashed #ad976442;border-radius:12px}.catalog-more{display:block;margin:24px auto 0;border:1px solid #bba16b60;border-radius:9px;padding:12px 20px;color:#dfc590;font-size:11px}.library-editions header>div>p{margin-top:10px;font-size:10px;color:#91a3b2}@media(max-width:600px){.catalog-search{width:100%}.catalog-search input{width:100%}}

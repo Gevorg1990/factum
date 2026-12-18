@@ -7,7 +7,6 @@ import {readingLineChunks,latestReadingBookmark,bookmarkText} from '~/utils/libr
 import {bookAudioChunks,bookDisplayText,locateBookAudioLine,poemAudioTitle} from '~/utils/library/audio'
 const props=defineProps<{book:LibraryBook;start?:'beginning'|'bookmark'|'resume';position?:{page:number;line:number};listen?:boolean;hasHiddenKey?:boolean}>(),emit=defineEmits<{close:[]}>()
 const {library,toggleBook}=useProgress()
-const {finishError}=useFinishedBooks()
 const {records,storageNotice,load,migrateVerse,hydrateExcerpts,savePage,saveBookmark,removeBookmark}=useLibraryReading()
 const expanded=ref(false),touchLine=ref(-1),resumeLine=ref(-1),tailSpace=ref(0)
 const audioOpen=ref(Boolean(props.listen&&props.book.hasAudio))
@@ -114,7 +113,7 @@ function keyboard(e:KeyboardEvent){if(showContents.value||showBookmarks.value||l
      <option v-for="item in chapters" :key="item.page" :value="item.page">{{item.title}}</option>
     </select>
    </label>
-   <button type="button" class="save-control" :aria-pressed="library.includes(book.id)" @click="toggleBook(book.id)"><Heart :size="15" :fill="library.includes(book.id)?'currentColor':'none'"/>{{library.includes(book.id)?'Պահպանված է':'Պահպանել գիրքը'}}</button><LibraryFinishedButton :id="book.id" :title="book.title"/><span v-if="finishError" role="alert">Նշումը չի պահպանվել այս սարքում։</span><button v-if="audioAvailable" type="button" :aria-expanded="audioOpen" @click="audioOpen=!audioOpen"><Volume2 :size="15"/>{{audioOpen?'Փակել լսումը':'Լսել գիրքը'}}</button><button type="button" :aria-expanded="showBookmarks" @click="toggleBookmarks"><Bookmark :size="15"/>Էջանշաններ · {{marks.length}}</button><button v-if="isVerse" type="button" :disabled="loading||!!error" :aria-expanded="showContents" @click="toggleContents"><BookOpen :size="15"/>Բանաստեղծություններ · {{pages.length}}</button><span v-if="currentMark"><Check :size="13"/>Էջանշված տող</span></div>
+   <button type="button" class="save-control" :aria-pressed="library.includes(book.id)" @click="toggleBook(book.id)"><Heart :size="15" :fill="library.includes(book.id)?'currentColor':'none'"/>{{library.includes(book.id)?'Պահպանված է':'Պահպանել գիրքը'}}</button><button v-if="audioAvailable" type="button" :aria-expanded="audioOpen" @click="audioOpen=!audioOpen"><Volume2 :size="15"/>{{audioOpen?'Փակել լսումը':'Լսել գիրքը'}}</button><button type="button" :aria-expanded="showBookmarks" @click="toggleBookmarks"><Bookmark :size="15"/>Էջանշաններ · {{marks.length}}</button><button v-if="isVerse" type="button" :disabled="loading||!!error" :aria-expanded="showContents" @click="toggleContents"><BookOpen :size="15"/>Բանաստեղծություններ · {{pages.length}}</button><span v-if="currentMark"><Check :size="13"/>Էջանշված տող</span></div>
   <LazyLibraryBookAudioPlayer v-if="audioOpen&&audioAvailable&&!loading" :key="poemTitle" :book-id="book.id" :poem-title="poemTitle" @locate="locateAudio"/>
 
   <LazyLibraryChamberClue v-if="book.id==='gikor'" place="book"/>
