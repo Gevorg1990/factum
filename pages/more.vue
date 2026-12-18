@@ -1,11 +1,12 @@
 <script setup lang="ts">
+useSeoMeta({ title: 'Բացահայտիր ավելին · COGNITIO' })
 const cards = [
   { to: '/periodic-table', name: '⚛ Մենդելեևի աղյուսակ', description: 'Բացահայտիր բոլոր 118 քիմիական տարրերի հատկությունները' },
-  { to: '/about', name: 'ℹ️ Մեր մասին', description: 'COGNITIO-ի մասին տեղեկություններ (պատրաստման փուլում)' },
+  { to: '/about', name: 'ℹ️ Մեր մասին', description: 'Ինչպես ծնվեց COGNITIO-ն և ում համար է ստեղծվել' },
   { to: '/facts', name: '✨ Հետաքրքիր փաստեր', description: 'Հետաքրքիր փաստեր և բացահայտումներ' },
   { to: '/videos', name: '🎬 Տեսանյութեր', description: 'Կրթական տեսանյութերի բաժին' },
   { to: '/support', name: '❤️ Աջակցիր COGNITIO-ին', description: 'Կամավոր աջակցություն' },
-  { to: '/library', name: '📚 Գրադարան', description: 'Պահպանիր սիրելի գրքերը' },
+  { to: '/library', name: '📚 Գրադարան', description: 'Ընտրիր գիրք, կարդա կամ լսիր այն' },
   { to: '/art', name: '🎨 Արվեստ', description: 'Շրջիր եռաչափ պատկերասրահի սրահներում' },
 ]
 </script>

@@ -29,3 +29,20 @@ export function moduleUrl(file) {
   return result
 }
 export const contentUrl = moduleUrl(new URL('../../data/content.ts', import.meta.url))
+
+// Model the file-backed content API without bundling the catalog in each page.
+export function subjectContent(content) {
+  return async (kind, fallback, options) => {
+    if (kind === 'ARTICLE' && options.key) {
+      const match = content.allEncyclopediaQuestions.find(q => q.id === options.key)
+      return match ? [match] : fallback.filter(q => q.id === options.key)
+    }
+    if (kind === 'CATEGORY' && options.key) {
+      return [...content.subjects, ...content.collectionSubjects].filter(x => x.slug === options.key)
+    }
+    if (kind === 'ARTICLE' && options.view === 'catalog' && options.subject) {
+      return content.questions.filter(x => x.subject === options.subject)
+    }
+    throw new Error('Unexpected subject request ' + kind)
+  }
+}

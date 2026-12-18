@@ -30,7 +30,7 @@ const gallerySearchUrl=url(read('server/utils/gallerySearch.ts')
  .replace("from '../../data/art/gallery'",`from '${galleryUrl}'`)
  .replace("from '../../utils/art/galleryLayout'",`from '${galleryLayoutUrl}'`)
  .replace("from './db'",`from '${dbUrl}'`))
-const subjectUrl=url(read('utils/searchSubjects.ts').replace("from '../data/content'",`from '${contentUrl}'`))
+const subjectUrl=url(read('utils/searchSubjects.ts').replace("from '../data/subjects'",`from '${url(read('data/subjects.ts'))}'`))
 const {getSearchSubject}=await import(subjectUrl)
 const {searchRecords}=await import(recordsUrl)
 const {getSearchTerms}=await import(termsUrl)
@@ -171,6 +171,13 @@ test('history links identify the matching event, and fact links identify the mat
  const result=await handler({q:facts[0].title})
  const fact=result.items.find(item=>item.kind==='Փաստ')
  assert.ok(new URL(fact.url,'https://factum.local').searchParams.get('fact'))
+})
+
+test('lightweight labels cover every original article link', async () => {
+ const { allEncyclopediaQuestions } = await import(contentUrl)
+ for (const article of allEncyclopediaQuestions) {
+   assert.equal(getSearchSubject('/articles/'+article.id)?.url, '/subjects/'+article.subject, article.id)
+ }
 })
 
 test('section labels are resolved from older result URLs without metadata',()=>{

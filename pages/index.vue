@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { Person } from '~/data/personTypes'
-import { categoryMedia } from '~/utils/categoryMedia'
+import { categoryMedia, type EncyclopediaCategory } from '~/utils/categoryMedia'
 import { optimizedImage } from '~/data/optimizedImages'
-import { subjects as legacySubjects, collectionSubjects, type timeline as legacyTimeline, facts as legacyFacts } from '~/data/content'
+import type { timeline as legacyTimeline } from '~/data/content'
+import type { InterestingFact } from '~/data/facts'
 import { selectHomeFacts } from '~/utils/homeFacts'
 import { cardTheme, gameAccents } from '~/data/cardThemes'
 import { ArrowRight, Sparkles, BookOpen, CircleHelp, Brain, LibraryBig, Images, Users, ChevronRight, ChevronLeft } from 'lucide-vue-next'
@@ -21,10 +22,10 @@ const statsItems = [
 ] as const
 
 const [subjects, armenianPeople, timeline, facts] = await Promise.all([
-  usePublishedContent('CATEGORY',[...legacySubjects,...collectionSubjects.map(item=>({...item,img:item.slug}))]),
+  usePublishedContent<EncyclopediaCategory>('CATEGORY',[]),
   usePublishedContent<Person>('PERSON',[],{limit:5,armenian:true,view:'carousel'}),
   usePublishedContent<typeof legacyTimeline[number]>('EVENT',[],{limit:20,view:'featured'}),
-  usePublishedContent('FACT',legacyFacts,{limit:12,view:'carousel'}),
+  usePublishedContent<InterestingFact>('FACT',[],{limit:12,view:'carousel'}),
 ])
 useHead({link:[
   {rel:'preload',as:'image',href:'/images/optimized/cosmic-hero-mobile-b9df223d.webp',media:'(max-width: 800px)',fetchpriority:'high'},
@@ -135,10 +136,10 @@ function shuffleSubjects() {
 }
 const tiles = computed(() => subjectOrder.value.map(slug => homeSubjects.find(subject => subject.slug === slug)!).map(subject => ({
   ...subject,
-  media:categoryMedia(subject as typeof subject & {image?:string;cardVideo?:string},subjectImages[subject.slug]||`/images/${subject.img}-art.jpg`),
-  img: optimizedImage((subject as typeof subject & {image?:string}).image || subjectImages[subject.slug] || `/images/${subject.img}-art.jpg`),
+  media:categoryMedia(subject,subjectImages[subject.slug]||`/images/${subject.img}-art.jpg`),
+  img: optimizedImage(subject.image || subjectImages[subject.slug] || `/images/${subject.img}-art.jpg`),
   icon: cardTheme(subject.slug).icon,
-  label: ('shortName' in subject && typeof subject.shortName==='string' ? subject.shortName : undefined) || subject.name,
+  label: subject.shortName || subject.name,
   accent: cardTheme(subject.slug).color,
 })))
 const games=[{id:'million',name:'COGNITIO Million',desc:'15 հարց։ Հեշտ մակարդակի առաջին 6 հարցերում կա մեկական հումորային պատասխան։',button:'Խաղալ',tone:'gold'},{id:'genius',name:'COGNITIO Genius',desc:'Հեշտ, միջին և դժվար մակարդակներ․ հաջորդը բացվում է հաջող ավարտից հետո։',button:'Խաղալ',tone:'blue'},{id:'logic',name:'COGNITIO Logic',desc:'Երեք բարդության մակարդակ՝ նոր գլուխկոտրուկներով ու հաջորդական բացմամբ։',button:'Խաղալ',tone:'purple'}]

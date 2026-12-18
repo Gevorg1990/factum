@@ -1,25 +1,58 @@
 import { z } from 'zod'
-import { Prisma } from '@prisma/client'
 import { db, databaseEnabled } from '../../utils/db'
-function savedEvent(key: string, title: string) {
-  return { id:'history-'+key, title, to:'/history?event='+encodeURIComponent(key), kind:'Հայոց պատմություն', category:'history' }
+import { subjects, collectionSubjects } from '../../../data/subjects'
+
+type SavedRow = { kind: string; key: string; title: string; subject?: string; section?: string }
+const sectionNames = new Map([...subjects, ...collectionSubjects].map(subject => [
+  subject.slug, ('shortName' in subject && subject.shortName) || subject.name,
+]))
+
+function describe({ kind, key, title, subject, section }: SavedRow) {
+  const path = encodeURIComponent(key)
+  switch (kind) {
+    case 'EVENT': return { id:'history-'+key, title, to:'/history?event='+path, kind:'Հայոց պատմություն', category:'history' }
+    case 'PERSON': return { id:'person-'+key, title, to:'/people/'+path+'#saved-person', kind:'Նշանավոր մարդ', category:'people' }
+    case 'FACT': return { id:key, title, to:'/facts?fact='+path, kind:'Հետաքրքիր փաստ', category:'facts' }
+    case 'ARTICLE': return {
+      id:key, title, to:'/articles/'+path+'#saved-article', kind:'Հոդված', category:'encyclopedia',
+      sourceSection: section || sectionNames.get(subject || '') || 'Հանրագիտարան',
+    }
+  }
 }
 
-export default defineEventHandler(async event=>{
-  const {keys}=await readValidatedBody(event,z.object({keys:z.array(z.string().max(250)).max(100)}).parse)
-  if (!databaseEnabled()) {
-    const ids = new Set(keys)
-    if (!keys.some(id => /^(fact-card-|person-|history-)/.test(id))) return { items: [] }
-    const { getLegacyContent } = await import('../../utils/legacyContent')
-    const items = getLegacyContent().flatMap(({ kind, key, title }) => {
-      if (kind === 'EVENT' && ids.has('history-'+key)) return [savedEvent(key,title)]
-      if (kind === 'FACT' && ids.has(key)) return [{id:key,title,to:'/facts?fact='+encodeURIComponent(key),kind:'Հետաքրքիր փաստ',category:'facts'}]
-      if (kind === 'PERSON' && ids.has('person-'+key)) return [{id:'person-'+key,title,to:'/people/'+encodeURIComponent(key)+'#saved-person',kind:'Նշանավոր մարդ',category:'people'}]
-      return []
-    })
-    return { items }
+let fileIndex: Map<string, NonNullable<ReturnType<typeof describe>>> | undefined
+async function fileEntries() {
+  if (fileIndex) return fileIndex
+  const { getLegacyContent } = await import('../../utils/legacyContent')
+  fileIndex = new Map()
+  for (const { kind, key, title, data } of getLegacyContent()) {
+    const entry = describe({ kind, key, title, subject: data.subject })
+    if (entry) fileIndex.set(entry.id, entry)
   }
-  const lookup=keys.flatMap(key=>[key,key.replace(/^person-/,'').replace(/^history-/,'')])
-  const rows=await db.content.findMany({where:{key:{in:lookup},publishedData:{not:Prisma.DbNull}},select:{kind:true,key:true,publishedData:true},take:100})
-  return {items:rows.map(row=>{const data=row.publishedData as any;if(row.kind==='EVENT')return savedEvent(row.key,data.title);return {id:row.kind==='PERSON'?'person-'+row.key:row.key,title:data.title||data.name,to:row.kind==='PERSON'?'/people/'+row.key+'#saved-person':row.kind==='FACT'?'/facts?fact='+encodeURIComponent(row.key):'/articles/'+row.key,kind:row.kind==='PERSON'?'Նշանավոր մարդ':row.kind==='FACT'?'Հետաքրքիր փաստ':'Հոդված',category:row.kind==='PERSON'?'people':row.kind==='FACT'?'facts':'encyclopedia'}})}
+  return fileIndex
+}
+
+export default defineEventHandler(async event => {
+  const { keys } = await readValidatedBody(event, z.object({ keys: z.array(z.string().max(250)).max(100) }).parse)
+  const ids = new Set(keys)
+  if (!ids.size) return { items: [] }
+  if (!databaseEnabled()) {
+    const index = await fileEntries()
+    return { items: [...ids].map(key => index.get(key)).filter(Boolean) }
+  }
+
+  const lookup = [...new Set(keys.flatMap(key => [key, key.replace(/^(person-|history-)/, '')]))]
+  const rows = await db.$queryRaw<SavedRow[]>`
+    SELECT item.kind, item.key,
+           COALESCE(item."publishedData"->>'title', item."publishedData"->>'name') AS title,
+           item."publishedData"->>'subject' AS subject,
+           COALESCE(section."publishedData"->>'shortName', section."publishedData"->>'name') AS section
+    FROM "Content" item
+    LEFT JOIN "Content" section ON item.kind = 'ARTICLE' AND section.kind = 'CATEGORY'
+      AND section.key = item."publishedData"->>'subject'
+    WHERE item.kind IN ('EVENT', 'PERSON', 'FACT', 'ARTICLE') AND item.key = ANY(${lookup})
+      AND item."publishedData" IS NOT NULL AND item."publishedData" <> 'null'::jsonb
+  `
+  const items = rows.map(describe).filter(entry => entry && ids.has(entry.id))
+  return { items }
 })

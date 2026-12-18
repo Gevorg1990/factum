@@ -12,5 +12,5 @@ export default defineEventHandler(async event => {
     select: { section: true, milliseconds: true },
     orderBy: [{ milliseconds: 'desc' }, { section: 'asc' }],
   })
-  return { items: rows.map(row => ({ section: row.section, seconds: Number(row.milliseconds / 1000n) })) }
+  return { items: rows.map(row => ({ section: row.section, seconds: Number(row.milliseconds / BigInt(1000)) })) }
 })

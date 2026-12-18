@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import {Star} from 'lucide-vue-next'
-import { allEncyclopediaQuestions, subjects, collectionSubjects } from '~/data/content'
+import { subjects, collectionSubjects } from '~/data/subjects'
+import type { Question } from '~/data/content'
 import { atomFacts, atomParticles, atomSections } from '~/data/atomArticle'
 
 const route = useRoute()
-let question = allEncyclopediaQuestions.find(item => item.id === route.params.id)
-if (!question && typeof route.params.id === 'string' && /^literature-intro-[ab]-\d+-[ab]$/.test(route.params.id)) {
+let question: Question | undefined
+if (typeof route.params.id === 'string' && /^literature-intro-[ab]-\d+-[ab]$/.test(route.params.id)) {
   const { legacyLiteratureQuestions } = await import('~/data/encyclopedia/literatureLegacy')
   question = legacyLiteratureQuestions.find(item => item.id === route.params.id)
 }

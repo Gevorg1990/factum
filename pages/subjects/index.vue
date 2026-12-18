@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { categoryMedia,type EncyclopediaCategory } from '~/utils/categoryMedia'
-import { subjects as legacySubjects, collectionSubjects } from '~/data/content'
 import { cardTheme } from '~/data/cardThemes'
 
-const subjects = await usePublishedContent<EncyclopediaCategory>('CATEGORY',[...legacySubjects,...collectionSubjects.map(item=>({...item,img:item.slug}))])
+const subjects = await usePublishedContent<EncyclopediaCategory>('CATEGORY',[])
 const {data:articleCounts}=await useFetch<Record<string,number>>('/api/category-counts',{key:'category-counts'})
 const articleTotal=computed(()=>Object.values(articleCounts.value||{}).reduce((sum,count)=>sum+count,0))
 const route = useRoute()
@@ -63,6 +62,7 @@ function imageForSubject(slug: string): string {
     <div class="encyclopedia-grid">
       <NuxtLink
         v-for="subject in filteredSubjects"
+        prefetch-on="interaction"
         :key="subject.slug"
         :to="`/subjects/${subject.slug}`"
         class="encyclopedia-tile"

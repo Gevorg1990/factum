@@ -105,7 +105,7 @@ onBeforeUnmount(()=>{
   <div ref="container" class="home-search" @focusout="focusOut" @keydown.esc.prevent="close">
     <form class="hero-search" role="search" @submit.prevent="submit">
       <Search :size="24" aria-hidden="true" />
-      <input ref="input" v-model="value" type="search" maxlength="160" autocomplete="off" placeholder="Որոնիր հոդված, մարդ, գիրք, նկար կամ նկարիչ…" aria-label="Որոնել COGNITIO-ում" role="combobox" aria-autocomplete="list" aria-controls="home-search-results" :aria-expanded="open" :aria-activedescendant="active >= 0 ? `home-search-result-${active}` : undefined" @focus="focus" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" />
+      <input ref="input" v-model="value" type="search" maxlength="160" autocomplete="off" placeholder="Որոնիր հոդված, գիրք, անուն…" aria-label="Որոնել COGNITIO-ում" role="combobox" aria-autocomplete="list" aria-controls="home-search-results" :aria-expanded="open" :aria-activedescendant="active >= 0 ? `home-search-result-${active}` : undefined" @focus="focus" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" />
       <button v-if="modelValue" class="home-search-clear" type="button" aria-label="Մաքրել որոնումը" @click="clearSearch"><X :size="17" aria-hidden="true" /></button>
       <LoaderCircle v-if="pending" :size="19" class="animate-spin home-search-spinner" aria-label="Որոնում ենք" />
     </form>
@@ -128,6 +128,7 @@ onBeforeUnmount(()=>{
 <style scoped>
 .home-search { position: relative; }
 .home-search .hero-search { padding-right: 16px; }
+.home-search .hero-search input { min-width: 0; text-overflow: ellipsis; }
 .home-search .hero-search input::-webkit-search-cancel-button { display: none; }
 .home-search .hero-search .home-search-clear { display:grid; place-items:center; flex:0 0 30px; width:30px; height:30px; padding:0; border:1px solid transparent; border-radius:50%; background:transparent; color:#aebfd4; cursor:pointer; }
 .home-search .hero-search .home-search-clear:is(:hover,:focus-visible) { border-color:#dfc38f; color:#dfc38f; outline:none; }

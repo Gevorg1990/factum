@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import {Star} from 'lucide-vue-next'
-import { subjects, questions, collectionSubjects } from '~/data/content'
+import type { Question } from '~/data/content'
+import type { EncyclopediaCategory } from '~/utils/categoryMedia'
 
 const route = useRoute()
 const slug = String(route.params.slug)
-const categories = await usePublishedContent('CATEGORY', [...subjects,...collectionSubjects], {key:slug})
-const subject = categories[0]
-const subjectMedia = subject as typeof subject & { image?: string; heroImage?: string }
-const customSubjectImage = subjectMedia?.heroImage || subjectMedia?.image
+const [subject] = await usePublishedContent<EncyclopediaCategory>('CATEGORY', [], {key:slug})
+const customSubjectImage = subject?.heroImage || subject?.image
 if (!subject) throw createError({ statusCode: 404, statusMessage: 'Բաժինը չի գտնվել' })
-const items = await usePublishedContent('ARTICLE', questions.filter((question) => question.subject === slug), {subject:slug,view:'catalog'})
+const items = await usePublishedContent<Question>('ARTICLE', [], {subject:slug,view:'catalog'})
 const { read, saved, markRead, toggleSaved } = useProgress()
 
 const subjectImages: Record<string, string> = {
@@ -181,7 +180,7 @@ function toggleQuestion(id: string) {
       <div v-if="opened.includes(question.id)" :id="`question-${question.id}`" class="mt-4 border-t border-slate-700 pt-4">
         <p>{{ question.answer }}</p>
         <a v-if="question.source" :href="question.source.url" target="_blank" rel="noopener noreferrer" class="subject-source">Աղբյուր՝ {{ question.source.name }} ↗<span class="sr-only"> (բացվում է նոր ներդիրում)</span></a>
-        <NuxtLink :to="`/articles/${question.id}`" class="gold inline-block mt-4 font-bold">
+        <NuxtLink prefetch-on="interaction" :to="`/articles/${question.id}`" class="gold inline-block mt-4 font-bold">
           Մանրամասն բացատրություն →
         </NuxtLink>
       </div>

@@ -1,4 +1,3 @@
-import { contentUrl } from './helpers/catalog.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -11,7 +10,6 @@ const {reactive,nextTick}=await import(vueUrl)
 
 const termsUrl=url(read('utils/searchTerms.ts'))
 const highlightUrl=url(read('utils/searchHighlight.ts').replace("from './searchTerms'",`from '${termsUrl}'`))
-const subjectUrl=url(read('utils/searchSubjects.ts').replace("from '../data/content'",`from '${contentUrl}'`))
 const settle=async()=>{await nextTick();await nextTick()}
 
 test('quick search debounces requests, ignores stale responses, and supports keyboard navigation',async t=>{

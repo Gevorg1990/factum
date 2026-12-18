@@ -341,8 +341,8 @@ onBeforeUnmount(() => {
 .capital-modes { display: flex; flex-wrap: wrap; gap: 8px; }
 .capital-modes button { padding: 10px 12px; border: 1px solid #8997c044; border-radius: 12px; font-size: 11px; }
 .capital-modes button.is-selected { color: #dfc38f; border-color: #dfc38f; background: #dfc38f10; }
-.capital-settings { display: flex; align-items: center; gap: 14px; margin-top: 22px; font-size: 12px; }
-.capital-settings select { width: auto; }
+.capital-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 22px; font-size: 12px; }
+.capital-settings select { width: auto; max-width: 100%; min-width: 0; }
 .capital-reader-settings { display: grid; gap: 14px; margin-bottom: 24px; }
 .capital-description { margin: 20px 0; font-size: 13px; line-height: 1.9; }
 .capital-main { display: flex; align-items: center; gap: 9px; width: 100%; }
@@ -416,5 +416,15 @@ html.factum-light .capital-locate {
 .capital-modes button:focus-visible, .capital-read:focus-visible, .capital-mic:focus-visible, .capital-text-button:focus-visible { outline: 2px solid #dfc38f; outline-offset: 3px; }
 @keyframes capital-mic-pulse { 50% { box-shadow: 0 0 0 6px #fb71851a; } }
 @media (prefers-reduced-motion: reduce) { .capital-mic.is-listening, .capital-read-spinner { animation: none; } }
-@media (max-width: 800px) { .capital-quiz { grid-template-columns: 1fr; }.capital-intro { padding: 24px; }.capital-play { padding: 24px; border-left: 0; border-top: 1px solid #8997c02b; } }
+@media (max-width: 800px) {
+  .capital-quiz { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+  .capital-intro { padding: 24px; }
+  .capital-play { padding: 24px; border-left: 0; border-top: 1px solid #8997c02b; }
+}
+@media (max-width: 420px) {
+  .capital-settings { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .capital-settings select { width: 100%; }
+  .capital-intro, .capital-play { padding: 18px; }
+  .capital-score { flex-wrap: wrap; }
+}
 </style>

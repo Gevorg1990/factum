@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type {Question} from '~/data/content'
 import type {GeoFact} from '~/utils/geography/types'
-import { allEncyclopediaQuestions, people, facts, subjects, collectionSubjects } from '~/data/content'
 import { resultLevels, shareableGames, type ShareableGame } from '~/utils/gameResult'
 import { optimizedImage } from '~/data/optimizedImages'
 import { readGameRecords, removeGameRecord, restoreGameRecord, gameRecordsEvent, type GameRecord, type RemovedGameRecord } from '~/utils/gameRecords'
@@ -125,12 +124,9 @@ function describeEntry(id: string): SavedEntry {
       ? { id, title: question.question, to: `/games/questions/${id}#saved-game-question`, kind: question.gameTitle, category: 'games', answer: question.answers[question.correct], explanation: question.explanation }
       : { id, title: 'Պահպանված խաղի հարցը հասանելի չէ', to: '/games', kind: 'Խաղի հարց', category: 'games' }
   }
-  const question = allEncyclopediaQuestions.find(item => item.id === id) || legacyLiterature.value.find(item => item.id === id) || legacyHealth.value.find(item => item.id === id)
+  const question = legacyLiterature.value.find(item => item.id === id) || legacyHealth.value.find(item => item.id === id)
   if (question) {
-    const section = [...subjects, ...collectionSubjects].find(section => section.slug === question.subject)
-    const sourceSection = section
-      ? (('shortName' in section && typeof section.shortName==='string' ? section.shortName : undefined) || section.name)
-      : 'Հանրագիտարան'
+    const sourceSection = question.subject === 'health' ? 'Առողջություն' : 'Գրականություն'
     return { id, title: question.title, to: `/articles/${id}#saved-article`, kind: 'Հոդված', category: 'encyclopedia', sourceSection }
   }
 
@@ -138,16 +134,17 @@ function describeEntry(id: string): SavedEntry {
 
   if(/^health-(?:heart|lungs|habits(?:-b)?|mind)-\d+-[ab]$/.test(id))return {id,title:'Առողջություն · պահպանված հոդված',to:`/articles/${id}#saved-article`,kind:'Հոդված',category:'encyclopedia',sourceSection:'Առողջություն'}
 
-  const fact = facts.find(item => item.id === id)
-  if (fact) return { id, title: fact.title, to: `/facts?fact=${encodeURIComponent(id)}`, kind: 'Հետաքրքիր փաստ', category: 'facts' }
+  // Titles arrive in one batch from the published catalog. Keep the links
+  // usable on a slow connection without loading all biographies and articles.
+  if (id.startsWith('fact-')) {
+    return { id, title: 'Պահպանված փաստ', to: `/facts?fact=${encodeURIComponent(id)}`, kind: 'Հետաքրքիր փաստ', category: 'facts' }
+  }
 
   if (id.startsWith('person-')) {
     const personId = id.slice('person-'.length)
-    const person = people.find(item => item.id === personId)
     return {
-      id,
-      title: person?.name ?? (personId === 'einstein' ? 'Ալբերտ Էյնշտեյն' : 'Նշանավոր մարդ'),
-      to: person ? `/people/${personId}#saved-person` : '/people',
+      id, title: 'Նշանավոր մարդ',
+      to: `/people/${encodeURIComponent(personId)}#saved-person`,
       kind: 'Նշանավոր մարդ', category: 'people',
     }
   }
@@ -167,12 +164,34 @@ function describeEntry(id: string): SavedEntry {
     return { id, title: 'Աստվածաշունչ · ' + id.slice('bible-'.length), to: '/bible', kind: 'Աստվածաշունչ', category: 'bible' }
   }
 
-  return { id, title: id, to: '/subjects', kind: 'Այլ նյութ', category: 'other' }
+  return { id, title: 'Պահպանված հոդված', to: `/articles/${encodeURIComponent(id)}#saved-article`, kind: 'Հոդված', category: 'encyclopedia' }
 }
 
-const managedSaved=ref<SavedEntry[]>([])
-watch(saved,async ids=>{try{const output:SavedEntry[]=[];for(let i=0;i<ids.length;i+=100){const response=await $fetch<{items:SavedEntry[]}>('/api/content/saved',{method:'POST',body:{keys:ids.slice(i,i+100)}});output.push(...response.items)}managedSaved.value=output}catch{}},{immediate:true})
-const savedEntries = computed(() => [...new Set(saved.value)].map(id=>managedSaved.value.find(item=>item.id===id)||describeEntry(id)))
+const managedSaved = shallowRef(new Map<string, SavedEntry>())
+watch(saved, async (ids, _, cleanup) => {
+  let stale = false
+  cleanup(() => { stale = true })
+  const keys = [...new Set(ids)].filter(id => !/^(geo-|million-|game-|bible-.*-\d+$)/.test(id))
+  const entries = new Map<string, SavedEntry>()
+  for (let i = 0; i < keys.length; i += 100) {
+    try {
+      const response = await $fetch<{items: SavedEntry[]}>('/api/content/saved', {
+        method: 'POST', body: { keys: keys.slice(i, i + 100) },
+      })
+      if (stale) return
+      for (const entry of response.items) entries.set(entry.id, entry)
+    } catch {
+      if (stale) return
+      // Keep previously loaded titles for a batch that could not be refreshed.
+      for (const key of keys.slice(i, i + 100)) {
+        const entry = managedSaved.value.get(key)
+        if (entry) entries.set(key, entry)
+      }
+    }
+  }
+  managedSaved.value = entries
+}, { immediate: true })
+const savedEntries = computed(() => [...new Set(saved.value)].map(id => managedSaved.value.get(id) || describeEntry(id)))
 const savedCount = computed(() => savedEntries.value.length + gameRecords.value.length + savedLibraryCount.value)
 const sections = computed(() => sectionDefinitions.map(section => {
   const items = savedEntries.value.filter(item => item.category === section.id)

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import {runInNewContext} from 'node:vm'
-import {moduleUrl} from './helpers/catalog.mjs'
+import {moduleUrl,subjectContent} from './helpers/catalog.mjs'
 const root=new URL('../',import.meta.url),load=p=>import(moduleUrl(new URL(p,root))),read=p=>readFileSync(new URL(p,root),'utf8')
 const require=createRequire(import.meta.url),vue=require('vue'),ts=require('typescript'),sfc=require('@vue/compiler-sfc')
 const {financeQuestions}=await load('data/encyclopedia/finance.ts')
@@ -32,7 +32,7 @@ test('five expansions match their actual questions, including the corrected mont
 test('the finance list selects ten detailed articles and searches examples with saved/read filters',async()=>{
  const d=sfc.parse(read('pages/subjects/[slug].vue')).descriptor
  const js=ts.transpileModule(sfc.compileScript(d,{id:'finance-test'}).content,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
- const saved=vue.ref([]),readIds=vue.ref([]),scope={...vue,usePublishedContent:async(_kind,fallback,options)=>options?.key?fallback.filter(x=>x.slug===options.key):fallback,exports:{},useRoute:()=>({params:{slug:'finance'}}),useProgress:()=>({read:readIds,saved,markRead:id=>{readIds.value=[...readIds.value,id]},toggleSaved(){}}),require:name=>name==='vue'?{...vue,withAsyncContext:fn=>[fn(),()=>{}]}:content}
+ const saved=vue.ref([]),readIds=vue.ref([]),scope={...vue,usePublishedContent:subjectContent(content),exports:{},useRoute:()=>({params:{slug:'finance'}}),useProgress:()=>({read:readIds,saved,markRead:id=>{readIds.value=[...readIds.value,id]},toggleSaved(){}}),require:name=>name==='vue'?{...vue,withAsyncContext:fn=>[fn(),()=>{}]}:content}
  runInNewContext(js,scope);const page=await scope.exports.default.setup({}, {expose(){}})
  assert.equal(page.items.length,10);assert.equal(page.displayed.value.length,10)
  page.limit.value=40;assert.equal(page.displayed.value.length,10)
