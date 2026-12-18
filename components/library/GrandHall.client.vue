@@ -12,6 +12,7 @@ import type {ChamberAnchor,ChamberInscription,ChamberReflectionSource,createCham
 import {constrainPosition,EYE_HEIGHT,MAX_WALK_RADIUS,secretDoorPlacement,isWalkablePoint,findWalkPath,smoothJourneyProgress,walkJourneyDuration,CHAMBER_MIRROR_LAYER} from '~/utils/library/navigation'
 import {entrancePuzzles,hiddenBookKey,hiddenHallKey,useChamberProgress} from '~/utils/library/chamberProgress'
 const {library,toggleBook}=useProgress()
+const {finished,finishError}=useFinishedBooks()
 const {has,grant}=useChamberProgress()
 const props=defineProps<{paused?:boolean;secretOpen?:boolean;doorUnlocked?:boolean;hasHiddenKey?:boolean;shelfKeyBookId?:string;books:readonly LibraryBook[]}>()
 const keyFragmentAvailable=computed(()=>props.hasHiddenKey&&!props.doorUnlocked&&!has(hiddenHallKey)&&entrancePuzzles.every(id=>has('key:'+id)))
@@ -686,6 +687,10 @@ onMounted(async()=>{
   roomPlacements=randomShelfPlacements(props.books,placements.value)
   const room=createLibraryRoom(scene,mobile.value,props.books,roomPlacements);secretDoors=room.secretDoors;secretTargets=secretDoors.flatMap(door=>[door.target,...door.hinges.flatMap(({hinge})=>hinge.children)]);for(const texture of room.textures)texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),mobile.value?4:8);colliders=room.colliders;bookObjects=room.selectable;pickableBooks=[...room.selectable.map(book=>book.mesh),...room.stackMeshes]
   shelfCovers=room.covers;cleanup.push(room.covers.dispose)
+  cleanup.push(watch(()=>new Set(finished),(current,previous)=>{
+   for(const id of current)if(!previous?.has(id))room.markFinished(id,true)
+   if(previous)for(const id of previous)if(!current.has(id))room.markFinished(id,false)
+  },{immediate:true}))
   keyFragment=room.keyFragment
   destinationMarker=new THREE.Mesh(new THREE.RingGeometry(.28,.4,32),new THREE.MeshBasicMaterial({color:'#ffe0a0',transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide}))
   destinationMarker.rotation.x=-Math.PI/2;destinationMarker.visible=false;scene.add(destinationMarker)
@@ -844,11 +849,12 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterThrough
      </span>
      <div class="book-panel-title"><small>{{libraryTopics.find(topic=>topic.id===selectedBook?.topic)?.short}}</small><h2>{{selectedBook.title}}</h2><p>{{selectedBook.author}}</p><span class="book-language">Հայերեն</span></div></div>
     <p class="book-panel-description">{{selectedBook.description}}</p>
+    <p v-if="finishError" role="alert">Նշումը չի պահպանվել այս սարքում։</p>
     <LibraryBookActions panel :book="selectedBook" :saved="library.includes(selectedBook.id)"
       @read="emit('read',selectedBook.id)" @listen="emit('listen',selectedBook.id)" @save="toggleBook(selectedBook.id)"/>
     <button type="button" class="book-return-action" @click="closeBook"><ArrowLeft :size="16" aria-hidden="true"/>Գիրքը դնել դարակում</button>
    </aside>
-   <aside v-if="hovered&&!selectedBook" class="book-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><BookFace :src="hovered.cover" :alt="hovered.title"/><div><small>{{libraryTopics.find(topic=>topic.id===hovered?.topic)?.short}}</small><strong>{{hovered.title}}</strong><span>{{hovered.author}}</span></div></aside>
+   <aside v-if="hovered&&!selectedBook" class="book-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><BookFace :src="hovered.cover" :alt="hovered.title"/><div><small>{{libraryTopics.find(topic=>topic.id===hovered?.topic)?.short}}</small><strong>{{hovered.title}}</strong><span>{{hovered.author}}</span><span v-if="finished.has(hovered.id)" class="finished-tip">✓ Կարդացած է</span></div></aside>
    <aside v-if="doorAimed&&!selectedBook&&!secretOpen" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><DoorClosed :size="19"/><strong>{{secretDoorOpen?'Սեղմիր լույսին՝ սենյակ մտնելու համար։':'Ուզո՞ւմ եք տեսնել հրաշք։ Փորձեք բացել դուռը։'}}</strong></aside>
    <aside v-if="keyFragmentAimed&&keyFragmentVisible" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><KeyRound :size="19"/><strong>Բանալու կես</strong></aside>
    <div v-if="chamberPosition==='hall'&&(locked||(mobile&&(!selectedBook||keyFragmentVisible)))" class="hall-crosshair" :class="{'hall-crosshair-touch':mobile,'is-aimed':mobile&&(hovered||doorAimed||keyFragmentAimed)}" aria-hidden="true"><AimProgressRing v-if="mobile&&gazeProgress>0" :progress="gazeProgress"/></div>
@@ -859,6 +865,7 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterThrough
  </div>
 </template>
 <style scoped>
+.book-hover span.finished-tip{color:#9ce8ca;font-weight:700}
 .grand-hall.white-room-fullscreen{position:fixed;inset:0;width:100%;height:100%;min-height:0;z-index:2147483000;background:#fff}
 :global(body:has(.white-room-fullscreen)){overflow:hidden}
 :global(body:has(.device-screen-veil.covers-page)::after){content:'';position:fixed;inset:0;background:#fff;z-index:2147483647}

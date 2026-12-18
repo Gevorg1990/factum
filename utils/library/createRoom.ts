@@ -124,7 +124,8 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
   c.fillStyle=edge;c.fillRect(0,0,size,size)
  },256)
  const sampleCover=createCoverSampler()
- function paintSpine(canvas:HTMLCanvasElement,book:typeof libraryBooks[number],tone:string){
+ const setSpineFinished=new Map<string,(value:boolean)=>void>()
+ function paintSpine(canvas:HTMLCanvasElement,book:typeof libraryBooks[number],tone:string,finished:boolean){
   const c=canvas.getContext('2d')!
   const ink=spineInk(tone)
   c.save()
@@ -137,21 +138,30 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
   shading.addColorStop(.32,'#fff1cc34');shading.addColorStop(.64,'#fff4df08')
   shading.addColorStop(.88,'#23120542');shading.addColorStop(1,'#0d0701aa')
   c.fillStyle=shading;c.fillRect(0,0,256,1024)
-  c.save();c.translate(128,512);c.rotate(-Math.PI/2);c.textAlign='center';c.textBaseline='middle'
+  // Reserve a strip for a check seal on the existing spine texture. No extra meshes.
+  const width=finished?656:820
+  if(finished){
+   c.beginPath();c.arc(128,107,81,0,Math.PI*2)
+   c.fillStyle='#106049';c.fill()
+   c.strokeStyle='#c6f9dc';c.lineWidth=9;c.stroke()
+   c.beginPath();c.moveTo(87,108);c.lineTo(117,139);c.lineTo(171,77)
+   c.lineWidth=20;c.lineCap='round';c.lineJoin='round';c.stroke()
+  }
+  c.save();c.translate(128,finished?594:512);c.rotate(-Math.PI/2);c.textAlign='center';c.textBaseline='middle'
   function wrap(text:string,width:number){
    const lines:string[]=[];let line=''
    for(const word of text.split(/\s+/)){const next=line?line+' '+word:word;if(line&&c.measureText(next).width>width){lines.push(line);line=word}else line=next}
    if(line)lines.push(line);return lines
   }
   let size=72,titleLines:string[]=[]
-  do{c.font=`700 ${size}px "Noto Sans Armenian",sans-serif`;titleLines=wrap(book.title,820);if(titleLines.length<=2||size<=28)break;size-=4}while(size>=28)
-  if(titleLines.length===3&&size>48){size=48;c.font=`700 ${size}px "Noto Sans Armenian",sans-serif`;titleLines=wrap(book.title,820)}
+  do{c.font=`700 ${size}px "Noto Sans Armenian",sans-serif`;titleLines=wrap(book.title,width);if(titleLines.length<=2||size<=28)break;size-=4}while(size>=28)
+  if(titleLines.length===3&&size>48){size=48;c.font=`700 ${size}px "Noto Sans Armenian",sans-serif`;titleLines=wrap(book.title,width)}
   const leading=Math.min(76,size*1.08)
   c.fillStyle=ink
-  titleLines.forEach((line,index)=>c.fillText(line,0,-25+(index-(titleLines.length-1)/2)*leading,820))
+  titleLines.forEach((line,index)=>c.fillText(line,0,-25+(index-(titleLines.length-1)/2)*leading,width))
   let authorSize=32;c.font=`500 ${authorSize}px "Noto Sans Armenian",sans-serif`
-  while(c.measureText(book.author).width>820&&authorSize>20){authorSize-=2;c.font=`500 ${authorSize}px "Noto Sans Armenian",sans-serif`}
-  c.fillText(book.author,0,92,820)
+  while(c.measureText(book.author).width>width&&authorSize>20){authorSize-=2;c.font=`500 ${authorSize}px "Noto Sans Armenian",sans-serif`}
+  c.fillText(book.author,0,92,width)
   c.restore();c.restore()
  }
  for(const entry of libraryShelfEntries(books,placements)){
@@ -164,12 +174,17 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
   texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=mobile?4:8;textures.push(texture)
   const spine=new T.MeshBasicMaterial({color:'#ffffff',map:texture,toneMapped:false});materials.push(spine)
   const copies=new T.InstancedMesh(binding,[cover,back,paper,spine],1)
+  let finished=false
   const paint=(tone:string)=>{
    back.color.set(tone)
    copies.userData.bindingColor=tone
-   paintSpine(canvas,book,tone)
+   paintSpine(canvas,book,tone,finished)
    texture.needsUpdate=true
   }
+  setSpineFinished.set(book.id,value=>{
+   finished=value
+   paint(copies.userData.bindingColor||book.color)
+  })
   if(!book.shelfPreview)paint(book.color)
   covers.attach(copies,cover,book,image=>{
    const tone=image && sampleCover(image,book.cover,book.id)
@@ -436,5 +451,6 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
  const sun=new T.DirectionalLight('#fff1dc',2.6);sun.position.set(-8,19,4);scene.add(sun)
  const fill=new T.DirectionalLight('#d4e4f1',.65);fill.position.set(10,11,-10);scene.add(fill)
  for(const [x,z] of [[0,0],[-10,-8],[10,8]]){const light=new T.PointLight('#ffe3ba',mobile?60:80,30,2);light.position.set(x!,8,z!);scene.add(light)}
- return {covers,selectable,stackMeshes,colliders,textures,materials,secretDoors,keyFragment}
+ function markFinished(id:string,value:boolean){setSpineFinished.get(id)?.(value)}
+ return {covers,selectable,stackMeshes,colliders,textures,materials,secretDoors,keyFragment,markFinished}
 }

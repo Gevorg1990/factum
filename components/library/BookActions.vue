@@ -25,6 +25,7 @@ const position = computed(() => props.bookmark && readingPositionLabel(props.boo
     <button type="button" class="book-save-action catalog-favorite save-control" :aria-pressed="saved" @click="emit('save')">
       <Heart :size="15" :fill="saved ? 'currentColor' : 'none'" aria-hidden="true"/>{{ saved ? 'Պահպանված է' : 'Պահպանել' }}
     </button>
+    <LibraryFinishedButton :id="book.id" :title="book.title" />
     <button v-if="book.file && position" type="button" class="catalog-resume"
       :title="'Շարունակել կարդալ · ' + (bookmark?.excerpt || position)"
       :aria-label="'Շարունակել կարդալ · ' + position" @click="emit('resume')">

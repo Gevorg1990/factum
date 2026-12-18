@@ -60,6 +60,7 @@ export default defineNuxtPlugin(()=>{
     for(const key of localKeys())localStorage.removeItem(key)
     localStorage.removeItem('account-cache-owner')
     applying=false
+    window.dispatchEvent(new Event('storage'))
   }
   async function connect(){
     const ticket=++generation
