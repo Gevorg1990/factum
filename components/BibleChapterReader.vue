@@ -19,8 +19,10 @@ const verseText = ref<HTMLElement | null>(null)
 watch([() => props.targetPassage, data, loading], ([passage, loaded, isLoading]) => {
   if (!passage || isLoading || loaded?.bookId !== props.book.id || loaded.chapter !== props.chapter) return
   const verse = verseText.value?.querySelector<HTMLElement>(`[data-verse="${passage.first}"]`)
-  verse?.scrollIntoView({ block: 'nearest' })
-  verse?.focus({ preventScroll: true })
+  if (!verse || !verseText.value) return
+  // Start the passage at the top of the scrollable text, keeping the chapter controls in view.
+  verseText.value.scrollTop += verse.getBoundingClientRect().top - verseText.value.getBoundingClientRect().top
+  verse.focus({ preventScroll: true })
 }, { flush: 'post' })
 let previousBodyOverflow = ''
 async function openFullscreen() {

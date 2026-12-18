@@ -195,11 +195,12 @@ test('captured Bible.com chapter markup with prefixed classes yields all 31 vers
   assert.ok(verses.every(verse=>!/[<>]|#1\.26|26\s/.test(verse.text)))
 })
 
-test('read chapter disclosure lists valid chapters and opens a selected chapter in the reader',async t=>{
-  const {ref,nextTick}=await import(vueUrl)
+test('chapter navigation opens saved chapters and highlights linked passages',async t=>{
+  const {ref,nextTick,reactive}=await import(vueUrl)
   const originalDocument=globalThis.document,originalWindow=globalThis.window
   const scrolled=[]
   const progress={read:ref(['bible-genesis-1','bible-genesis-2','bible-john-3','bible-genesis-2','bible-genesis-51','c1']),saved:ref([]),markRead(){},removeRead(id){progress.read.value=progress.read.value.filter(key=>key!==id)},toggleSaved(){}}
+  progress.route=reactive({query:{}})
   globalThis.__readChapterProgress=progress
   globalThis.document={getElementById:id=>({scrollIntoView:()=>scrolled.push(id),focus(){}})}
   globalThis.window={matchMedia:()=>({matches:false})}
@@ -210,7 +211,7 @@ test('read chapter disclosure lists valid chapters and opens a selected chapter 
     .replaceAll("from 'vue'",`from '${vueUrl}'`)
     .replaceAll("from 'lucide-vue-next'",`from '${new URL('file://'+require.resolve('lucide-vue-next')).href}'`)
     .replaceAll("from '~/data/bible'",`from '${bibleUrl}'`)
-  code=`import {ref,reactive,computed,watch,nextTick} from '${vueUrl}';const useHead=()=>{};const useProgress=()=>globalThis.__readChapterProgress;const useRoute=()=>({query:{}});const useSavedScroll=()=>{};const onMounted=()=>{};const onBeforeUnmount=()=>{};`+code
+  code=`import {ref,reactive,computed,watch,nextTick} from '${vueUrl}';const useHead=()=>{};const useProgress=()=>globalThis.__readChapterProgress;const useRoute=()=>globalThis.__readChapterProgress.route;const useSavedScroll=(target,prepare)=>Object.assign(globalThis.__readChapterProgress,{target,prepare});const onMounted=()=>{};const onBeforeUnmount=()=>{};`+code
   const page=(await import(moduleUrl(code))).default.setup({},{expose(){}})
   assert.equal(page.readCount.value,3)
   assert.deepEqual(page.readChapterGroups.value.map(group=>[group.book.id,group.chapters]),[['genesis',[1,2]],['john',[3]]])
@@ -236,4 +237,29 @@ test('read chapter disclosure lists valid chapters and opens a selected chapter 
   assert.equal(page.showReadChapters.value,false)
   assert.equal(page.readCount.value,0)
   assert.deepEqual(page.readChapterGroups.value,[])
+
+  const link = (verses, chapter='10') => {
+    progress.route.query = { book:'luke', chapter, verses }
+    progress.prepare()
+    return progress.target()
+  }
+  assert.equal(link('25-37'),'bible-current-chapter')
+  assert.equal(page.selected.value.id,'luke')
+  assert.equal(page.chapter.value,10)
+  assert.deepEqual(page.targetPassage.value,{first:25,last:37})
+  page.changeReadingChapter(1)
+  assert.equal(page.targetPassage.value,undefined)
+  assert.equal(link('33'),'bible-current-chapter')
+  assert.deepEqual(page.targetPassage.value,{first:33,last:33})
+  for(const invalid of ['0','37-25','25-','-1','x','1.5',['25','37'],undefined]){
+    assert.equal(link(invalid),'bible-reader')
+    assert.equal(page.targetPassage.value,undefined)
+  }
+  assert.equal(link('25-37','99'),'bible-reader')
+  assert.equal(page.targetPassage.value,undefined)
+  page.openCommandment('Ելք 20:2–3')
+  await nextTick()
+  assert.equal(page.selected.value.id,'exodus')
+  assert.deepEqual(page.targetPassage.value,{first:2,last:3})
+  assert.equal(scrolled.at(-1),'bible-current-chapter')
 })

@@ -67,7 +67,6 @@ const pathIcons = {sun:Sun,sparkles:Sparkles,leaf:Leaf,mountain:Mountain}
 async function scrollTo(id: string) {
   await nextTick()
   const element = document.getElementById(id)
-  if (id === 'bible-reader' && targetPassage.value && element?.contains(document.activeElement)) return
   element?.scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',block:'start'})
   element?.focus({preventScroll:true})
 }
@@ -95,8 +94,11 @@ function selectBook(id: string, number = 1, jump = false) {
 function openCommandment(reference: string) {
   const [first, last = first] = reference.split(':')[1]?.split('–').map(Number) ?? []
   if (!first || !last) return
-  selectBook('exodus',20,true)
+  selectBook('exodus',20)
+  search.value = ''
+  category.value = 'Բոլորը'
   targetPassage.value = { first, last }
+  void scrollTo('bible-current-chapter')
 }
 function changeReadingChapter(delta: number) {
   chapter.value = clampBibleChapter(selected.value,chapter.value + delta)
@@ -228,12 +230,27 @@ onBeforeUnmount(() => {
   playingPrayer = undefined
 })
 function readInBook(book: typeof bibleBooks[number]) { return Array.from({length:book.chapters},(_,i)=>bibleProgressKey(book,i+1)).filter(key=>read.value.includes(key)).length }
+const linkedPassage = computed(() => {
+  const { book, chapter, verses } = route.query
+  const volume = bibleBooks.find(item => item.id === book)
+  if (!volume || typeof chapter !== 'string' || String(clampBibleChapter(volume, Number(chapter))) !== chapter) return
+  const range = typeof verses === 'string' && /^([1-9]\d{0,2})(?:-([1-9]\d{0,2}))?$/.exec(verses)
+  if (!range) return
+  const first = Number(range[1])
+  const last = Number(range[2] ?? range[1])
+  if (first <= last) return { first, last }
+})
+
 useSavedScroll(
-  () => bibleBooks.some(book => book.id === route.query.book) ? 'bible-reader' : undefined,
+  () => {
+    if (!bibleBooks.some(book => book.id === route.query.book)) return
+    return linkedPassage.value ? 'bible-current-chapter' : 'bible-reader'
+  },
   () => {
     search.value = ''
     category.value = 'Բոլորը'
     selectBook(String(route.query.book), Number(route.query.chapter))
+    targetPassage.value = linkedPassage.value
   },
 )
 
@@ -569,6 +586,7 @@ mark.bible-prayer-word-read { background: transparent; color: var(--bible-gold);
 .bible-book small { display: block; font-size: 10px; margin-top: 5px; opacity: .65; }
 .bible-book > svg { margin-left: auto; color: var(--bible-gold); flex-shrink: 0; }
 .bible-empty { padding: 24px 15px; font-size: 12px; line-height: 1.9; }.bible-empty button { display: block; margin-top: 12px; }
+.bible-chapter-current.saved-destination { scroll-margin-top: 90px; }
 .bible-reader { overflow: hidden; scroll-margin-top: 25px; }
 .bible-reader-cover { position: relative; min-height: 190px; display: flex; align-items: flex-end; justify-content: space-between; padding: 26px; color: #f9f1e4; }
 .bible-reader-cover > img,.bible-reader-cover-shade { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }.bible-reader-cover-shade { background: linear-gradient(0deg,#071222f5,#07122245); }
