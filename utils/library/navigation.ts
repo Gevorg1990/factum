@@ -66,11 +66,35 @@ export function walkJourneyDuration(distance:number,speed=4.6){
 
 export function smoothJourneyProgress(progress:number){const t=Math.max(0,Math.min(1,progress));return t*t*t*(t*(t*6-15)+10)}
 
+// A chapter can span several screens. Preserve every paragraph and keep the
+// first page of each source chapter addressable even when it is very short.
+const sourceHeading = /^Գիրք [ԱԲԳ] · (?:Գլուխ|Հավելված) [Ա-Ֆ]+$/m
+export function sourceChapters(pages: readonly string[], topic: string) {
+ if (topic !== 'myths' && topic !== 'history') return []
+ const starts: {page: number; title: string}[] = []
+ pages.forEach((page, i) => {
+  const title = page.slice(0,240).match(sourceHeading)?.[0]
+  if (title) starts.push({page:i, title})
+ })
+ if (starts.length && starts[0]!.page > 0) starts.unshift({page:0,title:'Աշխարհաբար վերապատում'})
+ return starts
+}
+
+function sourcePages(text: string, limit: number) {
+ const headers = [...text.matchAll(new RegExp(sourceHeading.source,'gm'))]
+ if (!headers.length) return splitReadingPages(text,limit)
+ const first = text.indexOf('\n\nԳրաբար բնագիր\n\n')
+ const starts = [0, ...(first > 0 && first < headers[0]!.index ? [first+2] : []),
+  ...headers.slice(1).map(match=>match.index)]
+ return starts.flatMap((start,i)=>splitReadingPages(text.slice(start,starts[i+1]).trim(),limit))
+}
+
 // Explicit headings mark complete poems, not stanzas. A # heading lets editors
 // add titles without numbering; numbered headings remain valid for old books.
 export function splitBookPages(text:string,topic:string,maxLength=4400){
  const normalized=text.replace(/\r\n?/g,'\n').trim()
  if(topic==='poetry')return [normalized]
+ if(topic==='myths'||topic==='history')return sourcePages(normalized,maxLength)
  if(topic!=='verse')return splitReadingPages(normalized,maxLength)
  const headings=[...normalized.matchAll(/^(?:#\s+|\d+[.)]\s+)[^\n]+\n(?=\s*\n)/gm)]
  if(headings.length<2)return [normalized]
