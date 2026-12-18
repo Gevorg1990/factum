@@ -64,6 +64,12 @@
   },
   "overrides": {
     "zod": "$zod",
-    "deepmerge-ts": "^8.0.0"
+    "deepmerge-ts": "^8.0.0",
+    "@prisma/config@6.19.3": {
+      "effect": "^3.22.6"
+    },
+    "@mapbox/node-pre-gyp@2.0.3": {
+      "tar": "^8.1.9"
+    }
   }
 }

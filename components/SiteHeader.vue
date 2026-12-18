@@ -152,7 +152,9 @@ onUnmounted(() => {
 .mobile-section[aria-current] > svg { opacity: 1; }
 .mobile-nav .mobile-section:is(:hover, :focus-visible) { background-color: #8da8de20; }
 .mobile-menu:focus-visible, .mobile-section:focus-visible { outline: 2px solid #d5ad6a; outline-offset: -2px; }
-:global(html.factum-light .mobile-nav .mobile-section[aria-current]) { color: #775216; border-color: #bd8d45; }
+html.factum-light .mobile-nav .mobile-section { color: #263e5b; }
+html.factum-light .factum-header .mobile-menu[aria-expanded="true"] { color: #775216; }
+html.factum-light .mobile-nav .mobile-section[aria-current] { color: #775216; border-color: #bd8d45; }
 .mobile-nav-enter-active, .mobile-nav-leave-active { transition: opacity .18s ease, transform .2s ease; }
 .mobile-nav-enter-from, .mobile-nav-leave-to { opacity: 0; transform: translateY(-8px); }
 .mobile-nav-leave-active { pointer-events: none; }

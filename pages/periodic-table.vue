@@ -269,10 +269,10 @@ onBeforeUnmount(() => {
 @media (max-width: 800px) { .periodic-intro-grid { grid-template-columns: minmax(0, 1fr); } .periodic-guide { display: none; } .periodic-inspector { padding: 20px; } .periodic-workspace { padding: 16px 8px; } }
 @media (max-width: 540px) { .periodic-family { flex-basis: 100%; } .periodic-heading h1 { font-size: 24px; } }
 @media (prefers-reduced-motion: reduce) { .periodic-cell { transition: none; } }
-:global(html.factum-light) .periodic-search,
-:global(html.factum-light) .periodic-family select,
-:global(html.factum-light) .periodic-tooltip { background: #f4f7fc; color: #1b2f4b; }
-:global(html.factum-light) .periodic-search input { color: #1b2f4b; }
-:global(html.factum-light) .periodic-guide > p:not(.encyclopedia-eyebrow),
-:global(html.factum-light) .periodic-guide-note { color: #4e6481; }
+html.factum-light .periodic-search,
+html.factum-light .periodic-family select,
+html.factum-light .periodic-tooltip { background: #f4f7fc; color: #1b2f4b; }
+html.factum-light .periodic-search input { color: #1b2f4b; }
+html.factum-light .periodic-guide > p:not(.encyclopedia-eyebrow),
+html.factum-light .periodic-guide-note { color: #4e6481; }
 </style>
