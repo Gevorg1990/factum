@@ -209,7 +209,9 @@ test('history page opens and scrolls to the event supplied by a search link',asy
  const frames=new Map(),scrolled=[],unmounted=[]
  let nextFrame=0
  const route=reactive({query:{event:'451'}})
- globalThis.__historyTest={route,unmounted,timeline:(await import(contentUrl)).timeline}
+ const dateFixtures=['1918 հունիսի 4','1918 մայիսի 28','1918 մայիս','1918 մայիսի 9','1918–1920','մոտ 650']
+   .map((year,i)=>({id:'fixture-'+i,era:'test dates',year,title:'test'}))
+ globalThis.__historyTest={route,unmounted,timeline:[...(await import(contentUrl)).timeline,...dateFixtures]}
  globalThis.document={getElementById:id=>({scrollIntoView:()=>scrolled.push(id)})}
  globalThis.window={matchMedia:()=>({matches:false}),removeEventListener(){}}
  globalThis.requestAnimationFrame=fn=>{const id=++nextFrame;frames.set(id,fn);return id}
@@ -222,6 +224,9 @@ test('history page opens and scrolls to the event supplied by a search link',asy
   .replace("from '~/data/content'",`from '${contentUrl}'`).replace("from '~/data/historyDetails'",`from '${detailsUrl}'`)
  code=`import {ref,computed,watch,nextTick} from '${vueUrl}';const usePublishedContent=async(_,items)=>items;const useRoute=()=>globalThis.__historyTest.route;const useNuxtApp=()=>({hook:()=>()=>{}});const onMounted=()=>{};const onBeforeUnmount=fn=>globalThis.__historyTest.unmounted.push(fn);`+code
  const page=await (await import(url(code))).default.setup({},{expose(){}})
+ const dated=page.eraGroups.value.find(group=>group.name==='test dates').years
+ assert.deepEqual(dated.map(group=>group.year),['մոտ 650','1918–1920','1918'])
+ assert.deepEqual(dated[2].entries.map(entry=>entry.date),['մայիս','մայիսի 9','մայիսի 28','հունիսի 4'])
  const flushFrames=()=>{while(frames.size){const callbacks=[...frames.values()];frames.clear();callbacks.forEach(fn=>fn())}}
  await page.jumpToEvent();flushFrames()
  assert.ok(page.expanded.value.includes('451'))

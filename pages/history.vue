@@ -43,7 +43,7 @@ function sourceLink(url: string | undefined, name: string | undefined): HistoryS
   }
 }
 
-const eventDetails = computed(() => new Map(timeline.map(event => {
+function describeEvent(event: HistoryEvent) {
   const details = event.details
   const sources = new Map<string, HistorySource>()
   const source = sourceLink(event.source?.url, event.source?.name)
@@ -59,8 +59,14 @@ const eventDetails = computed(() => new Map(timeline.map(event => {
     return text ? [text] : []
   })
   const summary = event.summary || details?.intro.match(/^[^։]+։?/u)?.[0]?.trim()
-  return [eventKey(event), { details, summary, facts, sources: [...sources.values()] }] as const
-})))
+  return { details, summary, facts, sources: [...sources.values()] }
+}
+
+// Opening a record should only parse that record's facts and citations.
+const descriptions = new Map(timeline.map(event => [eventKey(event), computed(() => describeEvent(event))] as const))
+function eventDetails(event: HistoryEvent) {
+  return descriptions.get(eventKey(event))!.value
+}
 const route = useRoute()
 const nuxtApp = useNuxtApp()
 const yearsPerPage = 8
@@ -80,18 +86,28 @@ function yearOrder(value: string) {
   if (/\d+-(?:ին|րդ) դար/u.test(value)) return ancient ? -number * 100 : (number - 1) * 100 + 1
   return ancient ? -number : number
 }
-const sortedTimeline = computed(() => [...timeline].sort((a, b) => yearOrder(a.year) - yearOrder(b.year)))
-const monthNames = 'հունվարի|փետրվարի|մարտի|ապրիլի|մայիսի|հունիսի|հուլիսի|օգոստոսի|սեպտեմբերի|հոկտեմբերի|նոյեմբերի|դեկտեմբերի'
-const datedYear = new RegExp(`^(\\d+)\\s+((?:${monthNames})\\s+\\d{1,2})$`, 'u')
+const months = [
+  ['հունվար', 'հունվարի'], ['փետրվար', 'փետրվարի'], ['մարտ', 'մարտի'],
+  ['ապրիլ', 'ապրիլի'], ['մայիս', 'մայիսի'], ['հունիս', 'հունիսի'],
+  ['հուլիս', 'հուլիսի'], ['օգոստոս', 'օգոստոսի'], ['սեպտեմբեր', 'սեպտեմբերի'],
+  ['հոկտեմբեր', 'հոկտեմբերի'], ['նոյեմբեր', 'նոյեմբերի'], ['դեկտեմբեր', 'դեկտեմբերի'],
+]
+function datedEntry(event: HistoryEvent) {
+  const label = event.year.trim()
+  const match = /^(\d+)\s+((\S+)(?:\s+(\d{1,2}))?)$/u.exec(label)
+  const month = match ? months.findIndex(names => names.includes(match[3])) + 1 : 0
+  // Keep approximate dates, ranges and centuries intact.
+  const year = month && match ? match[1] : label
+  const date = month && match ? match[2] : ''
+  return { event, year, date, order: yearOrder(year) * 10000 + month * 100 + (month ? Number(match?.[4] || 0) : 0) }
+}
 const eraGroups = computed(() => {
   const eras = new Map<string, Map<string, { event: HistoryEvent; date: string }[]>>()
-  for (const event of sortedTimeline.value) {
+  const entries = timeline.map(datedEntry).sort((a, b) => a.order - b.order)
+  for (const { event, year, date } of entries) {
     const years = eras.get(event.era) ?? new Map()
     eras.set(event.era, years)
-    const label = event.year.trim()
-    const match = datedYear.exec(label)
-    const year = match?.[1] ?? label
-    const entry = { event, date: match?.[2] ?? '' }
+    const entry = { event, date }
     const group = years.get(year)
     if (group) group.push(entry)
     else years.set(year, [entry])
@@ -223,8 +239,8 @@ onBeforeUnmount(() => {
                 <span class="history-event-copy">
                   <span v-if="date" class="history-event-date">{{ date }}</span>
                   <span class="history-detail-heading">{{ event.title }}</span>
-                  <span v-if="!expanded.includes(eventKey(event)) && eventDetails.get(eventKey(event))?.summary" class="history-event-summary">
-                    {{ eventDetails.get(eventKey(event))?.summary }}
+                  <span v-if="!expanded.includes(eventKey(event)) && eventDetails(event).summary" class="history-event-summary">
+                    {{ eventDetails(event).summary }}
                   </span>
                 </span>
                 <span class="history-event-chevron" aria-hidden="true"></span>
@@ -232,20 +248,20 @@ onBeforeUnmount(() => {
               <div v-if="expanded.includes(eventKey(event))" class="history-detail-content">
                 <p v-if="loading.has(eventKey(event))" role="status">Բեռնվում է…</p>
                 <button v-else-if="failed.has(eventKey(event))" type="button" class="btn-secondary" @click="loadDetails(eventKey(event))">Չհաջողվեց բեռնել։ Կրկին փորձել</button>
-                <template v-else-if="eventDetails.get(eventKey(event))?.details">
-                  <p class="history-detail-intro">{{ eventDetails.get(eventKey(event))?.details?.intro }}</p>
-                  <section v-for="section in eventDetails.get(eventKey(event))?.details?.sections" :key="section.heading" class="history-detail-section">
+                <template v-else-if="eventDetails(event).details">
+                  <p class="history-detail-intro">{{ eventDetails(event).details?.intro }}</p>
+                  <section v-for="section in eventDetails(event).details?.sections" :key="section.heading" class="history-detail-section">
                     <h3>{{ section.heading }}</h3>
                     <p>{{ section.body }}</p>
                   </section>
-                  <div v-if="eventDetails.get(eventKey(event))?.facts.length" class="history-detail-facts">
-                    <h3>Հետաքրքիր փաստեր</h3>
-                    <ul><li v-for="fact in eventDetails.get(eventKey(event))?.facts" :key="fact">{{ fact }}</li></ul>
+                  <div v-if="eventDetails(event).facts.length" class="history-detail-facts">
+                    <h3>{{ eventDetails(event).facts.length === 1 ? 'Հետաքրքիր փաստ' : 'Հետաքրքիր փաստեր' }}</h3>
+                    <ul><li v-for="fact in eventDetails(event).facts" :key="fact">{{ fact }}</li></ul>
                   </div>
                 </template>
                 <p v-else class="muted">{{ event.title }}՝ {{ event.era.toLowerCase() }} պատմության կարևոր իրադարձություններից։ Մանրամասն հոդվածը պատրաստման փուլում է։</p>
                 <LazyLibraryChamberClue v-if="eventKey(event)===chamberHistoryClue" place="history"/>
-                <p v-for="source in eventDetails.get(eventKey(event))?.sources" :key="source.url" class="history-detail-source">
+                <p v-for="source in eventDetails(event).sources" :key="source.url" class="history-detail-source">
                   <a :href="source.url" target="_blank" rel="noopener noreferrer">
                     Աղբյուր՝ {{ source.name }} <span aria-hidden="true">↗</span><span class="sr-only"> (բացվում է նոր ներդիրում)</span>
                   </a>
