@@ -167,6 +167,14 @@ test('the first decoded frame can replace the poster before playing, only while 
  assert.equal(reader.posterVisible.value,false)
 })
 
+test('the poster dissolves over the decoded video without changing its crop', () => {
+ const style=descriptor.styles.map(s=>s.content).join(' ')
+ assert.match(descriptor.template.content, /<Transition name="poster">\s*<img v-if="posterVisible"/)
+ assert.match(style, /\.poster-leave-active\s*\{\s*transition: opacity [\d.]+m?s ease-in-out;/)
+ assert.match(style, /\.poster-leave-to\s*\{\s*opacity: 0;/)
+ assert.match(style, /prefers-reduced-motion: reduce[^}]*\.poster-leave-active[^}]*transition: none/)
+})
+
 test('the card shows a poster image before the video loads', () => {
  assert.match(descriptor.template.content, /<img[^>]*:src="poster"/)
  assert.match(descriptor.template.content, /preload="none"/)

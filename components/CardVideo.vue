@@ -175,7 +175,9 @@ onBeforeUnmount(() => {
 <template>
   <div class="card-video" aria-hidden="true">
     <video ref="video" muted playsinline loop @loadeddata="showFirstFrame" @playing="showFirstFrame" @ended="finishPlayback" preload="none" tabindex="-1" />
-    <img v-if="posterVisible" class="video-poster" :src="poster" alt="" loading="lazy" decoding="async" />
+    <Transition name="poster">
+      <img v-if="posterVisible" class="video-poster" :src="poster" alt="" loading="lazy" decoding="async" />
+    </Transition>
     <canvas ref="replayFrame" class="replay-frame" :class="{ 'is-holding': holdingLastFrame }" />
   </div>
 </template>
@@ -184,8 +186,10 @@ onBeforeUnmount(() => {
 .card-video { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 .card-video > :is(img, video, canvas) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; margin: 0; padding: 0; border: 0; object-fit: cover; object-position: inherit; }
 .video-poster { z-index: 1; }
+.video-poster.poster-leave-active { transition: opacity 580ms ease-in-out; }
+.video-poster.poster-leave-to { opacity: 0; }
 .replay-frame { z-index: 2; }
 .replay-frame { opacity: 0; transition: opacity 260ms ease; }
 .replay-frame.is-holding { opacity: 1; transition: none; }
-@media (prefers-reduced-motion: reduce) { .replay-frame { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .video-poster.poster-leave-active, .replay-frame { transition: none; } }
 </style>
