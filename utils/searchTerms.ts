@@ -10,8 +10,13 @@ const questionWords = new Set([
   'մասին', 'կարող', 'եմ', 'ենք', 'դա', 'այդ', 'մի', 'և', 'ու'
 ])
 
+// Accept the common Armenian transcriptions of Chalcedon in both site and CMS search.
+export function normalizeHistorySpelling(value: string) {
+  return value.replace(/(?:խալ|քալ|խաղ|քաղ)կեդոն/giu, 'Քաղկեդոն')
+}
+
 export function getSearchTerms(query: string): string[] {
-  const normalized = query.toLocaleLowerCase('hy-AM')
+  const normalized = normalizeHistorySpelling(query).toLocaleLowerCase('hy-AM')
     // Armenian question mark «՞» appears inside words: «ի՞նչ» -> «ինչ».
     // Removing it (rather than replacing it with a space) avoids the fragment «նչ».
     .replace(/[՞՜՛]/gu, '')

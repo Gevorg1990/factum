@@ -220,6 +220,27 @@ test('every dated event has a stable link, a sourced reading and distinct sectio
  assert.match(church.description,/1215/)
 })
 
+test('Chalcedon is searchable by both spellings and has its own 451 link',async()=>{
+ for (const q of ['Խալկեդոնի ժողովը','Քաղկեդոն','խալկեդոն']) {
+  const result=await handler({q})
+  const hit=result.items.find(x=>x.url==='/history?event=event-chalcedon')
+  assert.ok(hit,q)
+  assert.match(hit.title,/Քաղկեդոնի ժողով/)
+ }
+ const {historyDetails}=await import(url(read('data/historyDetails.ts')))
+ const council=historyDetails['event-chalcedon']
+ assert.ok(council.relatedReadings.some(item=>item.path==='/history?event=451'))
+ assert.ok(council.relatedReadings.some(item=>item.path==='/history?event=506'))
+ assert.ok(historyDetails['451'].relatedReadings.some(item=>item.path==='/history?event=event-chalcedon'))
+ for(const details of Object.values(historyDetails)){
+  for(const link of details.relatedReadings || []){
+   const path=new URL(link.path,'https://example.test')
+   assert.equal(path.origin,'https://example.test')
+   if(path.pathname==='/history')assert.ok(historyDetails[path.searchParams.get('event')])
+  }
+ }
+})
+
 test('history page opens and scrolls to the event supplied by a search link',async t=>{
  const {parse,compileScript}=require('@vue/compiler-sfc')
  const vueUrl=new URL('file://'+require.resolve('vue')).href
@@ -248,6 +269,10 @@ test('history page opens and scrolls to the event supplied by a search link',asy
  assert.deepEqual(dated[2].entries.map(entry=>entry.date),['մայիս','մայիսի 9','մայիսի 28','հունիսի 4'])
  const flushFrames=()=>{while(frames.size){const callbacks=[...frames.values()];frames.clear();callbacks.forEach(fn=>fn())}}
  await page.jumpToEvent();flushFrames()
+ const year451=page.eraGroups.value.flatMap(era=>era.years).find(group=>group.year==='451')
+ assert.deepEqual(year451.entries.map(item=>item.event.id),['451','event-chalcedon'])
+ assert.ok(page.readingLinkIsValid({title:'Մարկոս',path:'/bible?book=mark&chapter=4&verses=35-41'}))
+ assert.ok(!page.readingLinkIsValid({title:'bad',path:'//example.org'}))
  assert.ok(page.expanded.value.includes('451'))
  assert.equal(scrolled.at(-1),'event-451')
  route.query.event='մ.թ.ա. 782'

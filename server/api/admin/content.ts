@@ -1,3 +1,4 @@
+import { normalizeHistorySpelling } from '../../../utils/searchTerms'
 import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import {gunzipSync} from 'node:zlib'
@@ -18,7 +19,8 @@ export default defineEventHandler(async event => {
     if (query.id){const record=await db.content.findUniqueOrThrow({ where: { id: String(query.id) } });return record.kind==='BOOK'?{...record,publishedData:undefined}:record}
     const kind = kindSchema.parse(query.kind || 'ARTICLE')
     const page = Math.max(1, Math.min(100000, Number(query.page) || 1))
-    const q = String(query.q || '').trim().slice(0,500)
+    const term = String(query.q || '').trim().slice(0,500)
+    const q = kind === 'EVENT' ? normalizeHistorySpelling(term) : term
     const status=z.enum(['DRAFT','PUBLISHED','ARCHIVED']).safeParse(query.status)
     const gameFilters: Prisma.ContentWhereInput[]=[]
     if(kind==='GAME'){
@@ -33,6 +35,7 @@ export default defineEventHandler(async event => {
       { title: { contains: q, mode: 'insensitive' } },
       { key: { contains: q, mode: 'insensitive' } },
     ]
+    if (q && kind === 'EVENT') matches.push({data:{path:['year'],string_contains:q,mode:'insensitive'}})
     if (q && kind === 'GAME') {
       for (const field of ['question','statement']) matches.push({data:{path:[field],string_contains:q,mode:'insensitive'}})
     }

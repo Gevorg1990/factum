@@ -43,6 +43,11 @@ function sourceLink(url: string | undefined, name: string | undefined): HistoryS
   }
 }
 
+function readingLinkIsValid(link: { title: string; path: string }) {
+  if (typeof link?.title !== 'string' || !link.title.trim() || typeof link.path !== 'string') return false
+  return /^\/(?:history\?event=[^&#\s]+|bible\?book=[a-z0-9-]+&chapter=\d+(?:&verses=\d+(?:-\d+)?)?)$/u.test(link.path)
+}
+
 function describeEvent(event: HistoryEvent) {
   const details = event.details
   const sources = new Map<string, HistorySource>()
@@ -59,7 +64,8 @@ function describeEvent(event: HistoryEvent) {
     return text ? [text] : []
   })
   const summary = event.summary || details?.intro.match(/^[^։]+։?/u)?.[0]?.trim()
-  return { details, summary, facts, sources: [...sources.values()] }
+  const readings = Array.isArray(details?.relatedReadings) ? details.relatedReadings.filter(readingLinkIsValid) : []
+  return { details, summary, facts, readings, sources: [...sources.values()] }
 }
 
 // Opening a record should only parse that record's facts and citations.
@@ -258,6 +264,12 @@ onBeforeUnmount(() => {
                     <h3>{{ eventDetails(event).facts.length === 1 ? 'Հետաքրքիր փաստ' : 'Հետաքրքիր փաստեր' }}</h3>
                     <ul><li v-for="fact in eventDetails(event).facts" :key="fact">{{ fact }}</li></ul>
                   </div>
+                  <nav v-if="eventDetails(event).readings.length" class="history-readings" aria-label="Կարդա նաև">
+                    <h3>Կարդա նաև</h3>
+                    <NuxtLink v-for="link in eventDetails(event).readings" :key="link.path" no-prefetch :to="link.path">
+                      {{ link.title }} <span aria-hidden="true">→</span>
+                    </NuxtLink>
+                  </nav>
                 </template>
                 <p v-else class="muted">{{ event.title }}՝ {{ event.era.toLowerCase() }} պատմության կարևոր իրադարձություններից։ Մանրամասն հոդվածը պատրաստման փուլում է։</p>
                 <LazyLibraryChamberClue v-if="eventKey(event)===chamberHistoryClue" place="history"/>
@@ -508,6 +520,10 @@ onBeforeUnmount(() => {
 .history-page .history-detail-content { margin: 0 clamp(12px, 2vw, 22px); padding: 18px 0; }
 .history-page :is(.history-detail-intro, .history-detail-section p, .history-detail-facts ul) { color: var(--history-ink); }
 .history-page :is(.history-detail-section h3, .history-detail-facts h3, .history-detail-source a) { color: var(--history-accent); }
+.history-readings { display: grid; gap: 8px; margin: 22px 0; }
+.history-readings h3 { margin: 0; font-size: 1rem; color: var(--history-ink); }
+.history-readings a { width: fit-content; max-width: 100%; padding: 3px 0; color: var(--history-accent); line-height: 1.6; overflow-wrap: anywhere; }
+.history-readings a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
 .history-detail-source { margin-top: 16px; overflow-wrap: anywhere; }
 .history-detail-source a { text-decoration: underline; text-underline-offset: 3px; }
 
