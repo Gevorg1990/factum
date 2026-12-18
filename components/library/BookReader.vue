@@ -2,7 +2,7 @@
 import {ArrowLeft,ArrowRight,BookOpen,Minus,Plus,X,Sun,Moon,Bookmark,Heart,Check,Maximize2,Minimize2,SquarePen,Volume2,KeyRound} from 'lucide-vue-next'
 import type {LibraryBook} from '~/data/library/catalog'
 import {entrancePuzzles,hiddenBookKey,hiddenHallKey,useChamberProgress} from '~/utils/library/chamberProgress'
-import {splitBookPages,readingPageTitle,sourceChapters} from '~/utils/library/navigation'
+import {splitBookPages,readingPageTitle,bookChapters} from '~/utils/library/navigation'
 import {readingLineChunks,latestReadingBookmark,bookmarkText} from '~/utils/library/reading'
 import {bookAudioChunks,bookDisplayText,locateBookAudioLine,poemAudioTitle} from '~/utils/library/audio'
 const props=defineProps<{book:LibraryBook;start?:'beginning'|'bookmark'|'resume';position?:{page:number;line:number};listen?:boolean;hasHiddenKey?:boolean}>(),emit=defineEmits<{close:[]}>()
@@ -13,9 +13,8 @@ const audioOpen=ref(Boolean(props.listen&&props.book.hasAudio))
 const selectedLine=ref(0),showContents=ref(false)
 const isVerse=computed(()=>props.book.topic==='verse')
 const isPoetry=computed(()=>isVerse.value||props.book.topic==='poetry')
-const chapters=computed(()=>sourceChapters(pages.value,props.book.topic))
+const chapters=computed(()=>bookChapters(pages.value,props.book.topic))
 const chapter=computed(()=>chapters.value.findLast(item=>item.page<=page.value))
-const readingOriginal=computed(()=>chapter.value?.title.startsWith('Գիրք '))
 const contents=computed(()=>pages.value.map((text,index)=>({title:readingPageTitle(text,index),index})))
 const noteTarget=ref<{page:number;line:number}|null>(null),noteInput=ref<HTMLTextAreaElement>()
 const notePosition=computed(()=>noteTarget.value||{page:page.value,line:selectedLine.value})
@@ -104,10 +103,10 @@ function keyboard(e:KeyboardEvent){if(showContents.value||showBookmarks.value||l
 </script>
 <template>
  <dialog ref="dialog" class="book-reader" :class="{paper,expanded}" aria-labelledby="reader-title" @cancel.prevent="emit('close')" @keydown="keyboard" @click="($event.target===dialog)&&emit('close')">
-  <header><div><small>COGNITIO · ԸՆԹԵՐՑԱՍՐԱՀ</small><h2 id="reader-title">{{book.title}}</h2><p>{{book.author}} · {{readingOriginal?'Գրաբար բնագիր':book.topic==='myths'?'Հայերեն վերապատում':book.language}}</p></div><div class="reader-window-actions"><button type="button" :aria-label="expanded?'Վերադառնալ պատուհանին':'Ամբողջ էջով կարդալ'" :aria-pressed="expanded" @click="expanded=!expanded"><Minimize2 v-if="expanded" :size="20"/><Maximize2 v-else :size="20"/></button><button type="button" aria-label="Փակել գիրքը" @click="emit('close')"><X :size="21"/></button></div></header>
-  <nav class="reader-tools" aria-label="Ընթերցման կարգավորումներ"><span><BookOpen :size="15"/>{{readingOriginal?'Մովսես Խորենացի':book.topic==='myths'?'Առասպելներ և ավանդություններ':'Հայերեն ամբողջական բնագիր'}}</span><div><button type="button" :disabled="fontSize<=16" aria-label="Փոքրացնել տառերը" @click="fontSize=Math.max(16,fontSize-1)"><Minus :size="16"/></button><span>{{fontSize}}</span><button type="button" :disabled="fontSize>=28" aria-label="Մեծացնել տառերը" @click="fontSize=Math.min(28,fontSize+1)"><Plus :size="16"/></button><button type="button" :aria-label="paper?'Մուգ ընթերցման ֆոն':'Բաց ընթերցման ֆոն'" @click="paper=!paper"><Moon v-if="paper" :size="17"/><Sun v-else :size="17"/></button></div><div v-if="expanded" class="reader-expanded-actions"><button type="button" aria-label="Վերադառնալ պատուհանին" @click="expanded=false"><Minimize2 :size="18"/></button><button type="button" aria-label="Փակել գիրքը" @click="emit('close')"><X :size="18"/></button></div></nav>
+  <header><div><small>COGNITIO · ԸՆԹԵՐՑԱՍՐԱՀ</small><h2 id="reader-title">{{book.title}}</h2><p>{{book.author}} · {{book.topic==='myths'?'Գրական արևելահայերեն':book.language}}</p></div><div class="reader-window-actions"><button type="button" :aria-label="expanded?'Վերադառնալ պատուհանին':'Ամբողջ էջով կարդալ'" :aria-pressed="expanded" @click="expanded=!expanded"><Minimize2 v-if="expanded" :size="20"/><Maximize2 v-else :size="20"/></button><button type="button" aria-label="Փակել գիրքը" @click="emit('close')"><X :size="21"/></button></div></header>
+  <nav class="reader-tools" aria-label="Ընթերցման կարգավորումներ"><span><BookOpen :size="15"/>{{book.topic==='myths'?'Առասպելներ և ավանդություններ':'Հայերեն ամբողջական բնագիր'}}</span><div><button type="button" :disabled="fontSize<=16" aria-label="Փոքրացնել տառերը" @click="fontSize=Math.max(16,fontSize-1)"><Minus :size="16"/></button><span>{{fontSize}}</span><button type="button" :disabled="fontSize>=28" aria-label="Մեծացնել տառերը" @click="fontSize=Math.min(28,fontSize+1)"><Plus :size="16"/></button><button type="button" :aria-label="paper?'Մուգ ընթերցման ֆոն':'Բաց ընթերցման ֆոն'" @click="paper=!paper"><Moon v-if="paper" :size="17"/><Sun v-else :size="17"/></button></div><div v-if="expanded" class="reader-expanded-actions"><button type="button" aria-label="Վերադառնալ պատուհանին" @click="expanded=false"><Minimize2 :size="18"/></button><button type="button" aria-label="Փակել գիրքը" @click="emit('close')"><X :size="18"/></button></div></nav>
   <div class="reader-personal-tools">
-   <label v-if="chapters.length" class="chapter-picker">
+   <label v-if="chapters.length>1" class="chapter-picker">
     <BookOpen :size="15" aria-hidden="true"/>
     <select aria-label="Ընտրել գլուխը" :value="chapter?.page" @change="go(Number(($event.target as HTMLSelectElement).value))">
      <option v-for="item in chapters" :key="item.page" :value="item.page">{{item.title}}</option>
@@ -124,7 +123,7 @@ function keyboard(e:KeyboardEvent){if(showContents.value||showBookmarks.value||l
  </dialog>
 </template>
 <style scoped>
-.chapter-picker{display:inline-flex;align-items:center;min-height:36px;max-width:100%;gap:6px;padding:0 8px;border:1px solid var(--reader-line);border-radius:8px;color:var(--reader-text)}
+.chapter-picker{display:inline-flex;align-items:center;min-height:36px;min-width:0;max-width:min(260px,100%);box-sizing:border-box;gap:6px;padding:0 8px;border:1px solid var(--reader-line);border-radius:8px;color:var(--reader-text)}
 .chapter-picker select{min-width:0;max-width:100%;min-height:34px;color:inherit;font-family:inherit;font-size:11px;font-weight:600;background:var(--reader-bg);border:0;cursor:pointer}
 .chapter-picker:focus-within{outline:2px solid #ce9f55;outline-offset:2px}
 .reader-hidden-key{display:flex;justify-content:flex-end;margin:20px 3% 13px;color:#c89e61;font-size:.85em}
@@ -151,6 +150,8 @@ function keyboard(e:KeyboardEvent){if(showContents.value||showBookmarks.value||l
 @media(hover:hover) and (pointer:fine){.reader-pagination button:not(:focus-visible):hover{outline:none}}
 .bookmarks-heading>button{padding:8px 10px;border-radius:8px;transition:color .16s ease,background-color .16s ease}@media(hover:hover) and (pointer:fine){.bookmarks-heading>button:not(:focus-visible):hover{outline:none;filter:none;color:#eed19a;background:#bc9c6114}}@media(prefers-reduced-motion:reduce){.bookmarks-heading>button{transition:none}}
 @media(max-width:600px){
+ .chapter-picker{width:100%;max-width:100%}
+ .chapter-picker select{flex:1}
  .reader-personal-tools{gap:6px;padding:8px 10px}
  .reader-personal-tools>button{min-height:36px;justify-content:center;gap:5px;padding:7px 8px;white-space:nowrap;font-size:10px}
  .reader-personal-tools>button svg{width:14px;height:14px;flex-shrink:0}

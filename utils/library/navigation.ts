@@ -66,26 +66,21 @@ export function walkJourneyDuration(distance:number,speed=4.6){
 
 export function smoothJourneyProgress(progress:number){const t=Math.max(0,Math.min(1,progress));return t*t*t*(t*(t*6-15)+10)}
 
-// A chapter can span several screens. Preserve every paragraph and keep the
-// first page of each source chapter addressable even when it is very short.
-const sourceHeading = /^Գիրք [ԱԲԳ] · (?:Գլուխ|Հավելված) [Ա-Ֆ]+$/m
-export function sourceChapters(pages: readonly string[], topic: string) {
- if (topic !== 'myths' && topic !== 'history') return []
+// A myth can begin with the book title. Keep it on the first chapter's page.
+const chapterHeading = /^Գլուխ [1-9]\d* · [^\n]+$/m
+export function bookChapters(pages: readonly string[], topic: string) {
+ if (topic !== 'myths') return []
  const starts: {page: number; title: string}[] = []
  pages.forEach((page, i) => {
-  const title = page.slice(0,240).match(sourceHeading)?.[0]
+  const title = page.match(chapterHeading)?.[0]
   if (title) starts.push({page:i, title})
  })
- if (starts.length && starts[0]!.page > 0) starts.unshift({page:0,title:'Աշխարհաբար վերապատում'})
  return starts
 }
 
-function sourcePages(text: string, limit: number) {
- const headers = [...text.matchAll(new RegExp(sourceHeading.source,'gm'))]
- if (!headers.length) return splitReadingPages(text,limit)
- const first = text.indexOf('\n\nԳրաբար բնագիր\n\n')
- const starts = [0, ...(first > 0 && first < headers[0]!.index ? [first+2] : []),
-  ...headers.slice(1).map(match=>match.index)]
+function mythPages(text: string, limit: number) {
+ const headings = [...text.matchAll(new RegExp(chapterHeading.source,'gm'))]
+ const starts = [0, ...headings.slice(1).map(match=>match.index)]
  return starts.flatMap((start,i)=>splitReadingPages(text.slice(start,starts[i+1]).trim(),limit))
 }
 
@@ -94,7 +89,7 @@ function sourcePages(text: string, limit: number) {
 export function splitBookPages(text:string,topic:string,maxLength=4400){
  const normalized=text.replace(/\r\n?/g,'\n').trim()
  if(topic==='poetry')return [normalized]
- if(topic==='myths'||topic==='history')return sourcePages(normalized,maxLength)
+ if(topic==='myths')return mythPages(normalized,maxLength)
  if(topic!=='verse')return splitReadingPages(normalized,maxLength)
  const headings=[...normalized.matchAll(/^(?:#\s+|\d+[.)]\s+)[^\n]+\n(?=\s*\n)/gm)]
  if(headings.length<2)return [normalized]
