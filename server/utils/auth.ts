@@ -4,13 +4,24 @@ import type { User } from '@prisma/client'
 import { db } from './db'
 export const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex')
 export const publicUser = (user: { id: string; email: string; name: string; role: string; googleSubject?:string|null; passwordHash?:string }) => ({ id: user.id, email: user.email, name: user.name, role: user.role, googleOnly: Boolean(user.googleSubject && !user.passwordHash) })
+// Only the internal calls made while rendering a single request share this lookup.
+const requestUsers = new WeakMap<object,{ digest:string; user:Promise<User|null> }>()
+async function findSessionUser(digest:string) {
+  const [user] = await db.$queryRaw<User[]>`SELECT u.* FROM "Session" s
+    JOIN "User" u ON u.id = s."userId"
+    WHERE s."tokenHash" = ${digest} AND s."expiresAt" > (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+    AND u.disabled = false AND u."activationRequired" = false LIMIT 1`
+  return user ?? null
+}
 export async function currentUser(event: H3Event) {
-  if('factumUser' in event.context)return event.context.factumUser as User|null
   const token = getCookie(event, 'factum-session')
-  if (!token){event.context.factumUser=null;return null}
-  const session = await db.session.findUnique({ where: { tokenHash: tokenHash(token) }, include: { user: true } })
-  const user=!session||session.expiresAt<new Date()||session.user.disabled||session.user.activationRequired?null:session.user
-  event.context.factumUser=user
+  if (!token) return null
+  const digest = tokenHash(token)
+  const scope = event.context.nitro ?? event.context
+  const existing = requestUsers.get(scope)
+  if (existing?.digest === digest) return existing.user
+  const user = findSessionUser(digest)
+  requestUsers.set(scope,{digest,user})
   return user
 }
 export async function requireUser(event: H3Event, roles?: string[]) {

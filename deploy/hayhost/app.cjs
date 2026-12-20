@@ -36,6 +36,7 @@ function init(root) {
     DATABASE_URL: config.DATABASE_URL,
     NODE_ENV: 'production',
     FACTUM_MEDIA_DIR: path.join(root, 'media'),
+    COGNITIO_DKIM_FILE: path.join(root, 'mail-signing', 'site202612.pem'),
     FACTUM_NEON_WSS: '1',
     FACTUM_RELEASE_DIR: __dirname,
     NUXT_PUBLIC_CONTACT_EMAIL: 'info@cognitio.am',

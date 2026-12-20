@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { Prisma } from '@prisma/client'
 import { kindSchema } from '../../../shared/cms'
 import { db, databaseEnabled } from '../../utils/db'
+import { publishedPage } from '../../utils/publishedPages'
 // A circular sample includes new additions without fetching the catalog or sorting by random().
 async function carouselSample(fields: Prisma.Sql, where: Prisma.Sql, limit: number) {
   const pivot = Math.random()
@@ -26,6 +27,11 @@ function publicProfile(data: Prisma.JsonValue) {
 
 export default defineEventHandler(async event=>{
   const query=getQuery(event)
+  setHeader(event,'cache-control','private, no-store')
+  return publishedPage('content',query,()=>readContent(query))
+})
+
+async function readContent(query:ReturnType<typeof getQuery>) {
   const parsed=kindSchema.safeParse(query.kind)
   if(!parsed.success) throw createError({statusCode:400,statusMessage:'Սխալ բաժին'})
   const kind=parsed.data
@@ -37,7 +43,6 @@ export default defineEventHandler(async event=>{
   const pagination=z.object({page:z.coerce.number().int().min(1).max(100000).default(1),limit:z.coerce.number().int().min(1).max(100).default(25)}).safeParse(query)
   if(!pagination.success)throw createError({statusCode:400,statusMessage:'Էջավորման սխալ տվյալներ'})
   const {page,limit}=pagination.data
-  setHeader(event,'cache-control','private, no-store')
   const directory = armenian && !key && query.view === 'directory'
   const sampleFacts = kind === 'FACT' && !key && !subject && !q && query.view === 'carousel'
   const carousel = armenian && !key && query.view === 'carousel'
@@ -103,7 +108,7 @@ export default defineEventHandler(async event=>{
     const facets = includeCategories
       ? Prisma.sql`, array_remove(array_agg(DISTINCT "publishedData"->>'category'),NULL) AS categories`
       : Prisma.empty
-    const [items, counts] = await db.$transaction([
+    const [items, counts] = await Promise.all([
       db.$queryRaw<Prisma.JsonObject[]>`SELECT ${fields} FROM "Content" WHERE ${where}
         ORDER BY key LIMIT ${limit} OFFSET ${(page-1)*limit}`,
       db.$queryRaw<{total:number;categories?:string[]}[]>`SELECT count(*)::int AS total ${facets} FROM "Content" WHERE ${where}`,
@@ -111,7 +116,10 @@ export default defineEventHandler(async event=>{
     return { items, total: counts[0]?.total ?? 0, categories:counts[0]?.categories, page, limit, source:'database' }
   }
   const where:Prisma.ContentWhereInput={...(kind==='ARTICLE'&&subject?{NOT:{publishedData:{path:['listed'],equals:false}}}:{}),...(armenian?{AND:[{publishedData:{path:['isArmenian'],equals:true}}]}:{}),kind,publishedData:{not:Prisma.DbNull},...(key?{key}:{}),...(subject&&field?{AND:[{publishedData:{path:[field],equals:subject}}]}:{}),...(q?{publishedData:{path:[kind==='PERSON'?'name':'title'],string_contains:q}}:{})}
-  const [rows,total]=await db.$transaction([db.content.findMany({where,orderBy:{key:'asc'},take:limit,skip:(page-1)*limit,select:{key:true,publishedData:true}}),db.content.count({where})])
+  const selection=db.content.findMany({where,orderBy:{key:'asc'},take:limit,skip:(page-1)*limit,select:{key:true,publishedData:true}})
+  // A (kind, key) pair has at most one row. The first page gives the count too.
+  const [rows,count]=await Promise.all([selection,key&&page===1 ? undefined : db.content.count({where})])
+  const total=count??rows.length
   const items = rows.map(({ key, publishedData }) => {
     if (kind === 'PERSON') return publicProfile(publishedData)
     if (kind === 'EVENT') return { ...publishedData as Prisma.JsonObject, id: key }
@@ -132,4 +140,4 @@ export default defineEventHandler(async event=>{
     }
   }
   return {items,total,page,limit,source:'database'}
-})
+}

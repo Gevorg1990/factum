@@ -5,6 +5,7 @@ import {bookMetadata,hallBookMetadata} from '../../utils/libraryMetadata'
 import {libraryBooks,libraryTopics,type LibraryBook} from '../../../data/library/catalog'
 import {chamberBookIds} from '../../../shared/chamberProgress'
 import {db,databaseEnabled} from '../../utils/db'
+import {publishedPage} from '../../utils/publishedPages'
 const knownCoverAccents:Record<string,string>={cinderella:'#9b8a72','hansel-gretel':'#c95778','little-match-girl':'#8e8175'}
 const priorityBookIds=new Set<string>(chamberBookIds)
 const published=Prisma.sql`kind = 'BOOK' AND "publishedData" IS NOT NULL AND "publishedData" <> 'null'::jsonb`
@@ -12,6 +13,11 @@ type BookRow={key:string;metadata:Record<string,unknown>}
 
 export default defineEventHandler(async event=>{
  const query=getQuery(event)
+ setHeader(event,'Cache-Control','private, no-store')
+ return publishedPage('library',query,()=>readLibrary(query))
+})
+
+async function readLibrary(query:ReturnType<typeof getQuery>){
  const parsed=z.coerce.number().int().min(1).max(100000).safeParse(query.page??1)
  if(!parsed.success)throw createError({statusCode:400,statusMessage:'Էջավորման սխալ տվյալներ'})
  const selectedId=query.book===undefined?undefined:z.string().min(1).max(160).safeParse(query.book)
@@ -25,7 +31,6 @@ export default defineEventHandler(async event=>{
  const projection=hall
   ? Prisma.sql`(${hallBookMetadata}) - ARRAY['source','edition','coverCredit','coverLicense','coverSource','textLicense','rightsConfirmed','creatorPersonId']::text[]`
   : bookMetadata
- setHeader(event,'Cache-Control','private, no-store')
  if(!databaseEnabled()){
   if(selectedId){
    const items=libraryBooks.filter(book=>book.id===selectedId.data)
@@ -73,4 +78,4 @@ export default defineEventHandler(async event=>{
  const custom=rows.map(({key,metadata:d})=>({...d,id:key,language:'Հայերեն',originalTitle:d.title,shelf:libraryTopics.find(topic=>topic.id===d.topic)?.shelf??0,color:typeof d.color==='string'&&/^#[0-9a-f]{6}$/i.test(d.color)?d.color:knownCoverAccents[key]||libraryBooks.find(book=>book.id===key)?.color||libraryTopics.find(topic=>topic.id===d.topic)?.color||'#426078',file:d.editionUrl?'':`/api/library/${encodeURIComponent(key)}/text`}) as LibraryBook)
  // With a configured database, CMS is authoritative, including archived/deleted books.
  return {items:custom,total,page,hasMore:page*limit<total}
-})
+}

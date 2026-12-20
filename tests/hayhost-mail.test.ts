@@ -1,13 +1,26 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { randomBytes } from 'node:crypto'
+import { randomBytes, generateKeyPairSync } from 'node:crypto'
 import nodemailer from 'nodemailer'
-import { activationMessage, thankYouMessage } from '../server/utils/siteMail'
+import { activationMessage, thankYouMessage, signedMail, mailbox } from '../server/utils/siteMail'
 import { googleIdentity,verifyGoogle } from '../server/utils/googleIdentity'
 import { mailAddress } from '../server/utils/mailValidation'
 import { safeReturnPath } from '../shared/authNavigation'
 const preview=nodemailer.createTransport({streamTransport:true,buffer:true,newline:'unix'})
 const email='reader@example.org'
+test('Mail templates use the domain signature without revealing key material',async()=>{
+ const key=generateKeyPairSync('rsa',{modulusLength:2048}).privateKey.export({type:'pkcs8',format:'pem'}).toString()
+ const message=activationMessage(email,randomBytes(32).toString('hex'),'092731')
+ assert.throws(()=>signedMail(message,''))
+ for(const mail of [message,{to:mailbox,replyTo:email,subject:'Կապ',text:'Բարև'}]){
+  const built=await preview.sendMail(signedMail(mail,key))
+  const raw=built.message.toString()
+  const headers=raw.split(/\r?\n\r?\n/)[0]!.replace(/\r?\n[ \t]+/g,' ')
+  assert.match(headers,/^DKIM-Signature: .*d=cognitio\.am;.*s=site202612;/mi)
+  assert.ok(!raw.includes('PRIVATE KEY'))
+  assert.equal(built.envelope.from,mailbox)
+ }
+})
 test('Only valid single email addresses are accepted',()=>{
   for(const bad of ['bad','foo@','abc@a','bad@b..com','bad@b.c','bad\nBCC: a@b.com','A <a@b.com>','x@a.io,b@a.io','-bad@test.org','x'.repeat(65)+'@test.org'])assert.equal(mailAddress.safeParse(bad).success,false,bad)
   assert.equal(mailAddress.parse(' READER@example.org '),email)

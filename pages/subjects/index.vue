@@ -2,8 +2,10 @@
 import { categoryMedia,type EncyclopediaCategory } from '~/utils/categoryMedia'
 import { cardTheme } from '~/data/cardThemes'
 
-const subjects = await usePublishedContent<EncyclopediaCategory>('CATEGORY',[])
-const {data:articleCounts}=await useFetch<Record<string,number>>('/api/category-counts',{key:'category-counts'})
+const [subjects,{data:articleCounts}]=await Promise.all([
+  usePublishedContent<EncyclopediaCategory>('CATEGORY',[]),
+  useFetch<Record<string,number>>('/api/category-counts',{key:'category-counts'}),
+])
 const articleTotal=computed(()=>Object.values(articleCounts.value||{}).reduce((sum,count)=>sum+count,0))
 const route = useRoute()
 const searchQuery = ref(String(route.query.q || ''))

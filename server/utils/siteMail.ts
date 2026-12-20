@@ -11,9 +11,15 @@ const transport = nodemailer.createTransport({
   sendmail:true, newline:'unix', path:'/usr/sbin/sendmail',
   disableFileAccess:true, disableUrlAccess:true,
 })
-export function dispatchMail(content: SendMailOptions) {
-  if (!process.env.FACTUM_RELEASE_DIR) throw Error('Mail transport is not configured')
-  return transport.sendMail({ ...content, from:sender, disableFileAccess:true, disableUrlAccess:true })
+export function signedMail(content:SendMailOptions, privateKey:string):SendMailOptions {
+  if(!privateKey.trim())throw Error('No DKIM signing key')
+  return { ...content, from:sender, disableFileAccess:true, disableUrlAccess:true,
+    dkim:{domainName:'cognitio.am',keySelector:'site202612',privateKey} }
+}
+export async function dispatchMail(content: SendMailOptions) {
+  const file=process.env.COGNITIO_DKIM_FILE
+  if (!process.env.FACTUM_RELEASE_DIR || !file) throw Error('Mail transport is not configured')
+  return transport.sendMail(signedMail(content,await readFile(file,'utf8')))
 }
 export function activationMessage(email:string, token:string, code:string): SendMailOptions {
   if (!/^[a-f0-9]{64}$/.test(token) || !/^\d{6}$/.test(code)) throw Error('Invalid activation data')

@@ -4,7 +4,7 @@ import {chamberProgressPrefix} from '~/shared/chamberProgress'
 type BookmarkChanges=Record<string,boolean>
 type ProgressChanges=Record<string,string|null>
 export default defineNuxtPlugin(()=>{
-  const {user,refresh}=useAuth()
+  const {user,refresh,ready}=useAuth()
   const syncError=useState('account-sync-error',()=> '')
   const syncStatus=useState<'idle'|'loading'|'saving'|'saved'|'error'>('account-sync-status',()=> 'idle')
   let applying=false,initialized=true,connecting=false,owner:string|null=null,generation=0
@@ -61,10 +61,10 @@ export default defineNuxtPlugin(()=>{
     localStorage.removeItem('account-cache-owner')
     applying=false
   }
-  async function connect(){
+  async function connect(initial=false){
     const ticket=++generation
     connecting=true;syncStatus.value='loading'
-    await refresh()
+    if(!initial||!ready.value)await refresh()
     if(ticket!==generation)return
     if(!user.value){if(localStorage.getItem('account-cache-owner'))clearAccountCache();owner=null;remote.clear();connecting=false;syncStatus.value='idle';syncError.value='';return}
     const account=user.value.id
@@ -134,6 +134,6 @@ export default defineNuxtPlugin(()=>{
   window.addEventListener('online',reconnect)
   onNuxtReady(()=>{
     for(const key of Object.keys(localStorage))if(key.startsWith(chamberProgressPrefix))originalRemove.call(localStorage,key)
-    initializeProgress();initialized=true;void connect().catch(fail)
+    initializeProgress();initialized=true;void connect(true).catch(fail)
   })
 })

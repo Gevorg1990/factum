@@ -1,0 +1,44 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { gunzipSync } from 'node:zlib'
+import { encodePage } from '../server/utils/pageEncoding'
+import { publishedPage, clearPublishedPages } from '../server/utils/publishedPages'
+
+test('HTML compression preserves Armenian content and respects the client',async()=>{
+  const html = '<h1>Գիտելիքի աշխարհ</h1>'.repeat(300)
+  const headers:Record<string,string> = {vary:'Origin'}
+  const body = await encodePage(html,'br, gzip, deflate',headers)
+  assert.ok(Buffer.isBuffer(body))
+  assert.equal(gunzipSync(body).toString(),html)
+  assert.equal(headers['content-length'],String(body.length))
+  assert.equal(headers['content-encoding'],'gzip')
+  assert.equal(headers.vary,'Origin, Accept-Encoding')
+  for (const encoding of ['br', '', 'gzip;q=0, *','gzip; q=0.000']) {
+    assert.equal(await encodePage(html,encoding,{}),html)
+  }
+  assert.equal(await encodePage('Բարև','gzip',{}),'Բարև')
+  assert.equal(await encodePage(html,'gzip',{'content-encoding':'br'}),html)
+})
+test('Only exact published requests share data, and a CMS change invalidates it',async()=>{
+  clearPublishedPages()
+  let calls=0
+  const read=async()=>++calls
+  const first={kind:'CATEGORY',limit:'100'}
+  assert.deepEqual(await Promise.all([
+    publishedPage('content',first,read),
+    publishedPage('content',{limit:'100',kind:'CATEGORY'},read)
+  ]),[1,1])
+  for (const change of [{q:'x'},{page:'2'},{key:'test'},{kind:['CATEGORY']},{view:'preview'}]) {
+    const query={...first,...change}
+    assert.notEqual(await publishedPage('content',query,read),await publishedPage('content',query,read))
+  }
+  assert.equal(await publishedPage('content',first,read),1)
+  clearPublishedPages()
+  assert.notEqual(await publishedPage('content',first,read),1)
+})
+test('Failed lookups can be retried immediately',async()=>{
+  const query={view:'hall'}
+  await assert.rejects(publishedPage('library',query,async()=>{throw Error('offline')}))
+  assert.equal(await publishedPage('library',query,async()=>42),42)
+  clearPublishedPages()
+})

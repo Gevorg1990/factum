@@ -7,8 +7,12 @@ export default defineNuxtConfig({
   vite: { server: { watch: { ignored: ['**/.nuxt-build/**', '**/.output/**'] } } },
   modules: ['@nuxtjs/tailwindcss', '@pinia/nuxt'],
   css: ['~/assets/css/main.css'],
+  // Let browsers reuse the fingerprinted styles across pages on HayHost.
+  ...(process.env.NITRO_PRESET === 'node-listener' ? { features: { inlineStyles:false } } : {}),
   nitro: {
-    ...(process.env.NITRO_PRESET === 'node-listener' ? { serveStatic:true } : {}),
+    ...(process.env.NITRO_PRESET === 'node-listener' ? {
+      serveStatic:true, compressPublicAssets:{ gzip:true, brotli:false }
+    } : {}),
     hooks: {
       // Render current source during prerender, rather than serving HTML left by another build preset.
       'prerender:config': (config) => { config.serveStatic = false },

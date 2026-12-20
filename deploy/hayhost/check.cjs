@@ -24,6 +24,15 @@ async function run(){
   const sharp=fromServer('sharp')
   await sharp({create:{width:5,height:5,channels:3,background:'#fff'}}).webp().toBuffer()
   if (!live) return
+  // Render the actual MIME stream in memory. No message or verification code is sent.
+  const keyPath=process.env.COGNITIO_DKIM_FILE
+  assert.equal(fs.statSync(keyPath).mode & 0o077,0)
+  const {signedMail,mailbox}=fromServer('./mail.cjs')
+  const preview=fromServer('nodemailer').createTransport({streamTransport:true,buffer:true,newline:'unix'})
+  const mail=await preview.sendMail(signedMail({to:mailbox,subject:'COGNITIO',text:'Բարի գալուստ'},fs.readFileSync(keyPath,'utf8')))
+  const headers=mail.message.toString().split(/\r?\n\r?\n/)[0].replace(/\r?\n[ \t]+/g,' ')
+  assert.match(headers,/^DKIM-Signature: .*d=cognitio\.am;.*s=site202612;/mi)
+  console.log('DKIM signed preview verified')
   const {PrismaClient}=fromServer('@prisma/client')
   const {PrismaNeon}=fromServer('@prisma/adapter-neon')
   const db=new PrismaClient({adapter:new PrismaNeon({connectionString:process.env.DATABASE_URL,max:1,connectionTimeoutMillis:15000})})
