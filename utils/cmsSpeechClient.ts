@@ -33,6 +33,10 @@ export function uploadBookRecording(audio: Blob, onProgress: (percentage: number
 }
 
 export async function uploadRecording(kind: 'book' | 'biography', audio: Blob, onProgress: (percentage: number) => void, signal?: AbortSignal) {
+  if(location.hostname==='cognitio.am') {
+    const {hostUpload}=await import('./hostUpload')
+    return (await hostUpload<{url:string}>('/api/admin/recording?kind='+kind,audio,'audio/mpeg',onProgress,signal)).url
+  }
   const { upload } = await import('@vercel/blob/client')
   const blob = await upload(`factum/${kind}-audio/${crypto.randomUUID()}.mp3`, audio, {
     access: 'public', contentType: 'audio/mpeg', handleUploadUrl: '/api/admin/book-audio-token',

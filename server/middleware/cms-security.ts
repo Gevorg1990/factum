@@ -11,5 +11,9 @@ export default defineEventHandler(event => {
     throw createError({ statusCode: 403, statusMessage: 'Հարցման աղբյուրը չի թույլատրվում' })
   }
   const length = Number(getHeader(event, 'content-length') || 0)
-  if (length > (path==='/api/admin/upload'?8_500_000:path==='/api/admin/content'?8_000_000:1_000_000)) throw createError({ statusCode: 413, statusMessage: 'Տվյալները չափազանց մեծ են' })
+  if (path==='/api/admin/recording' && process.env.FACTUM_MEDIA_DIR){
+    if(length>400*1024*1024)throw createError({statusCode:413})
+    return
+  }
+  if (length > (path==='/api/admin/host-video'?25*1024*1024:path==='/api/admin/upload'?8_500_000:path==='/api/admin/content'?8_000_000:1_000_000)) throw createError({ statusCode: 413, statusMessage: 'Տվյալները չափազանց մեծ են' })
 })

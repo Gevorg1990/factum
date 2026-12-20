@@ -14,6 +14,13 @@ async function uploadVideo(event:Event){
  if(!/\.(mp4|webm)$/i.test(file.name)||!user.value){error.value='Ընտրիր MP4 կամ WebM ֆայլ։';input.value='';return}
  busy.value=true;pending.value++;error.value='';result.value='';percent.value=0
  try{
+  if(location.hostname==='cognitio.am'){
+   const {hostUpload}=await import('../../utils/hostUpload')
+   const saved=await hostUpload<{url:string;bytes:number}>('/api/admin/host-video?purpose='+props.purpose,file,/\.webm$/i.test(file.name)?'video/webm':'video/mp4',value=>{percent.value=value;processing.value=value===100})
+   emit('update:modelValue',saved.url)
+   result.value='Պատրաստ է․ '+(saved.bytes/1024).toFixed(0)+' ԿԲ։'
+   return
+  }
   const {upload}=await import('@vercel/blob/client')
   const extension=/\.webm$/i.test(file.name)?'webm':'mp4'
   const source=await upload(`factum/video-source/${user.value.id}/${crypto.randomUUID()}.${extension}`,file,{access:'public',handleUploadUrl:'/api/admin/video-token',contentType:extension==='webm'?'video/webm':'video/mp4',onUploadProgress:progress=>{percent.value=Math.round(progress.percentage)}})

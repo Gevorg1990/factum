@@ -1,0 +1,21 @@
+const { protect, allowed } = require('./app.cjs')
+const assert = require('node:assert/strict')
+const { createHash, randomBytes } = require('node:crypto')
+const secret = 'owner:'+randomBytes(32).toString('hex')
+const digest=createHash('sha256').update(secret).digest()
+const auth='Basic '+Buffer.from(secret).toString('base64')
+assert(allowed(auth,digest))
+assert(!allowed('Basic Zm9v',digest))
+async function main(){
+ for (const url of ['/', '/admin','/api/auth/login','/api/health','/factum/clip.mp4','/_nuxt/a.js','/images/a.png']) {
+   const res={setHeader(){},writeHead(code){this.code=code;return this},end(){}}
+   let calls=0
+   await protect(()=>{calls++},digest)({url,headers:{}},res)
+   assert.equal(res.code,401);assert.equal(calls,0)
+ }
+ const res={setHeader(){},writeHead(code){this.code=code;return this},end(){}}
+ await protect(req=>{assert(!req.headers.authorization);res.code=200},digest)({url:'/admin',headers:{authorization:auth}},res)
+ assert.equal(res.code,200)
+ console.log('Private access checks passed')
+}
+main().catch(()=>process.exit(1))

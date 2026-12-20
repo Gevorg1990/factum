@@ -24,7 +24,7 @@ function recordingPath(url: unknown, kind: 'book' | 'biography') {
   try {
     const value = new URL(url)
     const path = value.pathname.slice(1)
-    if (value.protocol === 'https:' && host.test(value.host) && !value.username && !value.password &&
+    if (value.protocol === 'https:' && (host.test(value.host) || value.host === 'cognitio.am') && !value.username && !value.password &&
         !value.search && !value.hash && isRecordingPath(path, kind) && value.href === url) return path
   } catch {
     return undefined

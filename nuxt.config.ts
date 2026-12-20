@@ -8,6 +8,7 @@ export default defineNuxtConfig({
   modules: ['@nuxtjs/tailwindcss', '@pinia/nuxt'],
   css: ['~/assets/css/main.css'],
   nitro: {
+    ...(process.env.NITRO_PRESET === 'node-listener' ? { serveStatic:true } : {}),
     hooks: {
       // Render current source during prerender, rather than serving HTML left by another build preset.
       'prerender:config': (config) => { config.serveStatic = false },

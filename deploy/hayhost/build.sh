@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export NITRO_PRESET=node-listener
+export NUXT_PUBLIC_SITE_URL=https://cognitio.am
+# Keep Prisma's portable JS engine on CloudLinux, independently of the runner OpenSSL ABI.
+sed -i '/provider = "prisma-client-js"/a\  engineType = "client"' prisma/schema.prisma
+npx --no-install prisma generate
+node deploy/hayhost/test.cjs
+npm run build
+cp deploy/hayhost/{app,check,test}.cjs .output/
+modules=.output/server/node_modules
+mkdir -p "$modules/@prisma" "$modules/.prisma"
+# A complete generated client is needed at runtime, including the query compiler.
+cp -rL node_modules/.prisma/client "$modules/.prisma/"
+for package in @prisma/client @prisma/adapter-neon @prisma/driver-adapter-utils @prisma/debug @neondatabase/serverless postgres-array ffmpeg-static sharp; do
+  mkdir -p "$modules/$(dirname "$package")"
+  cp -rL "node_modules/$package" "$modules/$(dirname "$package")/"
+done
+cp -rL node_modules/@img "$modules/"
+chmod +x "$modules/ffmpeg-static/ffmpeg"
+printf '%s\n' "$GITHUB_SHA" > .output/revision
+node .output/check.cjs
+du -sh .output/public .output/server
+find .output/public -type f -printf '%s %p\n' | sort -rn | sed -n '1,12p'
+tar -C .output -czf "$RUNNER_TEMP/site.tgz" .
+openssl cms -encrypt -binary -aes-256-cbc -in "$RUNNER_TEMP/site.tgz" -outform DER -out "$RUNNER_TEMP/site.cms" deploy/hayhost/bundle-cert.pem
+(cd "$RUNNER_TEMP"; sha256sum site.cms > site.sha256)

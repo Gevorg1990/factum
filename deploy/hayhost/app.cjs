@@ -1,0 +1,85 @@
+'use strict'
+const fs = require('node:fs')
+const path = require('node:path')
+const { createServer } = require('node:http')
+const { createHash, timingSafeEqual } = require('node:crypto')
+const { pathToFileURL } = require('node:url')
+
+function init(root) {
+  const file = path.join(root, 'cognitio-runtime.json')
+  if ((fs.statSync(file).mode & 0o077) !== 0) throw Error('Unsafe config permissions')
+  const config = JSON.parse(fs.readFileSync(file, 'utf8'))
+  if (!/^[a-f0-9]{64}$/.test(config.OWNER_DIGEST) || !new URL(config.DATABASE_URL).hostname.endsWith('.neon.tech')) throw Error('Invalid private runtime')
+  Object.assign(process.env, {
+    DATABASE_URL: config.DATABASE_URL,
+    NODE_ENV: 'production',
+    FACTUM_MEDIA_DIR: path.join(root, 'media'),
+    FACTUM_NEON_WSS: '1',
+    NUXT_PUBLIC_SITE_URL: 'https://cognitio.am'
+  })
+  return Buffer.from(config.OWNER_DIGEST, 'hex')
+}
+function allowed(header, expected) {
+  if (!/^Basic [A-Za-z0-9+/]{1,256}={0,2}$/i.test(header || '')) return false
+  return timingSafeEqual(createHash('sha256').update(Buffer.from(header.slice(6),'base64')).digest(), expected)
+}
+async function media(req, res, key) {
+  if (!['GET','HEAD'].includes(req.method) || !/^factum\/(?:[\w-]+\/)*[\w-]+\.(webp|mp3|mp4)$/.test(key)) {
+    res.writeHead(404).end(); return
+  }
+  const file=path.join(process.env.FACTUM_MEDIA_DIR,key)
+  const stat=await fs.promises.stat(file).catch(()=>null)
+  if (!stat?.isFile()) { res.writeHead(404).end(); return }
+  const size=stat.size
+  let start=0,end=size-1
+  const headers={
+    'Content-Type':{webp:'image/webp',mp3:'audio/mpeg',mp4:'video/mp4'}[key.split('.').at(-1)],
+    'Cache-Control':'private, max-age=86400, immutable',
+    'X-Content-Type-Options':'nosniff','Accept-Ranges':'bytes'
+  }
+  if(req.headers.range){
+    const range=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range)
+    if (range && range[1]) {
+      start=Number(range[1])
+      end=range[2]?Math.min(end,Number(range[2])):end
+    } else if(range && range[2]) start=Math.max(0,size-Number(range[2]))
+    else start=size
+    if(start>end || start>=size){ res.writeHead(416,{'Content-Range':'bytes */'+size}).end();return }
+    headers['Content-Range']='bytes '+start+'-'+end+'/'+size
+  }
+  headers['Content-Length']=end-start+1
+  res.writeHead(req.headers.range?206:200, headers)
+  if(req.method==='HEAD'){res.end();return}
+  const stream=fs.createReadStream(file,{start,end})
+  res.on('close',()=>stream.destroy())
+  stream.on('error',()=>res.destroy()).pipe(res)
+}
+function protect(handler, expected) {
+  return async (req,res)=>{
+    res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive')
+    res.setHeader('Cache-Control','private, no-store')
+    if(!allowed(req.headers.authorization,expected)){
+      res.writeHead(401,{'WWW-Authenticate':'Basic realm="COGNITIO Private", charset="UTF-8"'}).end()
+      return
+    }
+    delete req.headers.authorization
+    try {
+      const key = req.url.split('?')[0].slice(1)
+      if(key.startsWith('factum/')) await media(req,res,key)
+      else await handler(req,res)
+    } catch {
+      if (!res.headersSent) res.writeHead(500)
+      res.end()
+    }
+  }
+}
+async function launch(root=path.join(require('node:os').homedir(),'cognitio-private')) {
+  const expected=init(root)
+  const server = fs.realpathSync(path.join(root,'current','server'))
+  const { listener }=await import(pathToFileURL(path.join(server,'index.mjs')).href)
+  if (typeof listener!=='function')throw Error('No Nitro handler')
+  const service=createServer(protect(listener,expected))
+  if (typeof PhusionPassenger!=='undefined') service.listen('passenger')
+  else service.listen(Number(process.env.PORT)||3000,'127.0.0.1')
+}
+module.exports={init,protect,allowed,launch}

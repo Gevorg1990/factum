@@ -1,0 +1,32 @@
+const fs=require('node:fs')
+const path=require('node:path')
+const {pathToFileURL}=require('node:url')
+const {createRequire}=require('node:module')
+const assert=require('node:assert/strict')
+const release=__dirname
+async function run(){
+  const {init}=require('./app.cjs')
+  const server=path.join(release,'server','index.mjs')
+  const fromServer=createRequire(server)
+  const live=process.argv.includes('--live')
+  if (live) init(path.dirname(path.dirname(release)))
+  process.env.NODE_ENV='production'
+  const {listener}=await import(pathToFileURL(server).href)
+  assert.equal(typeof listener,'function')
+  const ffmpeg=fromServer('ffmpeg-static')
+  fs.accessSync(ffmpeg,fs.constants.X_OK)
+  const sharp=fromServer('sharp')
+  await sharp({create:{width:5,height:5,channels:3,background:'#fff'}}).webp().toBuffer()
+  if (!live) return
+  const {PrismaClient}=fromServer('@prisma/client')
+  const {PrismaNeon}=fromServer('@prisma/adapter-neon')
+  const db=new PrismaClient({adapter:new PrismaNeon({connectionString:process.env.DATABASE_URL,max:1,connectionTimeoutMillis:15000})})
+  try {
+    const count=await db.content.count({where:{kind:'ARTICLE',status:'PUBLISHED'}})
+    assert(count>0)
+    const result=await db.$queryRawUnsafe('SELECT count(*)::int AS n FROM "Content" WHERE kind=\'CATEGORY\'')
+    assert(result[0].n>0)
+    console.log('CMS check passed',count,result[0].n)
+  }finally{await db.$disconnect()}
+}
+run().then(()=>{console.log('Release ready');process.exit(0)},err=>{console.error('Release check failed',err.name,err.code||'',process.argv.includes('--live')?'':err.message.slice(0,750));process.exit(1)})

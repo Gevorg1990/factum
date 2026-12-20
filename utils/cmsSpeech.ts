@@ -2,7 +2,7 @@ import { biographyChunks } from './biographySpeech'
 import { bookAudioChunks, bookSpeechText } from './library/audio'
 
 export const cmsSpeechPartLimit = 600
-export const sonaboCmsOrigin = 'https://factum-amber.vercel.app'
+export const sonaboCmsOrigin = 'https://cognitio.am'
 export const sonaboConnectorHost = '127.0.0.1'
 export const sonaboConnectorPort = 8767
 export const cmsSpeechKinds = ['BOOK', 'PERSON', 'AUTHOR', 'ARTICLE', 'FACT', 'PAGE', 'GEO_ENTRY', 'WORK'] as const

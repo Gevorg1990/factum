@@ -12,6 +12,7 @@ import { requireUser } from '../../utils/auth'
 import {galleryAutomaticSlot,galleryDefaultSlot,galleryIsSculpture} from '../../../utils/art/galleryLayout'
 import { biographyRecordingPath, bookRecordingMaxBytes, bookRecordingPath, publishedBookAudioChapters, type VoiceRecordings } from '../../../shared/bookRecordings'
 import { head } from '@vercel/blob'
+import { hasHostMedia, audioMetadata, hostOrigin, previousOrigin } from '../../utils/hostMedia'
 export default defineEventHandler(async event => {
   const user = await requireUser(event, ['ADMIN','EDITOR'])
   const query = getQuery(event)
@@ -98,7 +99,7 @@ export default defineEventHandler(async event => {
     ])]
     for (let offset = 0; offset < urls.length; offset += 8) {
       const batch = urls.slice(offset, offset + 8)
-      const blobs = await Promise.all(batch.map(url => head(pathOf(url)!).catch(() => null)))
+      const blobs = await Promise.all(batch.map(url => (hasHostMedia() ? audioMetadata(url,pathOf(url)!) : head(pathOf(url)!)).catch(() => null)))
       if (blobs.some((blob, index) => !blob || blob.url !== batch[index] || blob.contentType !== 'audio/mpeg' ||
         blob.size <= 0 || blob.size > bookRecordingMaxBytes)) {
         throw createError({ statusCode: 400, message: 'MP3 ֆայլը պահոցում չի գտնվել։ Կցիր այն նորից։' })
@@ -115,7 +116,7 @@ export default defineEventHandler(async event => {
     if(action==='publish'&&(!published||published.area!==data.area))throw createError({statusCode:400,statusMessage:'Նախ հրապարակիր նյութի աշխարհագրական բաժինը։'})
   }
 
-  if(input.kind==='CATEGORY'&&data.cardVideo&&String(data.cardVideo).startsWith('https:')&&!(await db.videoPreview.findUnique({where:{url:String(data.cardVideo)}})))throw createError({statusCode:400,statusMessage:'Վիդեոն նախ վերբեռնիր և օպտիմիզացրու CMS-ից'})
+  if(input.kind==='CATEGORY'&&data.cardVideo&&String(data.cardVideo).startsWith('https:')&&!(await db.videoPreview.findFirst({where:{url:{in:hasHostMedia()?[String(data.cardVideo),String(data.cardVideo).replace(hostOrigin,previousOrigin)]:[String(data.cardVideo)]}}})))throw createError({statusCode:400,statusMessage:'Վիդեոն նախ վերբեռնիր և օպտիմիզացրու CMS-ից'})
   for (const [id,kind] of [[fields.categoryId,'CATEGORY'],[fields.authorId,'AUTHOR']] as const) {
     if (id && !(await db.content.findFirst({where:{id,kind}}))) throw createError({statusCode:400,statusMessage:'Սխալ հեղինակ կամ կատեգորիա'})
   }
