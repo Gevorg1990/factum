@@ -74,7 +74,7 @@ onUnmounted(() => {
 </script>
 <template>
 <header class="factum-header" @keydown.esc="closeWithEscape"><div class="header-inner">
-<NuxtLink to="/" class="brand" aria-label="COGNITIO գլխավոր էջ"><span class="brand-icon"><Brain :size="38" :stroke-width="1.4"/></span><span><strong>COGNITIO</strong><small>ԳԻՏԵԼԻՔԻ ԱՇԽԱՐՀ</small></span></NuxtLink>
+<NuxtLink to="/" prefetch-on="interaction" class="brand" aria-label="COGNITIO գլխավոր էջ"><span class="brand-icon"><Brain :size="38" :stroke-width="1.4"/></span><span><strong>COGNITIO</strong><small>ԳԻՏԵԼԻՔԻ ԱՇԽԱՐՀ</small></span></NuxtLink>
 <nav class="desktop-nav" aria-label="Հիմնական նավիգացիա"><NuxtLink v-for="(item,i) in nav" :key="item.to" :to="item.to" prefetch-on="interaction" class="sculpture-link" :aria-label="item.label" :style="{'--icon-color':item.color,'--spin-delay':`${i*-3}s`}" active-class="nav-active"><NavSculpture :icon="item.icon"/><span class="nav-tooltip">{{item.label}}</span></NuxtLink></nav>
 <div class="header-actions"><NuxtLink prefetch-on="interaction" to="/profile" aria-label="Իմ COGNITIO-ը" data-save-target class="sign-in" :class="{ 'save-pulse': savePulse }"><UserRound :size="17"/> Իմ COGNITIO-ը<span v-if="savePulse" class="save-sparkle" aria-hidden="true">✦</span></NuxtLink><span class="sr-only" role="status">{{ savePulse ? 'Ավելացվեց Իմ COGNITIO-ում' : '' }}</span><button ref="menuButton" type="button" class="mobile-menu" :aria-label="mobile ? 'Փակել ընտրացանկը' : 'Բացել ընտրացանկը'" :aria-expanded="mobile" aria-controls="mobile-site-nav" @click="mobile=!mobile"><X v-if="mobile"/><Menu v-else/></button></div>
 </div>

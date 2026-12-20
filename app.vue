@@ -1,5 +1,4 @@
 <script setup lang="ts">
-const siteSettings=await usePublishedContent<{title:string;text:string}>('SETTING',[],{key:'footer'})
 const route = useRoute()
 const config = useRuntimeConfig()
 const requestUrl = useRequestURL()
@@ -42,7 +41,7 @@ useHead(() => ({
     <div class="factum-page">
       <NuxtPage />
     </div>
-    <SiteFooter :note="siteSettings[0]?.text" :public-origin="publicOrigin" />
+    <SiteFooter :public-origin="publicOrigin" />
   </div>
 </template>
 

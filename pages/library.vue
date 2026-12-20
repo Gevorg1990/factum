@@ -3,6 +3,7 @@ import BookFace from '~/components/library/BookFace.vue'
 import {ArrowLeft,ArrowUpRight,Columns3,Landmark,Search,Heart,Bookmark,Clock3,DoorClosed} from 'lucide-vue-next'
 import {secretDoorTopics} from '~/utils/library/navigation'
 import {bookSearchTerms,bookSearchText,mergeBookResults,normalizeBookSearch} from '~/utils/library/search'
+import {createHallPages} from '~/utils/library/hallPages'
 import {shuffleByTopic,orderByTopic} from '~/utils/library/shuffle'
 import {latestReadingBookmark} from '~/utils/library/reading'
 import {libraryTopics,type LibraryBook} from '~/data/library/catalog'
@@ -35,19 +36,18 @@ const hallBooks=computed(()=>{
 // Finish the shelf list before creating WebGL textures. The first cards stay usable.
 // The visible grid and cover downloads are still progressive.
 const catalogIncomplete=ref(Boolean(catalog.value?.hasMore)),loadingCatalog=ref(false),catalogError=ref(false)
+const remaining=createHallPages(catalog.value?.total??0,libraryBooks.value.length)
+const catalogController=new AbortController()
+onBeforeUnmount(()=>catalogController.abort())
 const waitingForCatalog=computed(()=>catalogIncomplete.value&&!catalogError.value)
 async function finishCatalog(){
  if(loadingCatalog.value||!catalogIncomplete.value)return
  loadingCatalog.value=true
- catalogError.value=false
  try{
-  const additions:LibraryBook[]=[]
-  const pageCount=Math.ceil((catalog.value?.total||0)/(catalog.value?.items.length||1))
-  for(let page=2;page<=pageCount;page++){
-   const next=await $fetch('/api/library',{query:{view:'hall',page},timeout:12000})
-   additions.push(...next.items)
-   if(!next.hasMore)break
-  }
+  const {signal}=catalogController
+  const {items:additions,complete}=await remaining.collect<LibraryBook>(page=>
+   $fetch('/api/library',{query:{view:'hall',page},timeout:6500,retry:1,retryDelay:250}),signal)
+  if(signal.aborted)return
   const known=new Set(libraryBooks.value.map(book=>book.id))
   const fresh=additions.filter(book=>{
    if(known.has(book.id))return false
@@ -55,8 +55,12 @@ async function finishCatalog(){
    return true
   })
   // Preserve the first draw, joining volumes split across page boundaries.
-  libraryBooks.value=orderByTopic([...libraryBooks.value,...shuffleByTopic(fresh)])
-  catalogIncomplete.value=false
+  if(fresh.length){
+   ready.value=false
+   libraryBooks.value=orderByTopic([...libraryBooks.value,...shuffleByTopic(fresh)])
+  }
+  catalogIncomplete.value=!complete
+  catalogError.value=!complete
  }catch{
   catalogError.value=true
  }finally{loadingCatalog.value=false}
@@ -230,7 +234,7 @@ useSeoMeta({
 </script>
 <template>
  <main class="grand-library-page">
-  <div class="library-path"><NuxtLink to="/"><ArrowLeft :size="14"/>Գլխավոր</NuxtLink><span>COGNITIO · ՎԻՐՏՈՒԱԼ ԳՐԱԴԱՐԱՆ</span><span class="room-number">ԱՌԱՋԻՆ ՍՐԱՀ</span></div>
+  <div class="library-path"><NuxtLink to="/" prefetch-on="interaction"><ArrowLeft :size="14"/>Գլխավոր</NuxtLink><span>COGNITIO · ՎԻՐՏՈՒԱԼ ԳՐԱԴԱՐԱՆ</span><span class="room-number">ԱՌԱՋԻՆ ՍՐԱՀ</span></div>
   <header class="library-title"><div><p class="library-kicker">ՄԻ ՏԱՐԱԾՔ, ՀԱԶԱՐ ԱՇԽԱՐՀ</p><h1>Գիտելիքի <em>մեծ սրահը</em></h1><p class="library-subtitle">Մարմարե սյուների ու ոսկեգույն գմբեթի ներքո՝ քո հաջորդ բացահայտումը։</p></div><div class="library-seal" aria-hidden="true"><Landmark :size="32" :stroke-width="1"/><span>COGNITIO</span></div></header>
   <section ref="roomFrame" class="grand-library-frame" aria-label="Գրադարանի ինտերակտիվ 3D միջավայր"><ClientOnly><SiteLoader v-if="waitingForCatalog" label="Բացվում է գրադարանը…" /><LazyLibraryGrandHall v-else :key="hallBooks.length" ref="hall" :books="hallBooks" :shelf-key-book-id="shelfKeyBook?.id" :paused="Boolean(reader)" :secret-open="secretOpen" :door-unlocked="doorUnlocked" :has-hidden-key="Boolean(hiddenKeyBook)" @legacy="openSecretRoom()" @ready="onHallReady" @error="hallUnavailable=true" @door="openSecretRoom(true)" @read="readBook" @listen="id=>readBook(id,'resume',true)"/><template #fallback><SiteLoader label="Բացվում է գրադարանը…" /></template></ClientOnly></section>
   <LazyLibrarySecretRoom v-if="secretVisited" :open="secretOpen" :door-prompt="doorPrompt&&!hallUnavailable" :hall-ready="ready" @enter="enterThroughDoor" :unlocked="doorUnlocked" :books="libraryBooks" :key-book="hiddenKeyBook" :shelf-key-book="shelfKeyBook" :hall-unavailable="hallUnavailable" @close="closeSecretRoom" @unlock="unlockSecretRoom" @book="readDiscoveredBook"/>
@@ -249,7 +253,7 @@ useSeoMeta({
     <LibraryBookActions :book="book" :saved="savedBookIds.has(book.id)" :bookmark="resumeBookmarks[book.id]"
       @read="readBook(book.id,'beginning')" @listen="readBook(book.id,'resume',true)"
       @save="toggleBook(book.id)" @resume="readBook(book.id,'bookmark')"/>
-   </article></div><p v-if="searchFailed" role="status">Որոնումը չհաջողվեց։ <button type="button" @click="fetchMatches(nextSearchPage??1)">Կրկին փորձել</button></p><p v-else-if="catalogError&&!searchTerm" role="status">Բոլոր գրքերը բեռնել չհաջողվեց։ Փորձիր կրկին։</p><div v-else-if="!searching&&!nextSearchPage&&!filteredBooks.length" class="catalog-empty">{{active!==null&&!query.trim() ? catalogIncomplete ? 'Բաժնի գրքերը բեռնվում են…' : 'Այս բաժնում դեռ գրքեր չկան։' : 'Գիրք չի գտնվել։ Փոխիր որոնումը կամ ընտրիր «Ամբողջ սրահը»։'}}</div><button v-if="visibleBooks.length<filteredBooks.length||nextSearchPage||(catalogIncomplete&&!searchTerm)" class="catalog-more" :disabled="(searchTerm?searching:loadingCatalog)&&visibleBooks.length===filteredBooks.length" @click="showNextBooks">Ցույց տալ հաջորդ գրքերը</button></section>
+   </article></div><p v-if="searchFailed" role="status">Որոնումը չհաջողվեց։ <button type="button" @click="fetchMatches(nextSearchPage??1)">Կրկին փորձել</button></p><p v-else-if="catalogError&&!searchTerm" role="status">Գրքերի մի մասը չբեռնվեց։ <button type="button" :disabled="loadingCatalog" @click="finishCatalog">{{loadingCatalog?'Բեռնվում է…':'Կրկին փորձել'}}</button></p><div v-else-if="!searching&&!nextSearchPage&&!filteredBooks.length" class="catalog-empty">{{active!==null&&!query.trim() ? catalogIncomplete ? 'Բաժնի գրքերը բեռնվում են…' : 'Այս բաժնում դեռ գրքեր չկան։' : 'Գիրք չի գտնվել։ Փոխիր որոնումը կամ ընտրիր «Ամբողջ սրահը»։'}}</div><button v-if="visibleBooks.length<filteredBooks.length||nextSearchPage||(catalogIncomplete&&!searchTerm)" class="catalog-more" :disabled="(searchTerm?searching:loadingCatalog)&&visibleBooks.length===filteredBooks.length" @click="showNextBooks">Ցույց տալ հաջորդ գրքերը</button></section>
   <LazyLibraryBookReader v-if="reader" :key="reader.id+':'+readerStart+':'+readerListen" :book="reader" :start="readerStart" :listen="readerListen" :has-hidden-key="reader.id===hiddenKeyBook?.id" @close="reader=null"/>
  </main>
 </template>

@@ -63,6 +63,9 @@ test('the hall builds finite real geometry with exactly one physical copy per re
    for(const mesh of room.stackMeshes){
     assert.ok(Array.isArray(mesh.material)&&mesh.material[0] instanceof THREE.MeshStandardMaterial)
     assert.equal(mesh.material[0].map,null,'building the hall must not start any cover downloads')
+    const spineMap=mesh.material[3].map.image
+    assert.equal(spineMap.height,spineMap.width*4)
+    assert.ok(spineMap.width*spineMap.height<=(mobile?96*384:128*512),'per-book spine texture budget')
     assert.ok(libraryBooks.some(book=>book.id===mesh.userData.bookId&&book.topic===mesh.userData.topic),'every shelf copy must resolve to a real catalogued book')
    }
    for(const mesh of meshes){

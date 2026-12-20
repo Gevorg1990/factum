@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { ArrowUpRight, Brain, HeartHandshake, Link2, Share2 } from 'lucide-vue-next'
 
-const props = defineProps<{ note?: string; publicOrigin: string }>()
+const props = defineProps<{ publicOrigin: string }>()
+// Fetch alongside the page during SSR. A missing footer setting can use the
+// standard note without interrupting navigation or the page itself.
+const {data:note} = useFetch('/api/content',{
+  query:{kind:'SETTING',key:'footer',limit:100},
+  transform:(page:{items:{text?:string}[]})=>page.items[0]?.text || '',
+  timeout:2500,retry:0,
+})
 const route = useRoute()
 const links = [
   { to: '/about', label: 'Մեր մասին' },
@@ -60,7 +67,7 @@ async function sharePage() {
     <div class="shell">
       <div class="footer-columns">
         <div>
-          <NuxtLink to="/" class="footer-brand">
+          <NuxtLink prefetch-on="interaction" to="/" class="footer-brand">
             <span class="brand-mark"><Brain :size="24" :stroke-width="1.5" aria-hidden="true" /></span>
             <span>COGNITIO</span>
           </NuxtLink>
@@ -71,7 +78,7 @@ async function sharePage() {
           <h2 id="footer-nav-heading">Կայքի մասին</h2>
           <ul class="footer-links">
             <li v-for="link in links" :key="link.to">
-              <NuxtLink :to="link.to">{{ link.label }}</NuxtLink>
+              <NuxtLink prefetch-on="interaction" :to="link.to">{{ link.label }}</NuxtLink>
             </li>
           </ul>
         </nav>
@@ -100,7 +107,7 @@ async function sharePage() {
         <section class="footer-support" aria-labelledby="footer-support-heading">
           <h2 id="footer-support-heading"><HeartHandshake :size="20" aria-hidden="true" /> Աջակցիր մեզ</h2>
           <p>Օգնիր զարգացնել հայերեն կրթական նյութերը։</p>
-          <NuxtLink to="/support" class="support-link">
+          <NuxtLink prefetch-on="interaction" to="/support" class="support-link">
             Նվիրատվության էջ <ArrowUpRight :size="16" aria-hidden="true" />
           </NuxtLink>
         </section>

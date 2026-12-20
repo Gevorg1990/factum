@@ -8,7 +8,11 @@ const lifetimes = new Map<string, number>([
   ['content?armenian=true&kind=PERSON&limit=5&view=carousel', 15],
   ['content?kind=FACT&limit=12&view=carousel', 15],
   ['content?kind=EVENT&limit=20&view=featured', 30],
+  // Bound the cache to the busy opening pages. Larger catalogues, book
+  // lookups and all searches stay out of this shared in-memory cache.
   ['library?view=hall', 45],
+  ['library?page=2&view=hall', 45],
+  ['library?page=3&view=hall', 45],
   ['sitemap?', 60],
 ])
 const pages = new Map<string,{until:number; result:Promise<unknown>}>()

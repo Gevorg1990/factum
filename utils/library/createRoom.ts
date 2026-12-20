@@ -159,7 +159,9 @@ export function createLibraryRoom(scene:T.Scene,mobile:boolean,books:readonly ty
   const cover=mat(book.color,0,.88)
   const back=mat(book.color,.02,.78)
   const canvas=document.createElement('canvas')
-  canvas.width=mobile?128:256;canvas.height=mobile?768:1024
+  // Only the narrow spine uses this canvas. The front cover is a separate
+  // texture. Match the projected spine size near the walkable boundary.
+  canvas.width=mobile?96:128;canvas.height=canvas.width*4
   const texture=new T.CanvasTexture(canvas)
   texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=mobile?4:8;textures.push(texture)
   const spine=new T.MeshBasicMaterial({color:'#ffffff',map:texture,toneMapped:false});materials.push(spine)
