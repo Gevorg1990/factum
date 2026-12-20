@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BookOpenCheck, Check, Lightbulb, Mail, PenLine, ShieldCheck, UserRound } from 'lucide-vue-next'
+import { BookOpenCheck, Check, Lightbulb, Mail, PenLine, UserRound } from 'lucide-vue-next'
 
 const config = useRuntimeConfig()
 const contactEmail = config.public.contactEmail.trim()
@@ -21,7 +21,6 @@ const messageLimit = 1000
 const topics = [
   { title: 'Առաջարկ', description: 'Գաղափար նոր նյութի կամ գործառույթի համար։', icon: Lightbulb },
   { title: 'Սխալ նյութում', description: 'Նշիր նյութը և այն հատվածը, որն ուղղման կարիք ունի։', icon: BookOpenCheck },
-  { title: 'Հեղինակային իրավունքներ', description: 'Հարց նկարի, տեքստի կամ այլ նյութի օգտագործման վերաբերյալ։', icon: ShieldCheck },
   { title: 'Հաշվի տվյալներ', description: 'Հարց քո հաշվի կամ տվյալների վերաբերյալ։', icon: UserRound },
 ]
 

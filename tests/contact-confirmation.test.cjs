@@ -29,6 +29,13 @@ function page(fetch){
   const html=()=>renderToString(vue.createSSRApp({setup:()=>data,render}))
   return {data,html}
 }
+test('Contact shows three topics and still accepts a custom subject',async()=>{
+  const {data,html}=page(()=>assert.fail('No submission expected'))
+  const form=await html()
+  assert.doesNotMatch(form,/Հեղինակային իրավունքներ/)
+  assert.deepEqual(data.topics.map(topic=>topic.title),['Առաջարկ','Սխալ նյութում','Հաշվի տվյալներ'])
+  assert.match(form,/id="contact-subject"/)
+})
 test('A single confirmed send replaces the form and a new letter can be composed',async()=>{
   let finish,requests=0
   const {data,html}=page((url,options)=>{
