@@ -24,7 +24,10 @@ export function articleSearchHead(article: {
   const origin = siteUrl && new URL(siteUrl).origin
   const url = origin ? origin + '/articles/' + encodeURIComponent(article.id) : undefined
   const source = article.image || (article.id === 'c1' ? '/images/physics-art.jpg' : '')
-  const image = origin && /^\/(?:images|factum)\/[^\\\s?#]+$/u.test(source) ? origin + source : undefined
+  // The CMS stores absolute HayHost media URLs. Built-in illustrations use site paths.
+  const path = origin && source.startsWith(origin + '/') ? source.slice(origin.length) : source
+  const image = origin && /^\/(?:images|factum)\/(?:[\w-]+\/)*[\w-]+\.(?:webp|png|jpe?g|avif)$/i.test(path)
+    ? origin + path : undefined
   return {
     title: article.title + ' — COGNITIO',
     meta: [

@@ -25,6 +25,13 @@ test('Article data matches the text and cannot break out of its JSON script', ()
   assert.equal(data.description, head.meta.find(m => m.name === 'description')?.content)
   assert.equal(data.image, origin + '/images/physics-art.jpg')
   assert.equal(data.mainEntityOfPage, origin + '/articles/c1')
+  const image = origin + '/factum/articles/chemistry-1.webp'
+  const illustrated = articleSearchHead({...question, image},'Քիմիա',origin)
+  assert.equal(JSON.parse(illustrated.script[0].textContent).image, image)
+  for (const path of ['/images/../draft.jpg', origin + '.example.com/factum/img.webp']) {
+    const other = articleSearchHead({...question,image:path},'Քիմիա',origin)
+    assert.equal(JSON.parse(other.script[0].textContent).image, undefined)
+  }
   const hidden = articleSearchHead({...question, listed:false, image:'//example.org/photo.jpg'},'Քիմիա',origin)
   assert.ok(hidden.meta.some(m => m.name === 'robots' && m.content.includes('noindex')))
   assert.equal(JSON.parse(hidden.script[0].textContent).image, undefined)
