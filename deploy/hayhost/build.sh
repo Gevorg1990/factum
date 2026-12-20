@@ -8,7 +8,7 @@ npx --no-install prisma generate
 bash -n scripts/Sonabo.command
 bash -n scripts/fetch-sonabo.sh
 node deploy/hayhost/test.cjs
-node --test tests/card-video.test.mjs tests/people.test.mjs tests/monuments.test.mjs tests/hayhost-images.test.cjs
+node --test tests/card-video.test.mjs tests/people.test.mjs tests/monuments.test.mjs tests/hayhost-images.test.cjs tests/contact-confirmation.test.cjs
 FACTUM_NEON_WSS=1 DATABASE_URL=postgresql://test@invalid.invalid/build node --import tsx --test \
   tests/hayhost-mail.test.ts tests/hayhost-performance.test.ts tests/people-portraits.test.ts tests/cms-speech-export.test.ts tests/biography-sonabo.test.ts \
   tests/sonabo-cms-connector.test.ts tests/registration.test.ts tests/google-link.test.ts

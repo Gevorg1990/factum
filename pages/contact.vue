@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BookOpenCheck, Lightbulb, Mail, ShieldCheck, UserRound } from 'lucide-vue-next'
+import { BookOpenCheck, Check, Lightbulb, Mail, PenLine, ShieldCheck, UserRound } from 'lucide-vue-next'
 
 const config = useRuntimeConfig()
 const contactEmail = config.public.contactEmail.trim()
@@ -11,7 +11,10 @@ const email = ref(user.value?.email || '')
 const website = ref('')
 const sending = ref(false)
 const notice = ref('')
-const failed = ref(false)
+const sent = ref<{subject:string;email:string}|null>(null)
+const confirmation = ref<HTMLElement|null>(null)
+const subjectInput = ref<HTMLInputElement|null>(null)
+const messageInput = ref<HTMLTextAreaElement|null>(null)
 const subject = ref('')
 const message = ref('')
 const messageLimit = 1000
@@ -22,22 +25,37 @@ const topics = [
   { title: 'Հաշվի տվյալներ', description: 'Հարց քո հաշվի կամ տվյալների վերաբերյալ։', icon: UserRound },
 ]
 
+async function compose(topic='') {
+  if(sending.value)return
+  sent.value=null
+  notice.value=''
+  subject.value=topic
+  await nextTick()
+  const input=topic?messageInput.value:subjectInput.value
+  input?.focus()
+}
+
 async function sendMessage() {
-  if (sending.value) return
+  if (sending.value || sent.value) return
   notice.value = ''
-  failed.value = false
   sending.value = true
   try {
-    await $fetch('/api/contact', {method:'POST', retry:0, body:{
-      email:email.value.trim(), subject:subject.value.trim(), message:message.value.trim(), website:website.value,
+    const details={email:email.value.trim(),subject:subject.value.trim()}
+    const result=await $fetch<{ok:boolean}>('/api/contact', {method:'POST', retry:0, body:{
+      ...details, message:message.value.trim(), website:website.value,
     }})
-    notice.value = 'Շնորհակալություն։ Նամակդ ուղարկվել է։'
+    if(result?.ok!==true)throw new Error('Unconfirmed delivery')
+    sent.value = details
     subject.value = ''
     message.value = ''
   } catch (e:any) {
-    failed.value = true
-    notice.value = e.data?.data?.message || 'Չհաջողվեց ուղարկել նամակը։ Փորձիր կրկին։'
+    notice.value = e?.data?.data?.message || 'Չհաջողվեց հաստատել ուղարկումը։ Գրածդ պահպանվել է։ Փորձիր կրկին։'
   } finally { sending.value = false }
+  if(sent.value){
+    await nextTick()
+    confirmation.value?.focus({preventScroll:true})
+    confirmation.value?.scrollIntoView({block:'nearest'})
+  }
 }
 
 useSeoMeta({ title: 'Կապ մեզ հետ · COGNITIO' })
@@ -58,12 +76,23 @@ useSeoMeta({ title: 'Կապ մեզ հետ · COGNITIO' })
       <section aria-labelledby="contact-topics" class="contact-topics">
         <h2 id="contact-topics">Ընտրիր թեման</h2>
         <button v-for="topic in topics" :key="topic.title" class="panel contact-topic" type="button"
-          :aria-pressed="subject === topic.title" @click="subject = topic.title">
+          :disabled="sending" :aria-pressed="subject === topic.title" @click="compose(topic.title)">
           <component :is="topic.icon" :size="20" aria-hidden="true" />
           <span><strong>{{ topic.title }}</strong><small class="muted">{{ topic.description }}</small></span>
         </button>
       </section>
-      <form class="panel contact-form" aria-labelledby="contact-form-title" aria-describedby="contact-instructions" :aria-busy="sending" @submit.prevent="sendMessage">
+      <section v-if="sent" ref="confirmation" class="panel contact-sent" tabindex="-1" aria-labelledby="sent-title" aria-describedby="sent-detail">
+        <span class="sent-icon" aria-hidden="true"><Check :size="34" :stroke-width="2.6" /></span>
+        <div role="status" aria-live="polite" aria-atomic="true">
+          <h2 id="sent-title">Նամակդ հաջողությամբ ուղարկվեց</h2>
+          <p id="sent-detail">Շնորհակալություն։ «{{ sent.subject }}» թեմայով նամակդ ուղարկվեց COGNITIO-ի թիմին։</p>
+          <p class="muted">Մեր պատասխանը կստանաս <strong dir="ltr">{{ sent.email }}</strong> հասցեով։</p>
+        </div>
+        <button type="button" class="btn contact-button" @click="compose()">
+          <PenLine :size="17" aria-hidden="true" /> Գրել նոր նամակ
+        </button>
+      </section>
+      <form v-else class="panel contact-form" aria-labelledby="contact-form-title" aria-describedby="contact-instructions" :aria-busy="sending" @submit.prevent="sendMessage">
         <h2 id="contact-form-title">Գրիր նամակ</h2>
         <input v-model="website" type="text" name="website" tabindex="-1" aria-hidden="true" autocomplete="off" hidden>
         <div class="contact-field">
@@ -72,12 +101,13 @@ useSeoMeta({ title: 'Կապ մեզ հետ · COGNITIO' })
         </div>
         <div class="contact-field">
           <label for="contact-subject">Թեմա</label>
-          <input id="contact-subject" v-model="subject" name="subject" class="input" type="text" :disabled="sending" maxlength="100" required>
+          <input id="contact-subject" ref="subjectInput" v-model="subject" name="subject" class="input" type="text" :disabled="sending" maxlength="100" required>
         </div>
         <div class="contact-field">
           <label for="contact-message">Հաղորդագրություն</label>
           <textarea
             id="contact-message"
+            ref="messageInput"
             v-model="message"
             name="message"
             class="input"
@@ -92,7 +122,7 @@ useSeoMeta({ title: 'Կապ մեզ հետ · COGNITIO' })
           <button class="btn contact-button" type="submit" :disabled="sending || !email.trim() || !subject.trim() || !message.trim()">
             <Mail :size="18" aria-hidden="true" /> {{ sending ? 'Ուղարկվում է…' : 'Ուղարկել նամակը' }}
           </button>
-          <p id="contact-instructions" class="contact-help" :class="{ muted: !notice, error: failed }" role="status">
+          <p id="contact-instructions" class="contact-help" :class="{ muted: !notice, error: !!notice }" role="status">
             {{ notice || 'Պատասխանը կստանաս նշածդ էլ․ հասցեին։' }}
           </p>
         </div>
@@ -142,6 +172,34 @@ useSeoMeta({ title: 'Կապ մեզ հետ · COGNITIO' })
 .contact-page .contact-topic:hover:not(:focus-visible) { outline: none; filter: none; }
 .contact-topic small { display: block; margin-top: 3px; line-height: 1.5; }
 .contact-form { gap: 16px; padding: clamp(16px, 3vw, 28px); }
+.contact-sent {
+  --sent-color: #70e5b5;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 22px;
+  padding: clamp(32px, 5vw, 58px) clamp(18px, 4vw, 42px);
+  text-align: center;
+  overflow-wrap: anywhere;
+  scroll-margin-block: 90px 24px;
+  box-shadow: inset 0 0 0 1px #48cfa24d;
+}
+.contact-sent:focus { outline: none; }
+.contact-sent:focus-visible { outline: 2px solid var(--sent-color); outline-offset: 3px; }
+.sent-icon {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  color: var(--sent-color);
+  border: 1px solid #3ec49e7a;
+  background: #32bb931c;
+}
+.contact-sent h2 { color: var(--sent-color); font-size: clamp(21px, 3vw, 27px); line-height: 1.35; font-weight: 800; }
+.contact-sent p { margin-top: 12px; font-size: 15px; line-height: 1.75; }
+.contact-sent strong { color: var(--contact-accent, #f4c46c); }
+:global(html.factum-light .contact-sent) { --sent-color: #096343; }
 :global(html.factum-light .contact-page) { --contact-accent: #805415; }
 .contact-field {
   display: grid;
