@@ -1,4 +1,4 @@
-import { formatSupportAmount } from '../../shared/supportPreview'
+import { formatSupportAmount } from '../../shared/support'
 
 export const SUPPORT_EMAIL_ARTWORK = {
   brand: { path: '/images/optimized/support-email-brand.png', cid: 'cognitio-email-brand' },

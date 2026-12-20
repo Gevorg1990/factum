@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { SUPPORT_CARD_DISPLAY_KEY, SUPPORT_PREVIEW_KEY_PREFIX } from '../../../shared/supportPreview'
+// Do not sync retired preview entries from clients still running the earlier site.
+const SUPPORT_CARD_DISPLAY_KEY='support-card-display', SUPPORT_PREVIEW_KEY_PREFIX='support-preview:'
 import {chamberProgressPrefix} from '../../../shared/chamberProgress'
 import { db } from '../../utils/db'
 import { requireUser } from '../../utils/auth'

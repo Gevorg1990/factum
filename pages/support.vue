@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { ArrowUpRight, BookOpen, BookOpenText, BrainCircuit, Crown, Gamepad2, Heart, Images, Server, UserRound, UsersRound } from 'lucide-vue-next'
+import { ArrowUpRight, BookOpen, BookOpenText, BrainCircuit, Gamepad2, Heart, Images, Server } from 'lucide-vue-next'
 
-import { formatSupportAmount as formatAmount, formatSupportDate, SUPPORT_PREVIEW_LEADING_AMOUNT, supportPaymentUrl } from '~/shared/supportPreview'
+import { formatSupportAmount as formatAmount, supportPaymentUrl } from '~/shared/support'
 
 const config = useRuntimeConfig()
-const { user } = useAuth()
-const { summary, loading: supportLoading, saving: supportSaving, error: supportError, save: saveSupport } = useSupportPreview()
 const donationUrl = computed(() => supportPaymentUrl(config.public.donationUrl))
 
 const amounts = [1000, 2000, 5000, 10000, 20000] as const
@@ -18,168 +16,6 @@ const amount = computed(() => {
   const value = Number(customAmount.value)
   return Number.isSafeInteger(value) && value > 0 ? value : null
 })
-
-type PreviewStep = 'choose' | 'review' | 'complete'
-const previewStep = ref<PreviewStep>('choose')
-const previewHeading = ref<HTMLElement | null>(null)
-const donorMode = ref<'anonymous' | 'account'>('anonymous')
-const includePhoto = ref(false)
-const photoUnavailable = ref(false)
-const donorAvatarUrl = '/api/account/avatar'
-const donor = computed(() => donorMode.value === 'account' ? user.value : null)
-
-type SupporterPreview = {
-  id: string
-  name: string
-  amount: bigint
-  date: string
-  portrait?: string
-  showPhoto?: boolean
-  donationCount?: number
-}
-const exampleFirstNames = ['Սոնա', 'Հայկ', 'Մանե', 'Արամ', 'Լուսինե', 'Տիգրան', 'Աննա', 'Վահե', 'Մարիամ', 'Սևակ']
-const exampleLastNames = ['Գրիգորյան', 'Սարգսյան', 'Հակոբյան', 'Դավթյան', 'Մանուկյան', 'Մարտիրոսյան', 'Ավետիսյան', 'Բաղդասարյան', 'Խաչատրյան']
-const exampleSupporters: SupporterPreview[] = [
-  { id: 'example-1', name: 'Դավիթ Մկրտչյան', amount: SUPPORT_PREVIEW_LEADING_AMOUNT, date: '2026-11-24', portrait: '0% 0%' },
-  { id: 'example-2', name: 'Անի Կարապետյան', amount: BigInt(20000), date: '2026-11-22', portrait: '100% 0%' },
-  { id: 'example-3', name: 'Արմեն Սահակյան', amount: BigInt(10000), date: '2026-11-19', portrait: '0% 100%' },
-  { id: 'example-4', name: 'Լիլիթ Հարությունյան', amount: BigInt(5000), date: '2026-11-16', portrait: '100% 100%' },
-  { id: 'example-5', name: 'Անանուն աջակից', amount: BigInt(3000), date: '2026-11-12' },
-  { id: 'example-6', name: 'Մարի Հովհաննիսյան', amount: BigInt(2500), date: '2026-11-11' },
-  { id: 'example-7', name: 'Արթուր Պետրոսյան', amount: BigInt(2000), date: '2026-11-08' },
-  { id: 'example-8', name: 'Անանուն աջակից', amount: BigInt(1500), date: '2026-11-06' },
-  { id: 'example-9', name: 'Նարե Մելքոնյան', amount: BigInt(1000), date: '2026-11-04' },
-  { id: 'example-10', name: 'Անանուն աջակից', amount: BigInt(750), date: '2026-11-02' },
-  ...Array.from({ length: 90 }, (_, index) => ({
-    id: `example-${index + 11}`,
-    name: index % 5 === 0
-      ? 'Անանուն աջակից'
-      : `${exampleFirstNames[index % exampleFirstNames.length]} ${exampleLastNames[Math.floor(index / exampleFirstNames.length)]}`,
-    amount: BigInt(725 - Math.floor(index / 9) * 25),
-    date: new Date(Date.UTC(2026, 10, 1 - index)).toISOString().slice(0, 10),
-  })),
-]
-const savedPhotoUnavailable = ref(false)
-const pinOwnCard = ref(false)
-const showSupporterPages = ref(false)
-const initialSupporterLimit = 5
-const supporterRowsPerPage = 3
-const supporterColumns = ref(5)
-const supportersPerPage = computed(() => supporterRowsPerPage * supporterColumns.value)
-const supporterPage = ref(1)
-const personalDonationCount = computed(() => summary.value?.count ?? 0)
-const personalDonationTotal = computed(() => BigInt(summary.value?.total ?? '0'))
-
-const ownSupporter = computed<SupporterPreview | undefined>(() => {
-  const saved = summary.value
-  if (!saved?.count || !saved.date || !user.value) return
-  return {
-    id: 'my-support',
-    name: saved.anonymous ? 'Անանուն աջակից' : user.value.name,
-    amount: personalDonationTotal.value,
-    date: saved.date,
-    showPhoto: saved.showPhoto && !savedPhotoUnavailable.value,
-    donationCount: saved.count,
-  }
-})
-
-const supporterPreviews = computed(() => {
-  const supporters = [...exampleSupporters]
-  if (ownSupporter.value) supporters.push(ownSupporter.value)
-  return supporters.sort((a, b) => a.amount === b.amount ? 0 : a.amount > b.amount ? -1 : 1)
-})
-
-const leadingSupporterId = computed(() => supporterPreviews.value[0]?.id)
-const supporterPageCount = computed(() => Math.ceil(supporterPreviews.value.length / supportersPerPage.value))
-const canFindOwnCard = computed(() => {
-  const own = ownSupporter.value
-  return Boolean(own && !supporterPreviews.value.slice(0, initialSupporterLimit).some(supporter => supporter.id === own.id))
-})
-
-function toggleSupporterPages() {
-  showSupporterPages.value = !showSupporterPages.value
-  supporterPage.value = 1
-}
-
-function toggleOwnSupporter() {
-  pinOwnCard.value = !pinOwnCard.value
-  supporterPage.value = 1
-}
-
-const visibleSupporters = computed(() => {
-  const own = ownSupporter.value
-  const ordered = pinOwnCard.value && own
-    ? [own, ...supporterPreviews.value.filter(supporter => supporter.id !== own.id)]
-    : supporterPreviews.value
-  if (!showSupporterPages.value) return ordered.slice(0, initialSupporterLimit)
-  const pageSize = supportersPerPage.value
-  const offset = (supporterPage.value - 1) * pageSize
-  return ordered.slice(offset, offset + pageSize)
-})
-
-let stopWatchingSupporterLayout: (() => void) | undefined
-onMounted(() => {
-  // Match the supporter grid's CSS breakpoints.
-  const mobile = window.matchMedia('(max-width: 600px)')
-  const tablet = window.matchMedia('(max-width: 860px)')
-  function updateSupporterColumns() {
-    supporterColumns.value = mobile.matches ? 2 : tablet.matches ? 3 : 5
-  }
-  updateSupporterColumns()
-  mobile.addEventListener('change', updateSupporterColumns)
-  tablet.addEventListener('change', updateSupporterColumns)
-  stopWatchingSupporterLayout = () => {
-    mobile.removeEventListener('change', updateSupporterColumns)
-    tablet.removeEventListener('change', updateSupporterColumns)
-  }
-})
-onBeforeUnmount(() => stopWatchingSupporterLayout?.())
-
-watch(supportersPerPage, (pageSize, previousPageSize) => {
-  const previousOffset = (supporterPage.value - 1) * previousPageSize
-  supporterPage.value = Math.floor(previousOffset / pageSize) + 1
-})
-
-watch(() => user.value?.id, () => {
-  savedPhotoUnavailable.value = false
-  previewStep.value = 'choose'
-  pinOwnCard.value = false
-  supporterPage.value = 1
-})
-
-watch(amount, () => {
-  if (previewStep.value === 'complete') previewStep.value = 'choose'
-})
-watch([previewStep, donorMode], ([step, mode]) => {
-  if (step === 'choose' || mode === 'anonymous') includePhoto.value = false
-})
-watch(includePhoto, () => { photoUnavailable.value = false })
-
-async function showDonationPreview(step: Exclude<PreviewStep, 'choose'>) {
-  const selectedAmount = amount.value
-  if (donationUrl.value || !selectedAmount) return
-  if (step === 'complete' && previewStep.value !== 'review') return
-  if (step === 'review') {
-    const saved = summary.value
-    donorMode.value = saved?.count && !saved.anonymous ? 'account' : 'anonymous'
-    includePhoto.value = donorMode.value === 'account' && Boolean(saved?.showPhoto)
-    photoUnavailable.value = false
-  }
-  if (step === 'complete') {
-    const saved = await saveSupport({
-      amount: selectedAmount,
-      anonymous: !donor.value,
-      showPhoto: Boolean(donor.value && includePhoto.value),
-    })
-    if (!saved) return
-    pinOwnCard.value = canFindOwnCard.value
-    supporterPage.value = 1
-    savedPhotoUnavailable.value = false
-  }
-  previewStep.value = step
-  await nextTick()
-  previewHeading.value?.focus()
-}
 
 async function focusCustomAmount() {
   await nextTick()
@@ -222,9 +58,9 @@ useSeoMeta({
         </div>
       </section>
 
-      <section class="donation-card" aria-labelledby="donation-heading">
+      <section v-if="donationUrl" class="donation-card" aria-labelledby="donation-heading">
         <h2 id="donation-heading">Ընտրիր աջակցության չափը</h2>
-        <fieldset class="donation-amounts" aria-labelledby="donation-heading" :disabled="supportSaving">
+        <fieldset class="donation-amounts" aria-labelledby="donation-heading">
           <label v-for="preset in amounts" :key="preset" class="amount-option">
             <input v-model="selected" type="radio" name="support-amount" :value="preset" />
             <span>{{ formatAmount(preset) }}</span>
@@ -240,7 +76,6 @@ useSeoMeta({
             id="custom-support-amount"
             ref="customInput"
             v-model.trim="customAmount"
-            :disabled="supportSaving"
             type="text"
             inputmode="numeric"
             autocomplete="off"
@@ -250,145 +85,22 @@ useSeoMeta({
           />
           <p v-if="customAmount !== '' && amount === null" id="support-amount-error" class="amount-error">Գրիր զրոյից մեծ ամբողջ թիվ՝ միայն թվանշաններով։</p>
         </div>
-        <template v-if="donationUrl">
-          <a v-if="amount" class="donate-link" :href="donationUrl" rel="noreferrer">
-            <Heart :size="19" fill="currentColor" aria-hidden="true" />
-            Աջակցել {{ formatAmount(amount) }}
-            <ArrowUpRight :size="17" aria-hidden="true" />
-          </a>
-          <button v-else class="donate-link" type="button" disabled>Աջակցել</button>
-          <p class="donation-note">Նվիրատվության գումարը մուտքագրիր վճարման էջում։</p>
-        </template>
-        <template v-else-if="previewStep === 'choose'">
-          <button
-            class="donate-link"
-            type="button"
-            :disabled="!amount || supportLoading"
-            aria-describedby="donation-preview-note"
-            @click="showDonationPreview('review')"
-          >
-            <Heart :size="19" fill="currentColor" aria-hidden="true" />
-            {{ amount ? `Շարունակել՝ ${formatAmount(amount)}` : 'Շարունակել' }}
-          </button>
-          <p id="donation-preview-note" class="donation-note">Գումար չի գանձվում։</p>
-        </template>
-        <section v-else class="donation-preview" aria-labelledby="donation-preview-heading">
-          <h3 id="donation-preview-heading" ref="previewHeading" tabindex="-1">
-            {{ previewStep === 'review' ? 'Հաստատիր հանգանակության գումարը' : 'Հանգանակությունը գրանցվեց' }}
-          </h3>
-          <p v-if="amount" class="donation-preview-amount">{{ formatAmount(amount) }}</p>
-          <p v-else class="donation-note">Շարունակելու համար նշիր հանգանակության գումարը։</p>
-          <fieldset v-if="previewStep === 'review' && user" class="donor-options" :disabled="supportSaving">
-            <legend>Ինչպե՞ս է նշվելու քո աջակցությունը</legend>
-            <label>
-              <input v-model="donorMode" type="radio" name="support-donor" value="anonymous" />
-              Անանուն
-            </label>
-            <label>
-              <input v-model="donorMode" type="radio" name="support-donor" value="account" />
-              Իմ անունով
-            </label>
-            <label v-if="donor">
-              <input v-model="includePhoto" type="checkbox" />
-              Ներառել պրոֆիլի նկարը
-            </label>
-          </fieldset>
-          <div v-if="donor" class="donor-summary">
-            <div v-if="includePhoto && !photoUnavailable" class="supporter-avatar">
-              <img
-                :src="donorAvatarUrl"
-                alt="Պրոֆիլի նկար"
-                width="54"
-                height="54"
-                @error="photoUnavailable = true"
-              />
-            </div>
-            <dl>
-              <div><dt>Անուն</dt><dd>{{ donor.name }}</dd></div>
-            </dl>
-            <p v-if="includePhoto && photoUnavailable" class="donation-note">Պրոֆիլի նկարը հասանելի չէ։</p>
-          </div>
-          <p v-else-if="previewStep === 'complete'" class="donation-note">Աջակցության ձևը՝ անանուն։</p>
-          <template v-if="previewStep === 'review'">
-            <p class="donation-note">Գումար չի գանձվում։</p>
-            <p v-if="supportError" class="amount-error" role="alert">{{ supportError }}</p>
-            <button class="donate-link" type="button" :disabled="!amount || !user || supportLoading || supportSaving" @click="showDonationPreview('complete')">
-              {{ supportSaving ? 'Պահպանվում է…' : 'Հաստատել հանգանակությունը' }}
-            </button>
-          </template>
-          <template v-else>
-            <p class="donation-note">Շնորհակալություն։ Գումար չի գանձվել։</p>
-            <dl class="personal-donation-total">
-              <dt>Քո ընդհանուր աջակցությունը</dt>
-              <dd><strong>{{ formatAmount(personalDonationTotal) }}</strong> · {{ personalDonationCount }} հանգանակություն</dd>
-            </dl>
-          </template>
-        </section>
+        <a v-if="amount" class="donate-link" :href="donationUrl" rel="noreferrer">
+          <Heart :size="19" fill="currentColor" aria-hidden="true" />
+          Աջակցել {{ formatAmount(amount) }}
+          <ArrowUpRight :size="17" aria-hidden="true" />
+        </a>
+        <button v-else class="donate-link" type="button" disabled>Աջակցել</button>
+        <p class="donation-note">Նվիրատվության գումարը մուտքագրիր վճարման էջում։</p>
       </section>
-
-      <section class="support-section" aria-labelledby="supporters-heading">
-        <h2 id="supporters-heading" tabindex="-1"><UsersRound :size="27" aria-hidden="true" /> Մեր աջակիցները</h2>
-        <template v-if="!donationUrl">
-          <div class="supporters-preview-actions">
-            <button
-              v-if="supporterPreviews.length > initialSupporterLimit"
-              class="supporter-list-toggle"
-              type="button"
-              :aria-expanded="showSupporterPages"
-              aria-controls="supporter-preview-list"
-              @click="toggleSupporterPages"
-            >{{ showSupporterPages ? `Ցույց տալ առաջին ${initialSupporterLimit}-ը` : `Բոլոր աջակիցները (${supporterPreviews.length})` }}</button>
-            <button
-              v-if="canFindOwnCard"
-              class="supporter-find-link"
-              type="button"
-              :aria-pressed="pinOwnCard"
-              @click="toggleOwnSupporter"
-            >Գտնել իմ քարտը</button>
-          </div>
-          <nav v-if="showSupporterPages && supporterPageCount > 1" class="supporter-pagination" aria-label="Աջակիցների ցանկի էջերը">
-            <button class="supporter-list-toggle" type="button" :disabled="supporterPage === 1" @click="supporterPage--">Նախորդ</button>
-            <span aria-live="polite">Էջ {{ supporterPage }} / {{ supporterPageCount }}</span>
-            <button class="supporter-list-toggle" type="button" :disabled="supporterPage === supporterPageCount" @click="supporterPage++">Հաջորդ</button>
-          </nav>
-          <ul id="supporter-preview-list" class="supporter-grid" :class="{ 'has-completed': ownSupporter }">
-            <li
-              v-for="supporter in visibleSupporters"
-              :key="supporter.id"
-              class="supporter-card"
-              :class="{
-                'is-featured': supporter.id === leadingSupporterId,
-                'is-pinned': pinOwnCard && supporter.id === ownSupporter?.id,
-              }"
-            >
-              <div class="supporter-card-portrait-frame" aria-hidden="true">
-                <Crown v-if="supporter.id === leadingSupporterId" class="supporter-crown" :size="25" />
-                <div class="supporter-avatar">
-                  <img
-                    v-if="supporter.showPhoto"
-                    :src="donorAvatarUrl"
-                    width="54"
-                    height="54"
-                    alt=""
-                    @error="savedPhotoUnavailable = true"
-                  />
-                  <span
-                    v-else-if="supporter.portrait"
-                    class="supporter-card-portrait"
-                    :style="{ backgroundPosition: supporter.portrait }"
-                  />
-                  <UserRound v-else :size="29" />
-                </div>
-              </div>
-              <h3>{{ supporter.name }}</h3>
-              <p v-if="(supporter.donationCount ?? 0) > 1" class="supporter-card-count">{{ supporter.donationCount }} հանգանակություն</p>
-              <strong class="supporter-card-amount">{{ formatAmount(supporter.amount) }}</strong>
-              <time :datetime="supporter.date">{{ formatSupportDate(supporter.date) }}</time>
-              <p v-if="supporter.id === ownSupporter?.id" class="supporter-card-personal">Քո աջակցությունը</p>
-            </li>
-          </ul>
-        </template>
-        <p v-else class="supporters-empty">Հրապարակված աջակիցների ցանկը դեռ հասանելի չէ։</p>
+      <section v-else class="donation-card" aria-labelledby="support-contact">
+        <h2 id="support-contact">Ցանկանո՞ւմ ես աջակցել</h2>
+        <p class="donation-note">Առցանց նվիրատվությունները դեռ հասանելի չեն։ Աջակցության հարցերով կարող ես գրել մեզ։</p>
+        <NuxtLink class="donate-link" to="/contact">
+          <Heart :size="19" aria-hidden="true" />
+          Կապվել մեզ հետ
+          <ArrowUpRight :size="17" aria-hidden="true" />
+        </NuxtLink>
       </section>
 
       <section class="support-section" aria-labelledby="support-details-heading">
@@ -561,56 +273,6 @@ useSeoMeta({
 .donate-link:hover:not(:disabled) { background: #ffe0a1; }
 .donate-link:disabled { opacity: .78; cursor: not-allowed; }
 .donation-note { margin-top: 8px; color: var(--support-muted); font-size: 13px; }
-.donation-preview {
-  width: min(100%, 520px);
-  margin: 16px auto 0;
-  padding: clamp(12px, 2.5vw, 20px);
-  border: 1px solid var(--support-line);
-  border-radius: 12px;
-  background: #0b192b;
-}
-.donation-preview h3 { font-size: 16px; font-weight: 800; }
-.donation-preview h3:focus-visible { outline: 2px solid var(--support-gold); outline-offset: 4px; }
-.donation-preview-amount { margin-top: 6px; color: var(--support-gold); font-size: 22px; font-weight: 800; }
-.donor-options {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-  margin-top: 14px;
-  padding: 8px 12px 12px;
-  border: 1px solid var(--support-line);
-  border-radius: 10px;
-  text-align: left;
-}
-.donor-options legend { padding-inline: 4px; font-size: 14px; font-weight: 750; }
-.donor-options label { display: flex; min-height: 36px; align-items: center; gap: 9px; font-size: 13px; cursor: pointer; }
-.donor-options input { flex: none; accent-color: var(--support-gold); }
-.donor-summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
-  margin-top: 12px;
-  padding: 12px;
-  border-radius: 10px;
-  background: #17283c;
-  text-align: left;
-}
-.donor-summary .supporter-avatar { border-color: var(--support-gold); }
-.donor-summary dl { display: grid; flex: 1 1 180px; gap: 6px; min-width: 0; margin: 0; overflow-wrap: anywhere; }
-.donor-summary dt { color: var(--support-muted); font-size: 11px; }
-.donor-summary dd { margin: 0; font-size: 13px; font-weight: 750; }
-.donor-summary p { flex-basis: 100%; margin-top: 0; }
-.personal-donation-total {
-  margin: 12px 0 0;
-  padding: 10px;
-  border: 1px solid var(--support-line);
-  border-radius: 10px;
-  color: var(--support-muted);
-  font-size: 13px;
-}
-.personal-donation-total dd { margin: 4px 0 0; overflow-wrap: anywhere; }
-.personal-donation-total strong { color: var(--support-gold); font-weight: 800; }
 .support-section {
   position: relative;
   margin-top: 30px;
@@ -643,138 +305,11 @@ useSeoMeta({
   justify-content: center;
   gap: 10px;
 }
-.supporters-empty, .supporter-card, .funding-card {
+.funding-card {
   border: 1px solid var(--support-line);
   border-radius: 14px;
   background: linear-gradient(145deg, #0e2138, #071629);
 }
-.supporters-preview-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0 12px;
-  margin-top: 6px;
-}
-.supporter-list-toggle {
-  min-height: 44px;
-  padding: 4px 13px;
-  border: 1px solid #a07b47;
-  border-radius: 999px;
-  color: var(--support-page-gold);
-  font-size: 13px;
-  font-weight: 700;
-}
-.supporter-list-toggle:hover:not(:disabled) { background: #ffcf7917; }
-.supporter-list-toggle:disabled { opacity: .48; }
-.supporter-pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 6px 12px;
-  margin-top: 8px;
-  color: var(--support-page-muted);
-  font-size: 13px;
-}
-.supporter-find-link {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  padding-inline: 4px;
-  color: var(--support-page-gold);
-  font-size: 13px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.supporter-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-  margin: 19px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.supporter-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  padding: 12px 8px;
-  color: var(--support-ink);
-  text-align: center;
-}
-.supporter-card.is-pinned { outline: 2px solid var(--support-gold); }
-.supporter-card.is-featured {
-  border-color: var(--support-gold);
-  background: radial-gradient(ellipse at 50% 0%, #ffcf791d, transparent 63%), linear-gradient(145deg, #10233a, #09192c);
-  box-shadow: inset 0 0 0 1px #ffcf7933, 0 0 16px #ffcf7940;
-}
-.supporter-card-portrait-frame { position: relative; flex: none; }
-.supporter-crown {
-  position: absolute;
-  bottom: calc(100% - 3px);
-  left: 50%;
-  transform: translateX(-50%);
-  color: var(--support-gold);
-  fill: #ad6d23;
-  filter: drop-shadow(0 0 7px #ffcf7990);
-}
-.supporter-avatar {
-  display: grid;
-  width: 64px;
-  height: 64px;
-  flex: none;
-  place-items: center;
-  overflow: hidden;
-  padding: 3px;
-  border: 2px solid #c5a571;
-  border-radius: 50%;
-  background: #243650;
-  color: #c0ccdc;
-}
-.is-featured .supporter-avatar { border-color: var(--support-gold); }
-.supporter-avatar img, .supporter-card-portrait {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-}
-.supporter-card-portrait {
-  background-image: url('/images/optimized/supporter-portraits.webp');
-  background-repeat: no-repeat;
-  background-size: 200% 200%;
-}
-.supporter-card h3 {
-  flex: 1;
-  margin: 0;
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-.supporter-card-amount {
-  max-width: 100%;
-  padding: 3px 12px;
-  border: 1px solid #b49158;
-  border-radius: 999px;
-  background: #45351f7a;
-  color: #ffe1a8;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.supporter-card-count { margin: 0; color: var(--support-muted); font-size: 12px; }
-.supporter-card time { color: var(--support-muted); font-size: 11px; }
-.supporter-grid.has-completed .supporter-card { padding-bottom: 27px; }
-.supporter-card-personal {
-  position: absolute;
-  inset: auto 8px 6px;
-  margin: 0;
-  color: var(--support-gold);
-  font-size: 11px;
-}
-.supporters-empty { margin-top: 14px; padding: 18px; color: var(--support-muted); font-size: 14px; }
 .funding-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -790,7 +325,7 @@ useSeoMeta({
 @media (max-width: 860px) {
   .support-hero { min-height: 310px; }
   .support-intro { width: 62%; }
-  .donation-amounts, .supporter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .donation-amounts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .funding-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
@@ -799,7 +334,6 @@ useSeoMeta({
   .support-intro { width: 100%; padding: 0 0 19px; }
   .support-topics { margin-top: 15px; }
   .support-topics li { padding-inline: 3px; }
-  .supporter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .support-section { margin-top: 24px; }
 }
 @media (max-width: 360px) {
