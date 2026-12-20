@@ -5,6 +5,8 @@ export NUXT_PUBLIC_SITE_URL=https://cognitio.am
 # Keep Prisma's portable JS engine on CloudLinux, independently of the runner OpenSSL ABI.
 sed -i '/provider = "prisma-client-js"/a\  engineType = "client"' prisma/schema.prisma
 npx --no-install prisma generate
+bash -n scripts/Sonabo.command
+bash -n scripts/fetch-sonabo.sh
 node deploy/hayhost/test.cjs
 FACTUM_NEON_WSS=1 DATABASE_URL=postgresql://test@invalid.invalid/build node --import tsx --test \
   tests/hayhost-mail.test.ts tests/cms-speech-export.test.ts tests/biography-sonabo.test.ts \

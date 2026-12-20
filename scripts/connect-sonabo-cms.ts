@@ -62,7 +62,8 @@ export function createSonaboConnector(origin: string, token: string, upstream = 
         })
         const info = health.ok ? await health.json() : null
         if (info?.ok === true && info.model === 'sonabo-v1') {
-          return reply(response, 200, 'Sonabo-ն պատրաստ է։')
+          response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ ready:true }))
+          return
         }
       } catch {
         // The connector can be running before the model finishes loading.

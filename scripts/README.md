@@ -106,18 +106,26 @@ above. Sonabo uses the local connector or a hosted service configured with
 FFmpeg encodes compatible MP3 segments, and the editor's browser assembles the
 download.
 
-To generate using your Mac from the hosted CMS, first start the local Sonabo
-worker on `127.0.0.1:8766`, then run `npm run sonabo:connect` from the project
-directory. In Chrome at `https://cognitio.am/admin`, choose
-**Sonabo՝ այս MacBook-ում**, enter the code shown in the terminal, and start
-the export. When Chrome requests local-network permission, allow it for this
-site if you want it to connect to the running service on your Mac. The one-time
-session code is sent only to the connector on `127.0.0.1:8767` and changes on
-every restart. Stop the connector and the local worker with Ctrl+C when done.
+On an Apple Silicon Mac with Python 3.11 or newer, Node.js 24 and the project
+dependencies installed, open `scripts/Sonabo.command`. It uses the running
+Sonabo worker if one is available. On first use without a running worker, it
+sets up MLX Audio, the pinned model and two synthetic Kokoro references in
+`~/Library/Application Support/COGNITIO/Sonabo`. This requires several GB of disk
+space. The [female sample](https://huggingface.co/hexgrad/Kokoro-82M/tree/62bf881/samples)
+and [male sample](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX)
+are examples from the Apache-2.0 Kokoro project. Set `SONABO_FEMALE_WAV` or
+`SONABO_MALE_WAV` for other 24 kHz references you have permission to use.
+
+In Chrome, go to `https://cognitio.am/admin`. Choose **Sonabo՝ այս MacBook-ում**,
+paste the pairing code and click **Ստուգել կապը**. Grant the local network
+request only for the intended site. Leave the terminal open until the export
+finishes. The connector accepts only that origin and its one-time session code.
+To work with the previous site during migration, launch
+`bash scripts/Sonabo.command --vercel` instead. Use one site at a time.
 
 To publish a prepared recording, open the same book in the production CMS. In
 **Կցել պատրաստի MP3**, attach the full-book MP3 to its corresponding voice, preview
-it if needed, and publish the book. The files are uploaded directly to the linked
-public Vercel Blob store. Each file may be up to 400 MiB and should be cleared for
+it if needed, and publish the book. On cognitio.am the recordings are saved to
+the private HayHost media directory. Each file may be up to 400 MiB and should be cleared for
 public use. The reader downloads the selected recording when playback starts.
 Books with recordings offer the attached voices and play straight from the store.

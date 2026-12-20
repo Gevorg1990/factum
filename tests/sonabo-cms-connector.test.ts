@@ -15,7 +15,13 @@ test('the Mac connector authenticates the site and code before generating MP3', 
     '-c:a', 'libmp3lame', '-b:a', '80k', '-write_xing', '0', '-f', 'mp3', 'pipe:1',
   ])
   let calls = 0
+  let healthChecks = 0
   const connector = createSonaboConnector(sonaboCmsOrigin, 'test-local-code', async (url, options) => {
+    if (url === 'http://127.0.0.1:8766/healthz') {
+      assert.equal(new Headers(options?.headers).has('Authorization'), false)
+      healthChecks++
+      return Response.json({ ok:true, model:healthChecks === 1 ? 'different' : 'sonabo-v1' })
+    }
     calls++
     assert.equal(url, 'http://127.0.0.1:8766/v1/audio/speech')
     assert.deepEqual(JSON.parse(String(options?.body)), {
@@ -28,10 +34,10 @@ test('the Mac connector authenticates the site and code before generating MP3', 
   await once(connector, 'listening')
   const { port } = connector.address() as AddressInfo
 
-  function send(method: string, headers: Record<string, string> = {}, body = '') {
+  function send(method: string, headers: Record<string, string> = {}, body = '', path = '/speech') {
     return new Promise<{ status: number; origin?: string; body: Buffer }>((resolve, reject) => {
       const outgoing = request({
-        hostname: '127.0.0.1', port, path: '/speech', method,
+        hostname: '127.0.0.1', port, path, method,
         headers: { Host: '127.0.0.1:8767', Origin: sonaboCmsOrigin, 'Content-Type': 'application/json', ...headers },
       }, response => {
         const chunks: Buffer[] = []
@@ -53,6 +59,16 @@ test('the Mac connector authenticates the site and code before generating MP3', 
     assert.equal((await send('POST', { Host: 'somewhere.example:8767' })).status, 403)
     assert.equal((await send('POST', { Authorization: 'Bearer wrong-local-code' })).status, 401)
     assert.equal((await send('POST', { Authorization: 'Bearer test-local-code' }, '{')).status, 400)
+    assert.equal(calls, 0)
+    assert.equal((await send('POST',{},'', '/status')).status, 401)
+    assert.equal((await send('POST',{Origin:'https://other.example'},'', '/status')).status, 403)
+    assert.equal(healthChecks, 0)
+    const probe=()=>send('POST',{Authorization:'Bearer test-local-code'},'', '/status')
+    assert.equal((await probe()).status, 503)
+    const ok=await probe()
+    assert.equal(ok.status,200)
+    assert.deepEqual(JSON.parse(ok.body.toString()),{ready:true})
+    assert.equal(healthChecks, 2)
     assert.equal(calls, 0)
 
     const audio = await send('POST', { Authorization: 'Bearer test-local-code' }, JSON.stringify({ text: 'Բարի լույս։', voice: 'female' }))

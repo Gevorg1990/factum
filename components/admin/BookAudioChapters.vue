@@ -148,16 +148,14 @@ function toggleChapter(id: string) {
           </label>
           <label>Sonabo-ի ծառայություն
             <select v-model="provider" :disabled="running">
-              <option value="sonabo" :disabled="remoteAvailable === false && localAvailable">Հեռակա Sonabo{{ remoteAvailable === false ? ' · կարգավորված չէ' : '' }}</option>
+              <option value="sonabo" :disabled="remoteAvailable === false">Հեռակա Sonabo{{ remoteAvailable === false ? ' · կարգավորված չէ' : '' }}</option>
               <option v-if="localAvailable" value="sonabo-mac">Sonabo՝ այս MacBook-ում</option>
             </select>
           </label>
-          <label v-if="provider === 'sonabo-mac'">Միացման կոդ
-            <input v-model="pairingCode" type="password" autocomplete="off" spellcheck="false" :disabled="running" />
-          </label>
+          <LazyAdminSonaboConnection v-if="provider === 'sonabo-mac'" v-model="pairingCode" :disabled="running" />
           <div class="generate-actions">
             <button v-for="voice in bookRecordingVoices" :key="voice" type="button" class="chapter-add"
-              :disabled="pending > 0" @click="generate(chapter, voice)">
+              :disabled="pending > 0 || (provider === 'sonabo' && remoteAvailable === false)" @click="generate(chapter, voice)">
               {{ voiceLabels[voice] }} · {{ chapter.recordings[voice] ? 'Նորից պատրաստել MP3' : 'Պատրաստել և կցել MP3' }}
             </button>
             <button v-if="running" type="button" class="chapter-add" @click="controller?.abort()">Դադարեցնել</button>

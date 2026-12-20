@@ -36,3 +36,5 @@ ba40914f4f49ab98a8ca545d4892ef7291a39592  speech_tokenizer/preprocessor_config.j
 FILES
 # Synthetic test voice from hexgrad/Kokoro-82M, released under Apache-2.0.
 download https://huggingface.co/hexgrad/Kokoro-82M/resolve/62bf881986e350d3e91023f216d64c8164b7368e/samples/af_heart_0.wav "$root/voices/af_heart_0.wav" d74d88d983a628cb6848433dab8797b184e712d6
+# Synthetic am_michael sample from onnx-community/Kokoro-82M-v1.0-ONNX.
+download https://cdn-uploads.huggingface.co/production/uploads/61b253b7ac5ecaae3d1efe0c/IPKhsnjq1tPh3JmHH8nEg.wav "$root/voices/am_michael.wav" c197affdf6075bdc500db6a57c9dd36198b8064f03d4b64ce683035e6a6bdae1

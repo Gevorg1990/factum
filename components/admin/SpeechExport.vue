@@ -135,10 +135,7 @@ onBeforeUnmount(() => {
       </label>
     </div>
     <p v-if="!checking && noProvider" role="status">Նոր ձայնագրության համար նախ միացրու ձայնային ծառայությունը։</p>
-    <label v-if="provider === 'sonabo-mac'">Միացման կոդ
-      <input v-model="pairingCode" type="password" autocomplete="off" spellcheck="false" :disabled="running" />
-      <small>Chrome-ով բացիր այս էջը, Terminal-ում գործարկիր <code>npm run sonabo:connect</code> և տեղադրիր երևացող կոդը։</small>
-    </label>
+    <LazyAdminSonaboConnection v-if="provider === 'sonabo-mac'" v-model="pairingCode" :disabled="running" />
     <label v-if="source === 'custom'">Ընթերցվող տեքստը
       <textarea v-model="customText" rows="5" maxlength="200000" :disabled="total > 0" />
     </label>

@@ -20,8 +20,7 @@ export SONABO_MODEL_DIR="$RUNNER_TEMP/sonabo/model"
 export PYTHONPATH="$SONABO_MODEL_DIR:$PWD/scripts"
 export SONABO_DEVICE=cpu
 export SONABO_FEMALE_WAV="$RUNNER_TEMP/sonabo/voices/af_heart_0.wav"
-# This integration test exercises one synthetic speaker. No user reference is read.
-export SONABO_MALE_WAV="$SONABO_FEMALE_WAV"
+export SONABO_MALE_WAV="$RUNNER_TEMP/sonabo/voices/am_michael.wav"
 python tests/sonabo-worker.test.py
 python -m uvicorn sonabo_server:app --host 127.0.0.1 --port 8766 --no-access-log &
 pid=$!
@@ -34,6 +33,6 @@ done
 curl -fsS http://127.0.0.1:8766/healthz
 node --import tsx tests/sonabo-real.ts
 grep VmHWM /proc/"$pid"/status
-sha256sum sonabo-check.mp3
+sha256sum sonabo-female.mp3 sonabo-male.mp3
 
-install -m 600 sonabo-check.mp3 .output/sonabo-check.mp3
+install -m 600 sonabo-female.mp3 sonabo-male.mp3 .output/

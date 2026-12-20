@@ -3,6 +3,24 @@ import { sonaboConnectorHost, sonaboConnectorPort } from './cmsSpeech'
 
 export type CmsSpeechProvider = 'avoice' | 'sonabo' | 'sonabo-mac'
 
+export async function checkSonaboConnection(pairingCode: string, signal: AbortSignal) {
+  const code=pairingCode.trim()
+  if (!/^[a-f0-9]{32}$/i.test(code)) throw new Error('Տեղադրիր միացման պատուհանում երևացող 32 նիշանոց կոդը։')
+  const options: RequestInit & { targetAddressSpace:'loopback' } = {
+    method:'POST', signal:AbortSignal.any([signal,AbortSignal.timeout(12000)]),
+    credentials:'omit', redirect:'error', cache:'no-store', targetAddressSpace:'loopback',
+    headers:{ Authorization:'Bearer '+code },
+  }
+  const response=await fetch('http://'+sonaboConnectorHost+':'+sonaboConnectorPort+'/status', options)
+    .catch(() => { throw new Error('Կապը չի բացվել։ Գործարկիր միացման ծրագիրը և Chrome-ում թույլատրիր տեղային կապը։') })
+  if (response.status===404) throw new Error('Բաց է նախկին միացման ծրագիրը։ Վերագործարկիր այն նոր տարբերակով։')
+  if (response.status===401) throw new Error('Կոդը սխալ է։ Պատճենիր այն բաց պատուհանից։')
+  if (response.status===503) throw new Error('Կոդը ճիշտ է։ Sonabo-ն դեռ պատրաստ չէ։ Սպասիր, մինչև մոդելը բեռնվի։')
+  if (!response.ok || !response.headers.get('content-type')?.startsWith('application/json')) throw new Error('Sonabo-ն չպատասխանեց։')
+  const result=await response.json()
+  if(result.ready!==true)throw new Error('Sonabo-ի պատրաստ լինելը չհաստատվեց։')
+}
+
 export async function fetchCmsSpeechPart(text: string, voice: BiographyVoice, provider: CmsSpeechProvider, pairingCode: string, signal: AbortSignal) {
   const local = provider === 'sonabo-mac'
   const options: RequestInit & { targetAddressSpace?: 'loopback' } = local ? {

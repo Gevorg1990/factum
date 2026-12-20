@@ -129,10 +129,7 @@ function stop() { active?.abort() }
         </select>
       </label>
     </div>
-    <label v-if="provider === 'sonabo-mac'">Միացման կոդ
-      <input v-model="pairingCode" type="password" autocomplete="off" spellcheck="false" :disabled="running || disabled" />
-      <small>Բացիր CMS-ը Chrome-ում։ Նախագծի պանակում գործարկիր <code>npm run sonabo:connect</code>, տեղադրիր Terminal-ի կոդը և պատուհանը բաց պահիր։</small>
-    </label>
+    <LazyAdminSonaboConnection v-if="provider === 'sonabo-mac'" v-model="pairingCode" :disabled="running || disabled" />
     <p v-if="unavailable && !checking" role="status">Հեռակա Sonabo-ն միացված չէ։ Տեղային կապի համար բացիր <a :href="sonaboCmsOrigin + '/admin'" target="_blank" rel="noopener">հիմնական CMS-ը</a>։</p>
     <p v-if="recordings?.[voice]">Այս ձայնն արդեն կցված է։ Նորը հաջողությամբ պատրաստվելուց հետո այն կփոխարինվի խմբագրվող տարբերակում։</p>
     <progress v-if="running || canResume" :max="parts.length || 1" :value="completed" aria-label="Պատրաստված հատվածներ" />
