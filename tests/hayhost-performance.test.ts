@@ -3,13 +3,20 @@ import assert from 'node:assert/strict'
 import { gunzipSync } from 'node:zlib'
 import { encodePage } from '../server/utils/pageEncoding'
 import { publishedPage, clearPublishedPages } from '../server/utils/publishedPages'
-import { imageSources } from '../utils/imageSources'
+import { imageSources, portraitImageHints } from '../utils/imageSources'
 
 test('Image hints leave external and unsupported URLs alone',()=>{
   assert.equal(imageSources('https://example.org/art.webp'),undefined)
   assert.equal(imageSources('/factum/book.webp?key=123'),undefined)
   assert.equal(imageSources('/factum/a.mp4'),undefined)
   assert.match(imageSources('https://cognitio.am/factum/photo.webp','small')!,/\?cw=160 160w, .*\?cw=320 320w$/)
+})
+test('Portrait sizes allow for cropping and preserve the original biography',()=>{
+  const src='/factum/photo.webp'
+  const person={portrait:src,portraitFrame:{src,bounds:[1200,1500,100,100,900,1100] as [number,number,number,number,number,number]}}
+  assert.equal(portraitImageHints(person).sizes,'336px')
+  assert.deepEqual(portraitImageHints(person,'biography'),{})
+  assert.equal(portraitImageHints({portrait:src},'small').sizes,'76px')
 })
 
 test('HTML compression preserves Armenian content and respects the client',async()=>{

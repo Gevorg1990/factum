@@ -19,11 +19,15 @@ function imageWidth(key,query) {
 
 async function generate(source,dest,original,width) {
   // Keep peak memory bounded on the shared host. Queued cards share work.
-  if (busy >= 2) await new Promise(resolve=>waiters.push(resolve))
+  if (busy >= 1) await new Promise(resolve=>waiters.push(resolve))
   else busy++
   const temp = dest + '.' + randomUUID()
   try {
-    sharp ||= createRequire(path.join(__dirname,'server','index.mjs'))('sharp')
+    if (!sharp) {
+      sharp = createRequire(path.join(__dirname,'server','index.mjs'))('sharp')
+      sharp.concurrency(1)
+      sharp.cache({memory:16,files:0,items:32})
+    }
     const input = sharp(source,{limitInputPixels:24000000, sequentialRead:true})
     const metadata = await input.metadata()
     if (!metadata.width || metadata.width<=width || (metadata.pages||1)>1) return original

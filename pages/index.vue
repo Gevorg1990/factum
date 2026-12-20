@@ -152,10 +152,9 @@ async function nextPerson(direction: number) {
   const portrait = person?.portrait
   if (portrait) {
     const image = new Image()
-    if (!person?.portraitFrame) {
-      image.sizes='(max-width:639px) 90vw, (max-width:1023px) 46vw, 320px'
-      image.srcset=imageSources(portrait)||''
-    }
+    const hints=portraitImageHints(person)
+    if(hints.sizes)image.sizes=hints.sizes
+    if(hints.srcset)image.srcset=hints.srcset
     image.src = portrait
     try { await image.decode() } catch { /* A missing image must not lock the carousel. */ }
   }

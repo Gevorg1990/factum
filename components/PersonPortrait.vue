@@ -7,6 +7,7 @@ const props = defineProps<{
 }>()
 
 const portraitUrl = computed(() => props.person.portrait || '')
+const hints = computed(() => portraitImageHints(props.person, props.size))
 // Keep the original stamps and archive scans intact. The window belongs to
 // this exact source path, so a replacement uploaded in the CMS has no crop.
 // Values are the source size followed by the portrait's left, top, right, bottom.
@@ -40,8 +41,8 @@ watch(portraitUrl, () => { failed.value = false })
         class="portrait-image"
         :style="windowStyle?.image"
         :src="portraitUrl"
-        :srcset="windowStyle || size==='biography' ? undefined : imageSources(portraitUrl, size==='small'?'small':'card')"
-        :sizes="size==='small' ? '112px' : '(max-width:639px) 90vw, (max-width:1023px) 46vw, 320px'"
+        :srcset="hints.srcset"
+        :sizes="hints.sizes"
         :alt="person.name + ' — դիմանկար'"
         loading="lazy"
         decoding="async"

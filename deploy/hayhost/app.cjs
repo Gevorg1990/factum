@@ -5,6 +5,7 @@ const { createServer } = require('node:http')
 const { createHash, createHmac, randomBytes, timingSafeEqual } = require('node:crypto')
 const { pathToFileURL } = require('node:url')
 const { imageWidth, selectImage } = require('./images.cjs')
+const { indexClientFiles, sendClientFile } = require('./retained-assets.cjs')
 const soon=fs.readFileSync(path.join(__dirname,'soon.html'))
 
 // The private worker and credentials live outside the web root and all releases.
@@ -106,7 +107,7 @@ async function media(req, res, key, width) {
   res.on('close',()=>stream.destroy())
   stream.on('error',()=>res.destroy()).pipe(res)
 }
-function protect(handler, expected, revision) {
+function protect(handler, expected, revision, retained=new Map()) {
   return async (req,res)=>{
     res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive')
     res.setHeader('Cache-Control','private, no-store')
@@ -142,6 +143,10 @@ function protect(handler, expected, revision) {
     }
     try {
       const key = pathOnly.slice(1)
+      if(retained.has(key)){
+        await sendClientFile(req,res,retained.get(key))
+        return
+      }
       const width=imageWidth(key,req.url.slice(pathOnly.length+1))
       if(key.startsWith('factum/') || width) await media(req,res,key,width)
       else await handler(req,res)
@@ -158,7 +163,8 @@ async function launch(root=path.join(require('node:os').homedir(),'cognitio-priv
   if (typeof listener!=='function')throw Error('No Nitro handler')
   const revision=fs.readFileSync(path.join(__dirname,'revision'),'utf8').trim()
   if (!/^[0-9a-f]{40}$/.test(revision)) throw Error('Invalid release')
-  const service=createServer(protect(listener,expected,revision.slice(0,12)))
+  const retained=await indexClientFiles(root,path.dirname(server)).catch(()=>new Map())
+  const service=createServer(protect(listener,expected,revision.slice(0,12),retained))
   if (typeof PhusionPassenger!=='undefined') service.listen('passenger')
   else service.listen(Number(process.env.PORT)||3000,'127.0.0.1')
 }

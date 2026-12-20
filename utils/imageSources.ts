@@ -1,3 +1,5 @@
+import type { Person } from '~/data/personTypes'
+
 type Display = 'tile'|'card'|'small'|'article'
 const widths:Record<Display,number[]> = {
   tile: [160,320,480],
@@ -12,4 +14,21 @@ export function imageSources(url:string|undefined,display:Display='card') {
   const choices=widths[display].map(width=>url+'?cw='+width+' '+width+'w')
   if(display==='article')choices.push(url+' 1600w')
   return choices.join(', ')
+}
+
+// A scanned page may have only a small area occupied by the face. Account for
+// the crop when selecting the resolution, without changing its coordinates.
+export function portraitImageHints(person:Pick<Person,'portrait'|'portraitFrame'>, size:'small'|'large'|'biography'='large') {
+  if (size==='biography') return {}
+  const frame=person.portraitFrame
+  if (frame && frame.src===person.portrait && Array.isArray(frame.bounds)) {
+    const [w,h,left,top,right,bottom]=frame.bounds
+    if (left>=0 && right>left && right<=w && top>=0 && bottom>top && bottom<=h) {
+      const pixels=Math.ceil(Math.min((size==='small'?76:480)*w/(right-left),(size==='small'?88:280)*w/(bottom-top)))
+      if (pixels>960) return {}
+      return {srcset:imageSources(person.portrait,pixels>480?'article':'card'), sizes:pixels+'px'}
+    }
+  }
+  return {srcset:imageSources(person.portrait,size==='small'?'small':'card'),
+    sizes:size==='small'?'76px':'(max-width:639px) 90vw, (max-width:1023px) 46vw, 320px'}
 }

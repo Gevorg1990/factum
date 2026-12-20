@@ -15,8 +15,23 @@ function mapped(value: unknown): unknown {
 }
 export default defineNitroPlugin(app => {
   if (!hasHostMedia()) return
-  app.hooks.hook('beforeResponse', (event, response) => {
-    if (event.path.startsWith('/api/') && response.body) response.body = mapped(response.body)
+  app.hooks.hook('beforeResponse', async (event, response) => {
+    if (!event.path.startsWith('/api/') || !response.body) return
+    response.body = mapped(response.body)
+    // Internal SSR calls consume the object directly. Encode only the published
+    // catalog data requested over HTTP, after authorization and URL mapping.
+    if (event.method!=='GET' || '__unenv__' in event.node.req ||
+      !/^\/api\/(?:content|library|art\/gallery)(?:\?|$)/.test(event.path) ||
+      getResponseHeader(event,'content-encoding') || getResponseStatus(event)!==200 ||
+      typeof response.body!=='object') return
+    const headers:Record<string,string>={}
+    const body=await encodePage(JSON.stringify(response.body),getRequestHeader(event,'accept-encoding')||'',headers)
+    if(headers.vary)appendResponseHeader(event,'Vary',headers.vary)
+    if (typeof body==='string') return
+    setResponseHeader(event,'content-type','application/json; charset=utf-8')
+    setResponseHeader(event,'content-encoding','gzip')
+    setResponseHeader(event,'content-length',String(body.byteLength))
+    response.body=body
   })
   app.hooks.hook('render:response', async (response,{event}) => {
     if (typeof response.body !== 'string') return

@@ -4,6 +4,7 @@ import type { CmsDonation } from '~/shared/cmsDonations'
 import { unassignedMedia, type CmsMediaItem, type CmsMediaSort } from '~/shared/cmsMedia'
 import { millionSlots } from '~/shared/millionStages'
 import {geographyAreas} from '~/shared/geographyCms'
+import AdminContentEditor from '~/components/admin/ContentEditor.vue'
 import { contentSections, fieldLabels, newContent, type CmsKind } from '~/shared/cmsEditor'
 const { user, refresh, logout } = useAuth()
 const allowed = computed(() => user.value?.role === 'ADMIN' || user.value?.role === 'EDITOR')
@@ -57,6 +58,7 @@ function create(value:CmsKind=kind.value){navigate(()=>{kind.value=value;active.
 async function openEditor(id:string,value:CmsKind=kind.value){navigate(()=>{void fetchEditor(id,value)})}
 async function fetchEditor(id:string,value:CmsKind){loading.value=true;error.value='';try{const record=await $fetch('/api/admin/content',{query:{id}});kind.value=value;active.value='content';editing.value=record;editorInstance.value++;window.scrollTo({top:90,behavior:'smooth'})}catch(e){report(e)}finally{loading.value=false}}
 function closeEditor(){navigate(()=>{editing.value=null;dirty.value=false;void loadContent()})}
+function retryEditor(){navigate(()=>{editorInstance.value++})}
 function deleted(){dirty.value=false;editing.value=null;page.value=1;notice.value='Նյութն անվերադարձ ջնջված է։';void loadContent();void loadOverview()}
 function saved(record:any){dirty.value=false;if(record.kind==='GAME'){gameMode.value=record.data.mode;gameDifficulty.value=record.data.difficulty;if(record.data.mode==='million')gameSlot.value=record.data.slot;void loadBanks()}editing.value=record;void loadOverview()}
 async function loadUsers(){userLoading.value=true;error.value='';try{users.value=(await $fetch<{ items: CmsUser[] }>('/api/admin/users',{query:{page:userPage.value}})).items}catch(e){report(e)}finally{userLoading.value=false}}
@@ -167,7 +169,19 @@ useHead({title:'Կառավարման վահանակ — COGNITIO',meta:[{name:'r
             </template>
 
             <template v-if="active==='content'">
-              <LazyAdminContentEditor v-if="editing" :key="editorInstance" :record="editing" @close="closeEditor" @saved="saved" @deleted="deleted" @dirty="dirty=$event"/>
+              <NuxtErrorBoundary v-if="editing" :key="editorInstance">
+                <AdminContentEditor :record="editing" @close="closeEditor" @saved="saved" @deleted="deleted" @dirty="dirty=$event"/>
+                <template #error>
+                  <section class="cms-panel empty-state" role="alert">
+                    <h2>Չհաջողվեց բացել խմբագրիչը</h2>
+                    <p>Նորից փորձիր բացել այս նյութը կամ վերադարձիր ցանկին։</p>
+                    <div class="page-title-actions">
+                      <button type="button" class="primary-button" @click="retryEditor">Փորձել կրկին</button>
+                      <button type="button" class="secondary-button" @click="closeEditor">Վերադառնալ ցանկին</button>
+                    </div>
+                  </section>
+                </template>
+              </NuxtErrorBoundary>
               <template v-else>
                 <header class="page-title"><div><p class="eyebrow">ԲՈՎԱՆԴԱԿՈՒԹՅՈՒՆ</p><h1>{{section.label}}</h1><p>{{section.description}}</p></div><div class="page-title-actions">
                   <button class="secondary-button" @click="openSectionMedia(kind)"><Images :size="17"/>Բաժնի նկարները</button>
