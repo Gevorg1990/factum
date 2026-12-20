@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { gunzipSync } from 'node:zlib'
-import { encodePage } from '../server/utils/pageEncoding'
+import { canEncodeHtml, encodePage } from '../server/utils/pageEncoding'
 import { publishedPage, clearPublishedPages } from '../server/utils/publishedPages'
 import { imageSources, portraitImageHints } from '../utils/imageSources'
 
@@ -17,6 +17,19 @@ test('Portrait sizes allow for cropping and preserve the original biography',()=
   assert.equal(portraitImageHints(person).sizes,'336px')
   assert.deepEqual(portraitImageHints(person,'biography'),{})
   assert.equal(portraitImageHints({portrait:src},'small').sizes,'76px')
+})
+
+test('Only the final HTTP page can be gzipped, never an internal error render',()=>{
+  const page = {method:'GET', path:'/subjects', node:{req:{}}}
+  const internal = {...page, node:{req:{__unenv__:{}}}}
+  assert.equal(canEncodeHtml(page),true)
+  assert.equal(canEncodeHtml(internal),false)
+  assert.equal(canEncodeHtml({...internal,path:'/__nuxt_error?statusCode=404'},200),false)
+  assert.equal(canEncodeHtml(page,404),false)
+  assert.equal(canEncodeHtml({...page,method:'HEAD'}),false)
+  for (const path of ['/__nuxt_error?statusCode=404','/admin','/profile','/api/content','/login?code=x','/login?token=x']) {
+    assert.equal(canEncodeHtml({...page,path}),false)
+  }
 })
 
 test('HTML compression preserves Armenian content and respects the client',async()=>{

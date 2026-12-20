@@ -1,5 +1,5 @@
 import { hasHostMedia, previousOrigin, hostOrigin } from '../utils/hostMedia'
-import { encodePage } from '../utils/pageEncoding'
+import { canEncodeHtml, encodePage } from '../utils/pageEncoding'
 
 // Keep the published snapshots readable by the former deployment during cutover.
 // Convert only this store's URLs, including nested chapter and artwork fields.
@@ -37,8 +37,7 @@ export default defineNitroPlugin(app => {
     if (typeof response.body !== 'string') return
     const html = response.body.replaceAll(source, destination)
     response.body = html
-    if (event.method !== 'GET' || (response.statusCode ?? 200) !== 200 ||
-      /^\/(?:admin|profile|api)(?:[/?]|$)|[?&](?:token|code)=/i.test(event.path)) return
+    if (!canEncodeHtml(event, response.statusCode)) return
     const headers = response.headers ||= {}
     const body = await encodePage(html, getRequestHeader(event,'accept-encoding') || '', headers)
     Object.assign(response, {body})
