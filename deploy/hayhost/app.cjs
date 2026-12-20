@@ -4,6 +4,7 @@ const path = require('node:path')
 const { createServer } = require('node:http')
 const { createHash, timingSafeEqual } = require('node:crypto')
 const { pathToFileURL } = require('node:url')
+const soon=fs.readFileSync(path.join(__dirname,'soon.html'))
 
 // The private worker and credentials live outside the web root and all releases.
 function speechEnv(config) {
@@ -83,6 +84,16 @@ function protect(handler, expected, revision) {
     res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive')
     res.setHeader('Cache-Control','private, no-store')
     if(!allowed(req.headers.authorization,expected)){
+      const pathOnly=req.url.split('?')[0]
+      if(!req.headers.authorization && (req.method==='GET'||req.method==='HEAD') &&
+        /^\/(?!owner(?:\/|$)|api(?:\/|$)|factum(?:\/|$)|_nuxt(?:\/|$))[a-z0-9_\/-]*$/i.test(pathOnly)){
+        res.writeHead(200,{
+          'Content-Type':'text/html; charset=utf-8','Content-Length':soon.length,
+          'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+          'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
+        }).end(req.method==='HEAD'?undefined:soon)
+        return
+      }
       res.writeHead(401,{'WWW-Authenticate':'Basic realm="COGNITIO Private", charset="UTF-8"'}).end()
       return
     }
@@ -90,6 +101,10 @@ function protect(handler, expected, revision) {
     if (revision) res.setHeader('X-Cognitio-Release', revision)
     if (req.headers.host?.toLowerCase()==='www.cognitio.am') {
       res.writeHead(308, {Location:'https://cognitio.am/'+req.url.replace(/^\/+/, '')}).end()
+      return
+    }
+    if(req.url.split('?')[0]==='/owner'){
+      res.writeHead(303,{Location:'/login'}).end()
       return
     }
     try {

@@ -6,7 +6,7 @@ export const clientIdPattern=/^\d+-[a-z0-9_-]+\.apps\.googleusercontent\.com$/i
 export const nonceCookie='__Host-cognitio-google'
 export function googleIdentity(payload:JWTPayload,nonce:string,client:string) {
   const email=z.string().trim().max(254).email().safeParse(payload.email)
-  if(!email.success || payload.email_verified!==true || !payload.sub || payload.sub.length>255 ||
+  if(!email.success || payload.email_verified!==true || typeof payload.sub!=='string' || !payload.sub.trim() || payload.sub.length>255 ||
      !nonce || nonce!==payload.nonce || (payload.azp && payload.azp!==client))throw Error('Invalid Google identity')
   const name=typeof payload.name==='string'?payload.name.trim().slice(0,100):''
   return {subject:payload.sub,email:email.data.toLowerCase(),name}

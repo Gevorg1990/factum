@@ -10,9 +10,10 @@ bash -n scripts/fetch-sonabo.sh
 node deploy/hayhost/test.cjs
 FACTUM_NEON_WSS=1 DATABASE_URL=postgresql://test@invalid.invalid/build node --import tsx --test \
   tests/hayhost-mail.test.ts tests/cms-speech-export.test.ts tests/biography-sonabo.test.ts \
-  tests/sonabo-cms-connector.test.ts
+  tests/sonabo-cms-connector.test.ts tests/registration.test.ts tests/google-link.test.ts
 npm run build
 cp deploy/hayhost/{app,check,test}.cjs .output/
+cp deploy/hayhost/soon.html .output/
 node_modules/.bin/esbuild deploy/hayhost/notices.ts --bundle --platform=node --target=node24 \
   --external:nodemailer --external:@neondatabase/serverless --external:../app.cjs --outfile=.output/server/notices.cjs
 modules=.output/server/node_modules

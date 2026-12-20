@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { accountNameValid, passwordMinimum, passwordAdvice, passwordValid } from '~/shared/accountRules'
 import { ArrowUpRight, Camera, Check, ChevronDown, Cloud, KeyRound, LoaderCircle, LogOut, Mail, Settings2, ShieldCheck, Trash2, UserRound, X } from 'lucide-vue-next'
 import { isProfileAvatarType, PROFILE_AVATAR_MAX_BYTES, PROFILE_AVATAR_TYPES } from '~/shared/profileAvatar'
 
@@ -110,6 +111,8 @@ onMounted(async()=>{try{await refresh();name.value=user.value?.name||''}catch{fa
 function toggleSettings(){settingsOpen.value=!settingsOpen.value;message.value='';if(settingsOpen.value)name.value=user.value?.name||'';else{password.value='';currentPassword.value='';changePassword.value=false}}
 async function save(){
  if(busy.value)return
+ if(!accountNameValid(name.value)){failed.value=true;message.value='Ստուգիր անունդ։';return}
+ if(changePassword.value&&!passwordValid(password.value)){failed.value=true;message.value='Գաղտնաբառը պետք է ունենա առնվազն 8 նիշ։ Միայն բացատները բավարար չեն։';return}
  busy.value=true;message.value='';failed.value=false
  try{
   const result=await $fetch<{user:typeof user.value;reauthenticate:boolean}>('/api/account/profile',{method:'PUT',body:{name:name.value.trim(),...(changePassword.value?{password:password.value,currentPassword:currentPassword.value}:{})}})
@@ -152,7 +155,7 @@ async function signOut(){signingOut.value=true;try{await logout();await navigate
      <div class="account-fields"><label for="account-name"><span><UserRound :size="14" />Քո անունը</span><input id="account-name" v-model="name" required minlength="2" maxlength="100" autocomplete="name" :disabled="busy"></label><label for="account-email"><span><Mail :size="14" />Էլեկտրոնային հասցե</span><input id="account-email" :value="user.email" type="email" disabled><small>Այս հասցեն օգտագործվում է մուտք գործելու համար։</small></label></div>
      <p v-if="user?.googleOnly" class="muted">Մուտքն իրականացնում ես Google-ի հաշվով։</p>
      <button v-else type="button" class="account-password-toggle" :aria-expanded="changePassword" aria-controls="account-password-fields" @click="changePassword=!changePassword;password='';currentPassword=''"><KeyRound :size="15" />Փոխել գաղտնաբառը<ChevronDown :size="14" :class="{'is-open':changePassword}" /></button>
-     <div v-if="changePassword" id="account-password-fields" class="account-fields password-fields"><label for="account-current-password"><span>Ընթացիկ գաղտնաբառ</span><input id="account-current-password" v-model="currentPassword" type="password" required autocomplete="current-password" :disabled="busy"></label><label for="account-new-password"><span>Նոր գաղտնաբառ</span><input id="account-new-password" v-model="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password" :disabled="busy"><small>Առնվազն 12 նիշ։ Փոխելուց հետո նորից մուտք կգործես։</small></label></div>
+     <div v-if="changePassword" id="account-password-fields" class="account-fields password-fields"><label for="account-current-password"><span>Ընթացիկ գաղտնաբառ</span><input id="account-current-password" v-model="currentPassword" type="password" required autocomplete="current-password" :disabled="busy"></label><label for="account-new-password"><span>Նոր գաղտնաբառ</span><input id="account-new-password" v-model="password" type="password" required :minlength="passwordMinimum" maxlength="128" autocomplete="new-password" :disabled="busy"><small>{{ passwordAdvice }} Փոխելուց հետո նորից մուտք կգործես։</small></label></div>
      <div class="account-form-actions"><button type="submit" class="btn account-save" :disabled="busy"><LoaderCircle v-if="busy" :size="16" class="account-spin" /><Check v-else :size="16" />{{busy?'Պահպանվում է…':'Պահպանել փոփոխությունները'}}</button><button type="button" class="account-cancel" :disabled="busy" @click="toggleSettings">Չեղարկել</button></div>
     </form>
    </section>

@@ -22,6 +22,18 @@ async function main(){
    await protect(()=>{calls++},digest)({url,headers:{}},res)
    assert.equal(res.code,401);assert.equal(calls,0)
  }
+ for(const url of ['/','/login?next=/admin','/register','/admin','/library']){
+   const res={setHeader(){},writeHead(code,headers){this.code=code;this.headers=headers;return this},end(body){this.body=body}}
+   await protect(()=>assert.fail('private app must not run'),digest)({method:'GET',url,headers:{}},res)
+   assert.equal(res.code,200)
+   assert.ok(res.body.toString().includes('Շուտով'))
+   assert.doesNotMatch(res.body.toString(),/<form|<script|\/login|\/owner|__NUXT/)
+ }
+ for(const url of ['/owner','/api/auth/me','/factum/something.mp3','/_nuxt/chunk.js']){
+   const res={setHeader(){},writeHead(code){this.code=code;return this},end(){}}
+   await protect(()=>assert.fail(),digest)({method:'GET',url,headers:{}},res)
+   assert.equal(res.code,401)
+ }
  const res={setHeader(){},writeHead(code){this.code=code;return this},end(){}}
  await protect(req=>{assert(!req.headers.authorization);res.code=200},digest)({url:'/admin',headers:{authorization:auth}},res)
  assert.equal(res.code,200)
