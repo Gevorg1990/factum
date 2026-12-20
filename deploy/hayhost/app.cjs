@@ -5,12 +5,33 @@ const { createServer } = require('node:http')
 const { createHash, timingSafeEqual } = require('node:crypto')
 const { pathToFileURL } = require('node:url')
 
+// The private worker and credentials live outside the web root and all releases.
+function speechEnv(config) {
+  const env = {}
+  for (const name of ['SONABO','AVOICE']) {
+    const address = config[name+'_URL']
+    const token = config[name+'_TOKEN']
+    if (!address && !token) continue
+    if (typeof address !== 'string' || typeof token !== 'string' || !/^[!-~]{16,512}$/.test(token)) {
+      throw Error('Incomplete '+name+' configuration')
+    }
+    const url = new URL(address)
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
+      throw Error('Invalid '+name+' endpoint')
+    }
+    env['NUXT_'+name+'_URL'] = url.href.replace(/\/+$/, '')
+    env['NUXT_'+name+'_TOKEN'] = token
+  }
+  return env
+}
+
 function init(root) {
   const file = path.join(root, 'cognitio-runtime.json')
   if ((fs.statSync(file).mode & 0o077) !== 0) throw Error('Unsafe config permissions')
   const config = JSON.parse(fs.readFileSync(file, 'utf8'))
   if (!/^[a-f0-9]{64}$/.test(config.OWNER_DIGEST) || !new URL(config.DATABASE_URL).hostname.endsWith('.neon.tech')) throw Error('Invalid private runtime')
   Object.assign(process.env, {
+    ...speechEnv(config),
     DATABASE_URL: config.DATABASE_URL,
     NODE_ENV: 'production',
     FACTUM_MEDIA_DIR: path.join(root, 'media'),
@@ -92,4 +113,4 @@ async function launch(root=path.join(require('node:os').homedir(),'cognitio-priv
   if (typeof PhusionPassenger!=='undefined') service.listen('passenger')
   else service.listen(Number(process.env.PORT)||3000,'127.0.0.1')
 }
-module.exports={init,protect,allowed,launch}
+module.exports={init,protect,allowed,launch,speechEnv}

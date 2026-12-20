@@ -21,8 +21,26 @@ let controller: AbortController | undefined
 let job: { parts: string[]; provider: CmsSpeechProvider; voice: BiographyVoice; output: Blob[] } | undefined
 let disposed = false
 
-onMounted(() => {
-  if (preferSonabo && window.location.origin === sonaboCmsOrigin) provider.value = 'sonabo-mac'
+const localAllowed = ref(false)
+const checking = ref(true)
+const remote = ref(false)
+const avoice = ref(false)
+const noProvider = computed(() => !remote.value && !localAllowed.value && !avoice.value)
+onMounted(async () => {
+  localAllowed.value = window.location.origin === sonaboCmsOrigin
+  try {
+    const status = await $fetch<{available:boolean;avoice:boolean}>('/api/admin/sonabo-status')
+    remote.value = status.available
+    avoice.value = props.kind !== 'PERSON' && status.avoice
+  } catch {
+    error.value = 'Չհաջողվեց ստուգել ձայնային ծառայությունները։'
+  } finally {
+    if (!preferSonabo && avoice.value) provider.value = 'avoice'
+    else if (remote.value) provider.value = 'sonabo'
+    else if (localAllowed.value) provider.value = 'sonabo-mac'
+    else if (avoice.value) provider.value = 'avoice'
+    checking.value = false
+  }
 })
 
 function reset() {
@@ -35,7 +53,7 @@ function reset() {
 }
 
 async function generate() {
-  if (running.value) return
+  if (running.value || checking.value || noProvider.value) return
   error.value = ''
   if ((job?.provider || provider.value) === 'sonabo-mac' && !/^[a-f0-9]{32}$/i.test(pairingCode.value.trim())) {
     error.value = 'Պատճենիր Sonabo-ի միացման կոդը Terminal-ից։'
@@ -109,13 +127,14 @@ onBeforeUnmount(() => {
         </select>
       </label>
       <label>Ծառայություն
-        <select v-model="provider" :disabled="total > 0">
-          <option value="sonabo-mac">Sonabo՝ այս MacBook-ում</option>
-          <option value="sonabo">Sonabo</option>
-          <option v-if="kind !== 'PERSON'" value="avoice">AVoice</option>
+        <select v-model="provider" :disabled="total > 0 || checking || noProvider">
+          <option v-if="localAllowed" value="sonabo-mac">Sonabo՝ այս MacBook-ում</option>
+          <option value="sonabo" :disabled="!remote">Հեռակա Sonabo{{ !checking && !remote ? ' · միացված չէ' : '' }}</option>
+          <option v-if="kind !== 'PERSON'" value="avoice" :disabled="!avoice">AVoice{{ !checking && !avoice ? ' · միացված չէ' : '' }}</option>
         </select>
       </label>
     </div>
+    <p v-if="!checking && noProvider" role="status">Նոր ձայնագրության համար նախ միացրու ձայնային ծառայությունը։</p>
     <label v-if="provider === 'sonabo-mac'">Միացման կոդ
       <input v-model="pairingCode" type="password" autocomplete="off" spellcheck="false" :disabled="running" />
       <small>Chrome-ով բացիր այս էջը, Terminal-ում գործարկիր <code>npm run sonabo:connect</code> և տեղադրիր երևացող կոդը։</small>
@@ -133,7 +152,7 @@ onBeforeUnmount(() => {
     </div>
     <div class="speech-actions">
       <a v-if="downloadUrl" :href="downloadUrl" :download="fileName"><Download :size="16" /> Ներբեռնել MP3</a>
-      <button v-else-if="!running" type="button" @click="generate">{{ total ? 'Շարունակել' : 'Պատրաստել MP3' }}</button>
+      <button v-else-if="!running" type="button" :disabled="checking || noProvider" @click="generate">{{ total ? 'Շարունակել' : 'Պատրաստել MP3' }}</button>
       <button v-if="running" type="button" class="speech-secondary" @click="stop">Դադարեցնել</button>
       <button v-else-if="total" type="button" class="speech-secondary" @click="reset">Սկսել նոր ձայնագրություն</button>
     </div>

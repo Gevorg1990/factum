@@ -78,9 +78,12 @@ using CPU for interactive exports.
 Publish the loopback port through an HTTPS reverse proxy that supports streaming.
 Check `GET /healthz` after startup. Then test an authenticated
 `POST /v1/audio/speech` with `{"input":"Բարի լույս։","voice":"female"}` and verify
-that it returns playable `audio/mpeg`. Set `NUXT_SONABO_URL` to the proxy's HTTPS
-base URL and `NUXT_SONABO_TOKEN` to the same token in Vercel Production before
-building a new deployment.
+that it returns playable `audio/mpeg`. On HayHost, keep the HTTPS base URL in
+`SONABO_URL` and its matching random bearer token in `SONABO_TOKEN` in the private
+`cognitio-runtime.json` file. Use a 32-byte random value encoded in hex.
+Keep the file readable only by its owner. Restart the Node application in cPanel.
+The same pattern applies to an authenticated AVoice service. Leave both fields
+absent for any unconfigured provider. Never put a token in public Nuxt settings.
 
 `prepare-biography-audio.mjs` and `npm run voice:prepare` are the earlier offline
 experiment. The current player does not use their generated MP3.
@@ -105,7 +108,7 @@ download.
 
 To generate using your Mac from the hosted CMS, first start the local Sonabo
 worker on `127.0.0.1:8766`, then run `npm run sonabo:connect` from the project
-directory. In Chrome at `https://factum-amber.vercel.app/admin`, choose
+directory. In Chrome at `https://cognitio.am/admin`, choose
 **Sonabo՝ այս MacBook-ում**, enter the code shown in the terminal, and start
 the export. When Chrome requests local-network permission, allow it for this
 site if you want it to connect to the running service on your Mac. The one-time

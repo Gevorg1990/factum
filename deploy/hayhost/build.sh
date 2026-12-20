@@ -6,7 +6,9 @@ export NUXT_PUBLIC_SITE_URL=https://cognitio.am
 sed -i '/provider = "prisma-client-js"/a\  engineType = "client"' prisma/schema.prisma
 npx --no-install prisma generate
 node deploy/hayhost/test.cjs
-FACTUM_NEON_WSS=1 DATABASE_URL=postgresql://test@invalid.invalid/build node --import tsx --test tests/hayhost-mail.test.ts
+FACTUM_NEON_WSS=1 DATABASE_URL=postgresql://test@invalid.invalid/build node --import tsx --test \
+  tests/hayhost-mail.test.ts tests/cms-speech-export.test.ts tests/biography-sonabo.test.ts \
+  tests/sonabo-cms-connector.test.ts
 npm run build
 cp deploy/hayhost/{app,check,test}.cjs .output/
 node_modules/.bin/esbuild deploy/hayhost/notices.ts --bundle --platform=node --target=node24 \
