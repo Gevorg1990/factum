@@ -333,27 +333,42 @@ function addArtWall(works:WallWork[]) {
   layout()
   works.forEach(({artwork},index)=>roomImages.add(room,async()=>{
     const loader=new THREE.TextureLoader()
-    const texture=await wallImage(artwork.image,mobile.value,src=>loader.loadAsync(src))
-    if(disposed){texture.dispose();return}
-    const image=texture.image as HTMLImageElement
-    sizes[index]!.aspectRatio=image.width/image.height
-    texture.colorSpace=THREE.SRGBColorSpace
-    texture.anisotropy=Math.min(4,renderer?.capabilities.getMaxAnisotropy()||1)
-    textures.push(texture)
-    const frame=box(1,1,.13,x,centerY,z,material(0xa78652,{metalness:.55,roughness:.32}))
-    frame.rotation.y=rotation
-    frame.userData.artworkId=artwork.id
-    const imageMaterial=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide})
-    materials.push(imageMaterial)
-    const geometry=new THREE.PlaneGeometry(1,1)
-    geometries.push(geometry)
-    const plane=new THREE.Mesh(geometry,imageMaterial)
-    plane.rotation.y=rotation
-    plane.userData.artworkId=artwork.id
-    displayed.set(index,{frame,plane})
-    layout()
-    artworkMeshes.set(artwork.id,plane)
-    scene.add(plane);selectable.push(plane)
+    let surface:THREE.MeshBasicMaterial|undefined
+    let slot=-1
+    function paint(texture:THREE.Texture,preview=false) {
+      // A cached detail can beat the preview. Never overwrite it or create
+      // a second frame, even if a texture finishes after leaving the page.
+      if(disposed || (preview && surface)){texture.dispose();return}
+      const image=texture.image as HTMLImageElement
+      sizes[index]!.aspectRatio=image.width/image.height
+      texture.colorSpace=THREE.SRGBColorSpace
+      texture.anisotropy=Math.min(4,renderer?.capabilities.getMaxAnisotropy()||1)
+      if(surface) {
+        surface.map?.dispose()
+        surface.map=texture
+        textures[slot]=texture
+      } else {
+        slot=textures.push(texture)-1
+        const frame=box(1,1,.13,x,centerY,z,material(0xa78652,{metalness:.55,roughness:.32}))
+        frame.rotation.y=rotation
+        frame.userData.artworkId=artwork.id
+        surface=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide})
+        materials.push(surface)
+        const geometry=new THREE.PlaneGeometry(1,1)
+        geometries.push(geometry)
+        const plane=new THREE.Mesh(geometry,surface)
+        plane.rotation.y=rotation
+        plane.userData.artworkId=artwork.id
+        displayed.set(index,{frame,plane})
+        artworkMeshes.set(artwork.id,plane)
+        scene.add(plane);selectable.push(plane)
+      }
+      layout()
+    }
+    const detail=wallImage(artwork.image,mobile.value,src=>loader.loadAsync(src)).then(texture=>paint(texture))
+    if(!artwork.wallPreview)return detail
+    const thumb=loader.loadAsync(artwork.wallPreview).then(texture=>paint(texture,true))
+    return Promise.any([thumb,detail])
   }))
 }
 

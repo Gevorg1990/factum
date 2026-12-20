@@ -18,6 +18,7 @@ export interface GalleryArtwork {
   modelCredit?: string
   modelSource?: string
   image: string
+  wallPreview?: string
   source?: string
   imageCredit?: string
   imageSource?: string
