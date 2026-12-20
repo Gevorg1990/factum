@@ -69,7 +69,15 @@ function rotateHighlights(){
 }
 let rotationTimer: ReturnType<typeof setInterval> | undefined
 onMounted(()=>{
-  shuffleSubjects()
+  // Keep the first server-selected images through hydration.
+  try {
+    const key = (ids:string[])=>[...ids].sort().join(',')
+    if(key(subjectOrder.value)===sessionStorage.getItem('factum-home-subjects') && homeSubjects.length>homeSubjectLimit) {
+      const extra=homeSubjects.find(item=>!subjectOrder.value.includes(item.slug))
+      if(extra)subjectOrder.value[subjectOrder.value.length-1]=extra.slug
+    }
+    sessionStorage.setItem('factum-home-subjects',key(subjectOrder.value))
+  } catch { /* Storage may be disabled. */ }
   refreshHomeFacts()
   refreshHomePeople()
   peopleReady.value = true
@@ -114,26 +122,15 @@ const subjectImages: Record<string, string> = {
 }
 const homeSubjects = subjects.map(subject=>({...subject,img:subject.img||subject.slug}))
 const homeSubjectLimit = 16
-const subjectOrder = ref(homeSubjects.slice(0, homeSubjectLimit).map(subject => subject.slug))
-function shuffleSubjects() {
+const subjectOrder = useState<string[]>('home:visible-categories',()=>{
   const shuffled = homeSubjects.map(subject => subject.slug)
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
     ;[shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!]
   }
-  const selection = shuffled.slice(0, homeSubjectLimit)
-  // Avoid repeating the same visible set of cards on consecutive refreshes.
-  try {
-    const selectionKey = (slugs: string[]) => [...slugs].sort().join(',')
-    const previous = sessionStorage.getItem('factum-home-subjects')
-    if (selection.length > 1 && selectionKey(selection) === previous) {
-      const swapIndex = shuffled.length > homeSubjectLimit ? homeSubjectLimit : 1
-      ;[shuffled[0], shuffled[swapIndex]] = [shuffled[swapIndex]!, shuffled[0]!]
-    }
-    sessionStorage.setItem('factum-home-subjects', selectionKey(shuffled.slice(0, homeSubjectLimit)))
-  } catch { /* Random selection also works when browser storage is unavailable. */ }
-  subjectOrder.value = shuffled.slice(0, homeSubjectLimit)
-}
+  return shuffled.slice(0, homeSubjectLimit)
+})
+onUnmounted(()=>clearNuxtState('home:visible-categories'))
 const tiles = computed(() => subjectOrder.value.map(slug => homeSubjects.find(subject => subject.slug === slug)!).map(subject => ({
   ...subject,
   media:categoryMedia(subject,subjectImages[subject.slug]||`/images/${subject.img}-art.jpg`),
@@ -155,6 +152,10 @@ async function nextPerson(direction: number) {
   const portrait = person?.portrait
   if (portrait) {
     const image = new Image()
+    if (!person?.portraitFrame) {
+      image.sizes='(max-width:639px) 90vw, (max-width:1023px) 46vw, 320px'
+      image.srcset=imageSources(portrait)||''
+    }
     image.src = portrait
     try { await image.decode() } catch { /* A missing image must not lock the carousel. */ }
   }
@@ -174,14 +175,14 @@ async function nextPerson(direction: number) {
     <blockquote class="hero-quote">«Գիտելիքը ճանապարհ է,<br/> որը երբեք չի ավարտվում»</blockquote>
   </div>
 </section>
-<div class="shell home-content"><section class="subject-section" aria-labelledby="home-encyclopedia-title"><div class="section-title"><h2 id="home-encyclopedia-title"><NuxtLink prefetch-on="interaction" to="/subjects" class="encyclopedia-heading-link"><BookOpen :size="23" /> Հանրագիտարան <ArrowRight :size="19" /></NuxtLink></h2></div><div class="home-subject-grid"><NuxtLink prefetch-on="interaction" v-for="s in tiles" :key="s.slug" :to="'/subjects/'+s.slug" class="subject-tile" :style="{ '--card-accent': s.accent }"><CardVideo v-if="s.media.video" :src="s.media.video" :poster="s.media.poster" /><img v-else :src="s.img" :alt="s.name" loading="lazy" decoding="async"/><span class="subject-emblem" aria-hidden="true"><component :is="s.icon" :size="17" :stroke-width="1.9" /></span><strong :title="s.name">{{s.label}}</strong></NuxtLink></div></section>
-<section class="games-section"><div class="section-title"><h2><Sparkles :size="24"/> Փորձիր քո գիտելիքները</h2></div><div class="games-grid"><NuxtLink prefetch-on="interaction" v-for="g in games" :key="g.id" :to="'/games/'+g.id" class="game-card" :class="'game-'+g.tone" :style="{ '--card-accent': gameAccents[g.id] }"><img :src="optimizedImage('/images/'+g.id+'-art.jpg')" :alt="g.name"/><div class="game-copy"><h3>{{g.name}}</h3><p>{{g.desc}}</p><span class="game-play">{{g.button}} <ArrowRight :size="17"/></span></div></NuxtLink></div></section>
+<div class="shell home-content"><section class="subject-section" aria-labelledby="home-encyclopedia-title"><div class="section-title"><h2 id="home-encyclopedia-title"><NuxtLink prefetch-on="interaction" to="/subjects" class="encyclopedia-heading-link"><BookOpen :size="23" /> Հանրագիտարան <ArrowRight :size="19" /></NuxtLink></h2></div><div class="home-subject-grid"><NuxtLink prefetch-on="interaction" v-for="s in tiles" :key="s.slug" :to="'/subjects/'+s.slug" class="subject-tile" :style="{ '--card-accent': s.accent }"><CardVideo compact v-if="s.media.video" :src="s.media.video" :poster="s.media.poster" /><img v-else :src="s.img" :srcset="imageSources(s.img,'tile')" sizes="(max-width:540px) 45vw, (max-width:1100px) 23vw, 160px" :alt="s.name" loading="lazy" decoding="async"/><span class="subject-emblem" aria-hidden="true"><component :is="s.icon" :size="17" :stroke-width="1.9" /></span><strong :title="s.name">{{s.label}}</strong></NuxtLink></div></section>
+<section class="games-section"><div class="section-title"><h2><Sparkles :size="24"/> Փորձիր քո գիտելիքները</h2></div><div class="games-grid"><NuxtLink prefetch-on="interaction" v-for="g in games" :key="g.id" :to="'/games/'+g.id" class="game-card" :class="'game-'+g.tone" :style="{ '--card-accent': gameAccents[g.id] }"><img :src="optimizedImage('/images/'+g.id+'-art.jpg')" :srcset="imageSources(optimizedImage('/images/'+g.id+'-art.jpg'))" sizes="(max-width:800px) 80vw, 390px" :alt="g.name" loading="lazy" decoding="async"/><div class="game-copy"><h3>{{g.name}}</h3><p>{{g.desc}}</p><span class="game-play">{{g.button}} <ArrowRight :size="17"/></span></div></NuxtLink></div></section>
 <section class="discovery-grid"><div class="discovery-column">
   <div class="section-title">
     <h2><NuxtLink prefetch-on="interaction" to="/facts" class="encyclopedia-heading-link"><Sparkles :size="22" /> Հետաքրքիր փաստեր <ArrowRight :size="18" /></NuxtLink></h2>
   </div>
   <article v-if="featuredFact" class="discovery-card fact-highlight">
-    <img src="/images/optimized/home-fact-earth-b63bcdb1.webp" alt="Երկիր մոլորակը՝ թվային ցանցի կապերով" width="900" height="502" loading="lazy" decoding="async" />
+    <img src="/images/optimized/home-fact-earth-b63bcdb1.webp" :srcset="imageSources('/images/optimized/home-fact-earth-b63bcdb1.webp')" sizes="(max-width:800px) 90vw, 420px" alt="Երկիր մոլորակը՝ թվային ցանցի կապերով" width="900" height="502" loading="lazy" decoding="async" />
     <div class="discovery-copy">
       <span class="fact-eyebrow">COGNITIO · Գիտե՞ս, որ...</span>
       <h3>{{ featuredFact.title }}</h3>

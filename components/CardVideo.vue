@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { attachPreview, preparePreview } from '../utils/cardPreview'
-
-const props = defineProps<{ src: string; poster: string }>()
+const props = defineProps<{ src: string; poster: string; compact?:boolean }>()
 const video = ref<HTMLVideoElement | null>(null)
 const completed = ref(false)
 const replayFrame = ref<HTMLCanvasElement | null>(null)
@@ -11,9 +9,6 @@ let frameCallback: number | undefined
 let card: HTMLElement | null = null
 let observer: IntersectionObserver | undefined
 let visible = false
-let canPrepare = false
-let stopPreparing: (() => void) | undefined
-let releasePreview: (() => void) | undefined
 let hovered = false
 let focused = false
 let disposed = false
@@ -24,12 +19,6 @@ function shouldPlay() {
 function updatePlayback() {
   const element = video.value
   if (!element) return
-  if (canPrepare && !disposed && !document.hidden && !hovered && !focused && !element.getAttribute('src') && canHover()) {
-    stopPreparing ??= preparePreview(props.src)
-  } else {
-    stopPreparing?.()
-    stopPreparing = undefined
-  }
   const version = ++playbackVersion
   if (frameCallback !== undefined) element.cancelVideoFrameCallback?.(frameCallback)
   frameCallback = undefined
@@ -41,7 +30,7 @@ function updatePlayback() {
     element.pause()
     // Release a request abandoned while the pointer crossed another card.
     // Once metadata arrives, retain the media and the user's place in it.
-    if (!releasePreview && element.readyState === 0 && element.getAttribute('src')) {
+    if (element.readyState === 0 && element.getAttribute('src')) {
       element.removeAttribute('src')
       element.preload = 'none'
       element.load()
@@ -55,20 +44,7 @@ function updatePlayback() {
   element.playsInline = true
   if (!element.getAttribute('src')) {
     element.preload = 'auto'
-    releasePreview = attachPreview(element, props.src, () => {
-      releasePreview = undefined
-      if (disposed) return
-      posterVisible.value = true
-      if (shouldPlay()) {
-        element.src = props.src
-        updatePlayback()
-      } else {
-        element.removeAttribute('src')
-        element.preload = 'none'
-        element.load()
-      }
-    })
-    if (!releasePreview) element.src = props.src
+    element.src = props.src
   }
   void element.play().then(() => {
     if (version !== playbackVersion) return
@@ -148,9 +124,8 @@ onMounted(() => {
       const entry = entries[entries.length - 1]
       if (!entry) return
       visible = entry.isIntersecting && entry.intersectionRatio >= .1
-      canPrepare = visible && entry.intersectionRatio >= .25
       updatePlayback()
-    }, { threshold: [0, .1, .25] })
+    }, { threshold: [0, .1] })
     observer.observe(video.value)
   } else visible = true
   // Hydration can attach listeners after the mouse has already entered the card.
@@ -167,8 +142,6 @@ onBeforeUnmount(() => {
   card?.removeEventListener('focusout', focusOut)
   document.removeEventListener('visibilitychange', updatePlayback)
   video.value?.pause()
-  stopPreparing?.()
-  releasePreview?.()
 })
 </script>
 
@@ -176,7 +149,9 @@ onBeforeUnmount(() => {
   <div class="card-video" aria-hidden="true">
     <video ref="video" muted playsinline loop @loadeddata="showFirstFrame" @playing="showFirstFrame" @ended="finishPlayback" preload="none" tabindex="-1" />
     <Transition name="poster">
-      <img v-if="posterVisible" class="video-poster" :src="poster" alt="" loading="lazy" decoding="async" />
+      <img v-if="posterVisible" class="video-poster" :src="poster" :srcset="imageSources(poster,compact?'tile':'card')"
+        :sizes="compact?'(max-width:540px) 45vw, (max-width:1100px) 23vw, 160px':'(max-width:850px) 48vw, (max-width:1240px) 24vw, 300px'"
+        alt="" loading="lazy" decoding="async" />
     </Transition>
     <canvas ref="replayFrame" class="replay-frame" :class="{ 'is-holding': holdingLastFrame }" />
   </div>

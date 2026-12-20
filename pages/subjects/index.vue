@@ -71,7 +71,9 @@ function imageForSubject(slug: string): string {
         :style="{ '--card-accent': cardTheme(subject.slug).color }"
       >
         <CardVideo v-if="categoryMedia(subject,imageForSubject(subject.slug)).video" :src="categoryMedia(subject,imageForSubject(subject.slug)).video" :poster="categoryMedia(subject,imageForSubject(subject.slug)).poster" />
-        <img v-else :src="imageForSubject(subject.slug)" :alt="subject.name" loading="lazy" decoding="async" width="640" height="360">
+        <img v-else :src="imageForSubject(subject.slug)" :srcset="imageSources(imageForSubject(subject.slug))"
+          sizes="(max-width:850px) 48vw, (max-width:1240px) 24vw, 300px"
+          :alt="subject.name" loading="lazy" decoding="async" width="640" height="360">
         <span class="encyclopedia-tile-shade" aria-hidden="true" />
         <span class="encyclopedia-emblem" aria-hidden="true"><component :is="cardTheme(subject.slug).icon" :size="19" /></span>
         <span class="encyclopedia-tile-name"><span>{{ subject.shortName || subject.name }} · {{ articleCounts?.[subject.slug]||0 }} նյութ</span><span aria-hidden="true">→</span></span>

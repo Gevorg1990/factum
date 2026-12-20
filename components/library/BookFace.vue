@@ -23,7 +23,8 @@ watchPostEffect(onCleanup => {
 
 <template>
   <span ref="frame" class="book-face">
-    <img :src="src" :alt="alt" :loading="loading" decoding="async" :style="{transform}" :class="{projected:transform}"/>
+    <img :src="src" :srcset="loading==='lazy' ? imageSources(src,'small') : undefined" sizes="(max-width:600px) 35vw, 145px"
+      :alt="alt" :loading="loading" decoding="async" :style="{transform}" :class="{projected:transform}"/>
   </span>
 </template>
 

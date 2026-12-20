@@ -93,7 +93,7 @@ useHead({ title: 'Հայ հայտնիներ — COGNITIO', meta: [{ name: 'descr
       <template v-else-if="!failed">Ցուցադրված է {{ visible.length }} / {{ total }} գործիչ</template>
     </p>
     <div id="people-list" :aria-busy="busy" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <NuxtLink v-for="person in visible" :key="person.id" :to="'/people/' + person.id" class="panel card-hover overflow-hidden">
+      <NuxtLink v-for="person in visible" prefetch-on="interaction" :key="person.id" :to="'/people/' + person.id" class="panel card-hover overflow-hidden">
         <PersonPortrait :person="person" size="large" />
         <div class="p-4">
           <h2 class="text-lg font-bold">{{ person.name }}</h2>

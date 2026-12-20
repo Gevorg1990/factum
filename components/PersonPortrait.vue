@@ -40,6 +40,8 @@ watch(portraitUrl, () => { failed.value = false })
         class="portrait-image"
         :style="windowStyle?.image"
         :src="portraitUrl"
+        :srcset="windowStyle || size==='biography' ? undefined : imageSources(portraitUrl, size==='small'?'small':'card')"
+        :sizes="size==='small' ? '112px' : '(max-width:639px) 90vw, (max-width:1023px) 46vw, 320px'"
         :alt="person.name + ' — դիմանկար'"
         loading="lazy"
         decoding="async"

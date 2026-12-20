@@ -57,6 +57,9 @@ useSavedScroll(() => route.hash === '#saved-article' ? 'saved-article' : undefin
           v-if="question.image || isAtomArticle"
           class="article-content-image"
           :src="question.image || '/images/physics-art.jpg'"
+          :srcset="imageSources(question.image,'article')"
+          sizes="(max-width:820px) 93vw, 780px"
+          decoding="async"
           :alt="question.image ? question.title : 'Ատոմի լուսարձակող գիտական գեղարվեստական պատկեր'"
           loading="lazy"
         >
@@ -117,7 +120,7 @@ useSavedScroll(() => route.hash === '#saved-article' ? 'saved-article' : undefin
         <section v-for="section in question.sections" :key="section.title" class="atom-article-section">
           <h2>{{ section.title }}</h2>
           <p>{{ section.text }}</p>
-          <img v-if="section.image" :src="section.image" :alt="section.title || question.title" class="article-content-image" loading="lazy" decoding="async">
+          <img v-if="section.image" :src="section.image" :srcset="imageSources(section.image,'article')" sizes="(max-width:820px) 93vw, 780px" :alt="section.title || question.title" class="article-content-image" loading="lazy" decoding="async">
         </section>
         <section v-if="question.example" class="atom-article-section encyclopedia-example">
           <h2>Օրինակով հասկանանք</h2>

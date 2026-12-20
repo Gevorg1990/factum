@@ -19,7 +19,10 @@ export async function currentUser(event: H3Event) {
   const token = getCookie(event, 'factum-session')
   if (!token) return null
   const digest = tokenHash(token)
-  const scope = event.context.nitro ?? event.context
+  // Nitro passes the parent request context to its in-process fetch adapter.
+  // This object is created by the server and cannot come from HTTP headers.
+  const request = event.node.req as typeof event.node.req & { __unenv__?:{ nitro?:object } }
+  const scope = request.__unenv__?.nitro ?? event.context.nitro ?? event.context
   const existing = requestUsers.get(scope)
   if (existing?.digest === digest) return existing.user
   const user = findSessionUser(digest)

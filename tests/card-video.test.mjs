@@ -189,7 +189,7 @@ test('only explicitly marked small first fragments qualify for prefetch',()=>{
 })
 
 for(const mode of ['desktop','touch','saveData','2g','hidden','quick scroll']){
- test('preview range loading on '+mode,async t=>{
+ test('no video bytes before interaction on '+mode,async t=>{
   const {observe,video,plays}=setup(t,false,{src:clip+mode,touch:mode==='touch',deferObserver:true})
   window.MediaSource={isTypeSupported:()=>true}
   const calls=[]
@@ -204,7 +204,7 @@ for(const mode of ['desktop','touch','saveData','2g','hidden','quick scroll']){
   observe([{isIntersecting:true,intersectionRatio:1}])
   if(mode==='quick scroll')observe([{isIntersecting:false,intersectionRatio:0}])
   await new Promise(resolve=>setTimeout(resolve,170))
-  assert.deepEqual(calls,mode==='desktop'?[[clip+mode,'bytes=0-30099','low']]:[])
+  assert.deepEqual(calls,[])
   assert.equal(plays.length,0)
   assert.equal(video.src,'')
  })

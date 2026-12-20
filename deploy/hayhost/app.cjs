@@ -4,6 +4,7 @@ const path = require('node:path')
 const { createServer } = require('node:http')
 const { createHash, createHmac, randomBytes, timingSafeEqual } = require('node:crypto')
 const { pathToFileURL } = require('node:url')
+const { imageWidth, selectImage } = require('./images.cjs')
 const soon=fs.readFileSync(path.join(__dirname,'soon.html'))
 
 // The private worker and credentials live outside the web root and all releases.
@@ -71,18 +72,21 @@ function takeGrant(headers,expected) {
   if(!parts || Number(parts[1]) <= Date.now()/1000) return false
   return timingSafeEqual(Buffer.from(parts[3],'hex'),signGrant(parts[1]+'.'+parts[2],expected))
 }
-async function media(req, res, key) {
-  if (!['GET','HEAD'].includes(req.method) || !/^factum\/(?:[\w-]+\/)*[\w-]+\.(webp|mp3|mp4)$/.test(key)) {
+async function media(req, res, key, width) {
+  if (!['GET','HEAD'].includes(req.method) || (!width && !/^factum\/(?:[\w-]+\/)*[\w-]+\.(webp|mp3|mp4)$/.test(key))) {
     res.writeHead(404).end(); return
   }
-  const file=path.join(process.env.FACTUM_MEDIA_DIR,key)
-  const stat=await fs.promises.stat(file).catch(()=>null)
+  const root=process.env.FACTUM_MEDIA_DIR
+  const source=path.join(key.startsWith('images/') ? path.join(__dirname,'public') : root,key)
+  const stat=await fs.promises.stat(source).catch(()=>null)
   if (!stat?.isFile()) { res.writeHead(404).end(); return }
-  const size=stat.size
+  const {file,size}=width
+    ? await selectImage(path.join(path.dirname(root),'image-cache'),source,key,stat,width)
+    : {file:source,size:stat.size}
   let start=0,end=size-1
   const headers={
     'Content-Type':{webp:'image/webp',mp3:'audio/mpeg',mp4:'video/mp4'}[key.split('.').at(-1)],
-    'Cache-Control':'private, max-age=86400, immutable',
+    'Cache-Control':key.startsWith('factum/')&&key.endsWith('.webp')?'private, max-age=2592000, immutable':'private, max-age=86400, immutable',
     'X-Content-Type-Options':'nosniff','Accept-Ranges':'bytes'
   }
   if(req.headers.range){
@@ -137,8 +141,9 @@ function protect(handler, expected, revision) {
       return
     }
     try {
-      const key = req.url.split('?')[0].slice(1)
-      if(key.startsWith('factum/')) await media(req,res,key)
+      const key = pathOnly.slice(1)
+      const width=imageWidth(key,req.url.slice(pathOnly.length+1))
+      if(key.startsWith('factum/') || width) await media(req,res,key,width)
       else await handler(req,res)
     } catch {
       if (!res.headersSent) res.writeHead(500)

@@ -3,6 +3,14 @@ import assert from 'node:assert/strict'
 import { gunzipSync } from 'node:zlib'
 import { encodePage } from '../server/utils/pageEncoding'
 import { publishedPage, clearPublishedPages } from '../server/utils/publishedPages'
+import { imageSources } from '../utils/imageSources'
+
+test('Image hints leave external and unsupported URLs alone',()=>{
+  assert.equal(imageSources('https://example.org/art.webp'),undefined)
+  assert.equal(imageSources('/factum/book.webp?key=123'),undefined)
+  assert.equal(imageSources('/factum/a.mp4'),undefined)
+  assert.match(imageSources('https://cognitio.am/factum/photo.webp','small')!,/\?cw=160 160w, .*\?cw=320 320w$/)
+})
 
 test('HTML compression preserves Armenian content and respects the client',async()=>{
   const html = '<h1>Գիտելիքի աշխարհ</h1>'.repeat(300)

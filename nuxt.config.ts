@@ -8,7 +8,15 @@ export default defineNuxtConfig({
   modules: ['@nuxtjs/tailwindcss', '@pinia/nuxt'],
   css: ['~/assets/css/main.css'],
   // Let browsers reuse the fingerprinted styles across pages on HayHost.
-  ...(process.env.NITRO_PRESET === 'node-listener' ? { features: { inlineStyles:false } } : {}),
+  ...(process.env.NITRO_PRESET === 'node-listener' ? {
+    features: { inlineStyles:false },
+    hooks: {
+      'build:manifest': manifest => {
+        // Preload the current view. Other routes can load on link interaction.
+        for (const chunk of Object.values(manifest)) chunk.prefetch=false
+      },
+    },
+  } : {}),
   nitro: {
     ...(process.env.NITRO_PRESET === 'node-listener' ? {
       serveStatic:true, compressPublicAssets:{ gzip:true, brotli:false }
