@@ -1,3 +1,5 @@
+import {Prisma} from '@prisma/client'
+import {localRows} from '../utils/mariaQuery'
 import { getSearchTerms } from '~/utils/searchTerms'
 import { getSearchSubject } from '~/utils/searchSubjects'
 import { searchRecords, type SearchRecord } from '~/utils/searchRecords'
@@ -33,7 +35,7 @@ export default defineEventHandler(async event=>{
 
  const offset=Math.max(0,Math.min(10000,Number.parseInt(String(getQuery(event).offset||'0'),10)||0))
  const limit=Math.max(1,Math.min(50,Number.parseInt(String(getQuery(event).limit||'20'),10)||20))
- const {databaseEnabled,db}=await import('../utils/db')
+ const {databaseEnabled,db,usingMaria}=await import('../utils/db')
  const hasDatabase=databaseEnabled()
  const searchable=hasDatabase?records:[...records,...localBookRecords,...localGallerySearchRecords]
  const local=searchRecords(searchable,terms,searchable.length)
@@ -42,7 +44,21 @@ export default defineEventHandler(async event=>{
   // A locally indexed biography or monument may outlive its CMS profile.
   // Check only the matching profile keys, without reading the biographies.
   const personKeys=[...new Set(local.filter(item=>item.url.startsWith('/people/')).map(item=>item.url.slice(8)))]
-  const [rows,bookRows,galleryRecords,profiles]=prefixQuery ? await Promise.all([
+  const words=terms.map(s=>s.replace(/[^\p{L}\p{N}]/gu,'')).filter(Boolean)
+  const booleanSearch=words.map(s=>s+'*').join(' ')
+  const [rows,bookRows,galleryRecords,profiles]=usingMaria&&words.length ? await Promise.all([
+   localRows<{kind:string;key:string;data:Record<string,string>}>(Prisma.sql`
+      SELECT kind,c.key,JSON_OBJECT('title',pubTitle,'name',JSON_VALUE(publishedData,'$.name'),
+        'answer',JSON_VALUE(publishedData,'$.answer'),'bio',JSON_VALUE(publishedData,'$.bio'),'text',JSON_VALUE(publishedData,'$.text')) AS data
+      FROM Content c WHERE publishedData IS NOT NULL AND kind IN ('ARTICLE','PERSON','FACT','EVENT','CATEGORY','PAGE','VIDEO')
+        AND MATCH(searchText) AGAINST(${booleanSearch} IN BOOLEAN MODE) LIMIT 500`,['data']),
+   localRows<{key:string;title:string;author:string}>(Prisma.sql`SELECT c.key,pubTitle AS title,pubAuthor AS author FROM Content c
+     WHERE kind='BOOK' AND publishedData IS NOT NULL AND (${Prisma.join(words.map(term=>Prisma.sql`
+       LOCATE(LOWER(${term}),LOWER(CONCAT_WS(' ',pubTitle,pubAuthor)))>0`),' OR ')}) LIMIT 500`),
+   publishedGallerySearchRecords(query,terms),
+   personKeys.length?localRows<{key:string}>(Prisma.sql`SELECT c.key FROM Content c WHERE kind='PERSON' AND c.key IN (${Prisma.join(personKeys)})
+     AND publishedData IS NOT NULL AND publishedData<>'null'`):[],
+  ]) : prefixQuery ? await Promise.all([
    db.$queryRaw<any[]>`SELECT kind, key, "publishedData" AS data FROM "Content" WHERE "publishedData" IS NOT NULL AND kind IN ('ARTICLE','PERSON','FACT','EVENT','CATEGORY','PAGE','VIDEO') AND to_tsvector('simple', "publishedData"::text) @@ to_tsquery('simple', ${prefixQuery}) LIMIT 500`,
    db.$queryRaw<{key:string;title:string;author:string}[]>`SELECT key, "publishedData"->>'title' AS title, "publishedData"->>'author' AS author FROM "Content" WHERE kind = 'BOOK' AND "publishedData" IS NOT NULL AND "publishedData" <> 'null'::jsonb AND to_tsvector('simple', coalesce("publishedData"->>'title','') || ' ' || coalesce("publishedData"->>'author','')) @@ to_tsquery('simple', ${prefixQuery}) LIMIT 500`,
    publishedGallerySearchRecords(query,terms),

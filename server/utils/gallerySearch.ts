@@ -1,8 +1,9 @@
+import {localRows,visibleArt,searchCollation} from './mariaQuery'
 import {Prisma} from '@prisma/client'
 import {visibleGalleryArtworks} from '../../data/art/gallery'
 import {galleryHiddenSculptureIds} from '../../utils/art/galleryLayout'
 import type {SearchRecord} from '../../utils/searchRecords'
-import {db} from './db'
+import { usingMaria, db } from './db'
 
 type ArtworkMatch={id:string;title:string;originalTitle:string;creator:string;date:string}
 const subject={name:'Պատկերասրահ',url:'/art'}
@@ -34,6 +35,7 @@ const publicArtworks=Prisma.sql`
   AND key NOT IN (${Prisma.join(galleryHiddenSculptureIds)})
 `
 export {publicArtworks}
+export const localArtFilter=visibleArt(galleryHiddenSculptureIds)
 
 export async function publishedGallerySearchRecords(query:string,terms:string[]):Promise<SearchRecord[]>{
   const patterns=terms.map(term=>term.length<3
@@ -41,6 +43,22 @@ export async function publishedGallerySearchRecords(query:string,terms:string[])
     : `%${escapeGallerySearch(term)}%`)
   if(!patterns.length)return []
   const phrasePrefix=escapeGallerySearch(query)+'%'
+  if(usingMaria){
+    const creator=Prisma.sql`JSON_VALUE(publishedData,'$.creator') ${searchCollation}`
+    const original=Prisma.sql`JSON_VALUE(publishedData,'$.originalTitle') ${searchCollation}`
+    const title=Prisma.sql`pubTitle ${searchCollation}`
+    const creators=Prisma.join(patterns.map(p=>Prisma.sql`${creator} LIKE ${p}`),' OR ')
+    const matches=Prisma.join(patterns.map(p=>Prisma.sql`(${title} LIKE ${p} OR ${original} LIKE ${p} OR ${creator} LIKE ${p})`),' OR ')
+    const [works,artists]=await Promise.all([
+      localRows<ArtworkMatch>(Prisma.sql`SELECT c.key AS id,pubTitle AS title,${original} AS originalTitle,
+        ${creator} AS creator,JSON_VALUE(publishedData,'$.date') AS date
+        FROM Content c WHERE ${localArtFilter} AND (${matches})
+        ORDER BY (${title} LIKE ${phrasePrefix} OR ${original} LIKE ${phrasePrefix}) DESC,pubTitle,c.key LIMIT 200`),
+      localRows<{creator:string}>(Prisma.sql`SELECT ${creator} AS creator FROM Content c WHERE ${localArtFilter}
+        AND (${creators}) GROUP BY creator ORDER BY (creator LIKE ${phrasePrefix}) DESC,creator LIMIT 100`),
+    ])
+    return [...artists.map(row=>galleryArtistSearchRecord(row.creator)),...works.map(galleryArtworkSearchRecord)]
+  }
   const creatorMatch=Prisma.join(patterns.map(pattern=>Prisma.sql`"publishedData"->>'creator' ILIKE ${pattern} ESCAPE chr(92)`),' OR ')
   const artworkMatch=Prisma.join(patterns.map(pattern=>Prisma.sql`(
     "publishedData"->>'title' ILIKE ${pattern} ESCAPE chr(92)

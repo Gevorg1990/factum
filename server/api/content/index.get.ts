@@ -1,8 +1,9 @@
+import {localRows} from '../../utils/mariaQuery'
 import { aliasIdsForTerm, matchesDirectoryTerm, normalizeDirectoryTerm } from '../../utils/personDirectorySearch'
 import { z } from 'zod'
 import { Prisma } from '@prisma/client'
 import { kindSchema } from '../../../shared/cms'
-import { db, databaseEnabled } from '../../utils/db'
+import { usingMaria, db, databaseEnabled } from '../../utils/db'
 import { publishedPage } from '../../utils/publishedPages'
 // A circular sample includes new additions without fetching the catalog or sorting by random().
 async function carouselSample(fields: Prisma.Sql, where: Prisma.Sql, limit: number) {
@@ -14,6 +15,31 @@ async function carouselSample(fields: Prisma.Sql, where: Prisma.Sql, limit: numb
     SELECT ${fields} FROM "Content" WHERE ${where} AND "sampleKey" < ${pivot}
     ORDER BY "sampleKey" LIMIT (${limit} - (SELECT count(*) FROM sampled))
   )`
+}
+
+async function localSample(fields:Prisma.Sql,where:Prisma.Sql,limit:number,json:string[]) {
+  const pivot=Math.random()
+  const sample=(side:Prisma.Sql,take:number)=>localRows<Prisma.JsonObject>(Prisma.sql`
+    SELECT ${fields} FROM Content c WHERE ${where} AND ${side} ORDER BY sampleKey LIMIT ${take}`,json)
+  const head=await sample(Prisma.sql`sampleKey>=${pivot}`,limit)
+  return head.length===limit?head:head.concat(await sample(Prisma.sql`sampleKey<${pivot}`,limit-head.length))
+}
+
+async function localContent(kind:string,key:string|undefined,armenian:boolean,field:string|undefined,subject:string|undefined,q:string,page:number,limit:number){
+  const filter=subject&&field
+    ?kind==='ARTICLE'?Prisma.sql` AND pubSubject=${subject} AND pubListed=1`
+      :kind==='GAME'?Prisma.sql` AND pubMode=${subject}`
+      :Prisma.sql` AND JSON_VALUE(publishedData,${'$.'+field})=${subject}`
+    :Prisma.empty
+  const where=Prisma.sql`kind=${kind} AND publishedData IS NOT NULL AND publishedData<>'null'
+    ${key?Prisma.sql`AND c.key=${key}`:Prisma.empty} ${armenian?Prisma.sql`AND pubArmenian=1`:Prisma.empty}
+    ${filter} ${q?Prisma.sql`AND LOCATE(LOWER(${q}),LOWER(JSON_VALUE(publishedData,${kind==='PERSON'?'$.name':'$.title'})))>0`:Prisma.empty}`
+  const [items,total]=await Promise.all([
+    localRows<{key:string;publishedData:Prisma.JsonValue}>(Prisma.sql`SELECT c.key,publishedData FROM Content c WHERE ${where}
+      ORDER BY c.key LIMIT ${limit} OFFSET ${(page-1)*limit}`,['publishedData']),
+    key&&page===1?undefined:localRows<{n:number}>(Prisma.sql`SELECT COUNT(*) AS n FROM Content c WHERE ${where}`,[],['n'])
+  ])
+  return [items,total?.[0]?.n] as const
 }
 
 function publicProfile(data: Prisma.JsonValue) {
@@ -80,6 +106,10 @@ async function readContent(query:ReturnType<typeof getQuery>) {
     const rows=local.filter(x=>x.kind===kind&&(!armenian||x.data.isArmenian===true)&&(!key||x.key===key)&&(!(kind==='ARTICLE'&&subject)||x.data.listed!==false)&&(!subject||!field||x.data[field]===subject)&&(!q||x.title.toLowerCase().includes(q.toLowerCase())))
     return {items:rows.slice((page-1)*limit,page*limit).map(x=>kind==='PERSON'?publicProfile(x.data):x.data),total:rows.length,page,limit,source:'files'}
   }
+  if (usingMaria && sampleFacts) {
+    const rows = await localSample(Prisma.sql`publishedData AS data`,Prisma.sql`kind='FACT' AND publishedData IS NOT NULL AND publishedData<>'null'`,limit,['data'])
+    return {items:rows.map(r=>r.data),source:'database'}
+  }
   if (sampleFacts) {
     const rows = await carouselSample(Prisma.sql`"publishedData" AS data`,
       Prisma.sql`kind = 'FACT' AND "publishedData" IS NOT NULL AND "publishedData" <> 'null'::jsonb`, limit)
@@ -90,6 +120,25 @@ async function readContent(query:ReturnType<typeof getQuery>) {
     // Avoid moving the complete biography archive (including works and document metadata)
     // through the application for a grid of names and portraits.
     const featured = query.view === 'featured'
+    if(usingMaria) {
+      const where=Prisma.sql`kind='PERSON' AND pubArmenian=1
+        ${category?Prisma.sql`AND JSON_VALUE(publishedData,'$.category')=${category}`:Prisma.empty}
+        ${term?Prisma.sql`AND (${aliasIds.length?Prisma.sql`c.key IN (${Prisma.join(aliasIds)}) OR`:Prisma.empty}
+          LOCATE(${term},LOWER(CONCAT_WS(' ',JSON_VALUE(publishedData,'$.name'),JSON_VALUE(publishedData,'$.role'),JSON_EXTRACT(publishedData,'$.works'))))>0)`:Prisma.empty}`
+      const fields=Prisma.sql`c.key AS id,JSON_VALUE(publishedData,'$.name') AS name,
+        JSON_VALUE(publishedData,'$.portrait') AS portrait,JSON_EXTRACT(publishedData,'$.portraitFrame') AS portraitFrame,
+        JSON_VALUE(publishedData,'$.years') AS years,JSON_VALUE(publishedData,'$.role') AS role,
+        JSON_VALUE(publishedData,'$.category') AS category,
+        ${featured||carousel?Prisma.sql`JSON_VALUE(publishedData,'$.bio')`:Prisma.sql`''`} AS bio`
+      if(carousel)return {items:await localSample(fields,where,limit,['portraitFrame']),source:'database'}
+      const [items,counts,groups]=await Promise.all([
+        localRows<Prisma.JsonObject>(Prisma.sql`SELECT ${fields} FROM Content c WHERE ${where} ORDER BY c.key LIMIT ${limit} OFFSET ${(page-1)*limit}`,['portraitFrame']),
+        localRows<{total:number}>(Prisma.sql`SELECT COUNT(*) AS total FROM Content c WHERE ${where}`,[],['total']),
+        directory&&!category&&!term&&page===1 ? localRows<{category:string}>(Prisma.sql`
+          SELECT DISTINCT JSON_VALUE(publishedData,'$.category') AS category FROM Content c WHERE ${where} ORDER BY category`):undefined
+      ])
+      return {items,total:counts[0]?.total??0,categories:groups?.map(r=>r.category).filter(Boolean),page,limit,source:'database'}
+    }
     const where = Prisma.sql`kind = 'PERSON' AND "publishedData" @> '{"isArmenian":true}'::jsonb
       ${category ? Prisma.sql`AND "publishedData"->>'category' = ${category}` : Prisma.empty}
       ${term ? Prisma.sql`AND (key = ANY(${aliasIds}::text[]) OR strpos(translate(lower(concat_ws(' ',
@@ -116,9 +165,11 @@ async function readContent(query:ReturnType<typeof getQuery>) {
     return { items, total: counts[0]?.total ?? 0, categories:counts[0]?.categories, page, limit, source:'database' }
   }
   const where:Prisma.ContentWhereInput={...(kind==='ARTICLE'&&subject?{NOT:{publishedData:{path:['listed'],equals:false}}}:{}),...(armenian?{AND:[{publishedData:{path:['isArmenian'],equals:true}}]}:{}),kind,publishedData:{not:Prisma.DbNull},...(key?{key}:{}),...(subject&&field?{AND:[{publishedData:{path:[field],equals:subject}}]}:{}),...(q?{publishedData:{path:[kind==='PERSON'?'name':'title'],string_contains:q}}:{})}
-  const selection=db.content.findMany({where,orderBy:{key:'asc'},take:limit,skip:(page-1)*limit,select:{key:true,publishedData:true}})
+  const selection=usingMaria?undefined:db.content.findMany({where,orderBy:{key:'asc'},take:limit,skip:(page-1)*limit,select:{key:true,publishedData:true}})
   // A (kind, key) pair has at most one row. The first page gives the count too.
-  const [rows,count]=await Promise.all([selection,key&&page===1 ? undefined : db.content.count({where})])
+  const [rows,count]=usingMaria
+    ? await localContent(kind,key,armenian,field,subject,q,page,limit)
+    : await Promise.all([selection!,key&&page===1 ? undefined : db.content.count({where})])
   const total=count??rows.length
   const items = rows.map(({ key, publishedData }) => {
     if (kind === 'PERSON') return publicProfile(publishedData)

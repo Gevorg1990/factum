@@ -1,5 +1,5 @@
 import { hasHostMedia, hostOrigin, previousOrigin } from './hostMedia'
-import type { ContentKind, Prisma } from '@prisma/client'
+import { Prisma, type ContentKind } from '@prisma/client'
 
 function object(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
@@ -24,6 +24,11 @@ export async function classifyContentImages(tx: Prisma.TransactionClient, kind: 
     for (const url of [...urls]) {
       if (url.startsWith(hostOrigin + '/factum/')) urls.push(previousOrigin + url.slice(hostOrigin.length))
     }
+  }
+  if(process.env.FACTUM_DB_DRIVER==='mariadb'){
+    await tx.$executeRaw`UPDATE Media SET sections=JSON_ARRAY_APPEND(sections,'$',${kind})
+      WHERE url IN (${Prisma.join(urls)}) AND NOT JSON_CONTAINS(sections,JSON_QUOTE(${kind}))`
+    return
   }
   await tx.$executeRaw`
     UPDATE "Media"

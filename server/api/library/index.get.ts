@@ -1,3 +1,4 @@
+import {localRows} from '../../utils/mariaQuery'
 import {z} from 'zod'
 import {libraryPageSize} from '../../../utils/library/hallPages'
 import {bookSearchTerms,bookSearchText} from '../../../utils/library/search'
@@ -5,7 +6,7 @@ import {Prisma} from '@prisma/client'
 import {bookMetadata,hallBookMetadata} from '../../utils/libraryMetadata'
 import {libraryBooks,libraryTopics,type LibraryBook} from '../../../data/library/catalog'
 import {chamberBookIds} from '../../../shared/chamberProgress'
-import {db,databaseEnabled} from '../../utils/db'
+import { usingMaria, db, databaseEnabled } from '../../utils/db'
 import {publishedPage} from '../../utils/publishedPages'
 const knownCoverAccents:Record<string,string>={cinderella:'#9b8a72','hansel-gretel':'#c95778','little-match-girl':'#8e8175'}
 const priorityBookIds=new Set<string>(chamberBookIds)
@@ -17,6 +18,22 @@ export default defineEventHandler(async event=>{
  setHeader(event,'Cache-Control','private, no-store')
  return publishedPage('library',query,()=>readLibrary(query))
 })
+
+async function localBooks(terms:string[],id:string|undefined,hall:boolean,limit:number,offset:number) {
+ const text=Prisma.sql`REPLACE(LOWER(CONCAT_WS(' ',c.pubTitle,c.pubAuthor)),'եւ','և')`
+ const match=terms.length?Prisma.sql` AND ${Prisma.join(terms.map(s=>Prisma.sql`LOCATE(${s},${text}) > 0`),' AND ')}`:Prisma.empty
+ const where=Prisma.sql`kind='BOOK' AND publishedData IS NOT NULL AND bookCard IS NOT NULL
+    ${id?Prisma.sql` AND c.key=${id}`:match}`
+ const fields=hall
+  ? Prisma.sql`JSON_REMOVE(bookCard,'$.source','$.edition','$.coverCredit','$.coverLicense','$.coverSource','$.textLicense','$.rightsConfirmed','$.creatorPersonId')`
+  : Prisma.sql`JSON_REMOVE(bookCard,'$.shelfPreview')`
+ return Promise.all([
+   localRows<BookRow>(Prisma.sql`SELECT c.key, ${fields} AS metadata FROM Content c WHERE ${where}
+     ORDER BY (c.key IN (${Prisma.join([...chamberBookIds])})) DESC,c.key
+     LIMIT ${id?1:limit} OFFSET ${id?0:offset}`,['metadata']),
+   id?undefined:localRows<{total:number}>(Prisma.sql`SELECT COUNT(*) AS total FROM Content c WHERE ${where}`,[],['total'])
+ ])
+}
 
 async function readLibrary(query:ReturnType<typeof getQuery>){
  const parsed=z.coerce.number().int().min(1).max(100000).safeParse(query.page??1)
@@ -50,7 +67,9 @@ async function readLibrary(query:ReturnType<typeof getQuery>){
   ? Prisma.sql`${published} AND ${Prisma.join(terms.map(term=>Prisma.sql`strpos(${searchText},${term})>0`),' AND ')}`
   : published
  // The reader retrieves the text and audio metadata separately.
- const [rows,count]=selectedId
+ const [rows,count]=usingMaria
+  ? await localBooks(terms,selectedId?.data,hall,limit,offset)
+  : selectedId
   ? [await db.$queryRaw<BookRow[]>`
       SELECT key,${projection} AS metadata FROM "Content"
       WHERE ${publishedBooks} AND key = ${selectedId.data} LIMIT 1

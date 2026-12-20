@@ -1,8 +1,14 @@
-import { db, databaseEnabled } from '../utils/db'
+import {Prisma} from '@prisma/client'
+import {localRows} from '../utils/mariaQuery'
+import { usingMaria, db, databaseEnabled } from '../utils/db'
 
 const questionGroups = defineCachedFunction(async (): Promise<string[][]> => {
   if (databaseEnabled()) {
-    const rows = await db.$queryRaw<{ titles: string[] }[]>`
+    const rows = usingMaria ? await localRows<{titles:string[]}>(Prisma.sql`
+      SELECT JSON_ARRAYAGG(DISTINCT pubTitle) AS titles FROM Content
+      WHERE kind='ARTICLE' AND status <> 'ARCHIVED' AND pubListed=1
+        AND NULLIF(pubSubject,'') IS NOT NULL AND NULLIF(TRIM(pubTitle),'') IS NOT NULL
+      GROUP BY pubSubject`,['titles']) : await db.$queryRaw<{ titles: string[] }[]>`
       SELECT array_agg(DISTINCT "publishedData"->>'title') AS titles
       FROM "Content"
       WHERE kind = 'ARTICLE' AND "publishedData" IS NOT NULL

@@ -1,8 +1,9 @@
+import {localRows} from '../../utils/mariaQuery'
 import {Prisma} from '@prisma/client'
 import {z} from 'zod'
 import {artCmsSchema} from '../../../shared/artCms'
 import {galleryArtworks,visibleGalleryArtworks,type GalleryArtwork} from '../../../data/art/gallery'
-import {db,databaseEnabled} from '../../utils/db'
+import { usingMaria, db, databaseEnabled } from '../../utils/db'
 import {firstGalleryBranchSlot,firstGalleryFrontSlot,galleryPaintedPlacement,galleryRoomForSlot,lastGalleryBranchSlot} from '../../../utils/art/galleryLayout'
 import {galleryThumbnails} from '../../utils/galleryThumbnails'
 import {publishedGalleryLayout} from '../../utils/galleryLayout'
@@ -20,7 +21,13 @@ export default defineEventHandler(async event=>{
   const published:Prisma.ContentWhereInput={kind:'ARTWORK',status:'PUBLISHED',publishedData:{not:Prisma.DbNull}}
   const [coreRows,rows,total,layout]=await Promise.all([
     db.content.findMany({where:{...published,key:{in:visibleCoreIds}},select:{key:true,publishedData:true}}),
-    db.$queryRaw<ArtworkRow[]>(Prisma.sql`
+    usingMaria ? localRows<ArtworkRow>(Prisma.sql`
+      SELECT publishedData, pubSlot AS slot FROM Content c
+      WHERE kind='ARTWORK' AND status='PUBLISHED' AND publishedData IS NOT NULL AND c.key NOT IN (${Prisma.join(coreIds)})
+      ORDER BY pubSlot IS NULL,CASE WHEN pubSlot BETWEEN ${firstGalleryBranchSlot} AND ${lastGalleryBranchSlot} THEN 1000
+        WHEN pubSlot>=${firstGalleryFrontSlot} THEN 0 WHEN pubSlot>=600 THEN 6+(pubSlot-600) DIV 4
+        ELSE 6+pubSlot DIV 6 END,pubSlot,createdAt,c.key LIMIT ${query.limit} OFFSET ${query.offset}
+    `,['publishedData'],['slot']) : db.$queryRaw<ArtworkRow[]>(Prisma.sql`
       SELECT "publishedData", ("publishedData"->>'gallerySlot')::integer AS slot
       FROM "Content" WHERE kind = 'ARTWORK' AND status = 'PUBLISHED' AND "publishedData" IS NOT NULL
         AND key NOT IN (${Prisma.join(coreIds)})

@@ -35,11 +35,12 @@ async function run(){
   console.log('DKIM signed preview verified')
   const {PrismaClient}=fromServer('@prisma/client')
   const {PrismaNeon}=fromServer('@prisma/adapter-neon')
-  const db=new PrismaClient({adapter:new PrismaNeon({connectionString:process.env.DATABASE_URL,max:1,connectionTimeoutMillis:15000})})
+  const local=process.env.FACTUM_DB_DRIVER==='mariadb'
+  const db=local ? fromServer('./local-database.cjs').client(process.env.FACTUM_DB_ROOT) : new PrismaClient({adapter:new PrismaNeon({connectionString:process.env.DATABASE_URL,max:1,connectionTimeoutMillis:15000})})
   try {
     const count=await db.content.count({where:{kind:'ARTICLE',status:'PUBLISHED'}})
     assert(count>0)
-    const result=await db.$queryRawUnsafe('SELECT count(*)::int AS n FROM "Content" WHERE kind=\'CATEGORY\'')
+    const result=local ? [{n:await db.content.count({where:{kind:'CATEGORY'}})}] : await db.$queryRawUnsafe('SELECT count(*)::int AS n FROM "Content" WHERE kind=\'CATEGORY\'')
     assert(result[0].n>0)
     await db.user.findFirst({select:{googleSubject:true,activationRequired:true}})
     await db.pendingRegistration.count()

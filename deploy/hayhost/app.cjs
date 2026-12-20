@@ -35,14 +35,20 @@ function init(root) {
   const file = path.join(root, 'cognitio-runtime.json')
   if ((fs.statSync(file).mode & 0o077) !== 0) throw Error('Unsafe config permissions')
   const config = JSON.parse(fs.readFileSync(file, 'utf8'))
-  if (!/^[a-f0-9]{64}$/.test(config.OWNER_DIGEST) || !new URL(config.DATABASE_URL).hostname.endsWith('.neon.tech')) throw Error('Invalid private runtime')
+  const local = fs.existsSync(path.join(root, 'mariadb-active'))
+  if (!/^[a-f0-9]{64}$/.test(config.OWNER_DIGEST) ||
+      (!local && !new URL(config.DATABASE_URL).hostname.endsWith('.neon.tech'))) throw Error('Invalid private runtime')
+  if (local) require('./server/local-database.cjs').options(root)
   Object.assign(process.env, {
     ...speechEnv(config),
-    DATABASE_URL: config.DATABASE_URL,
+    // The socket credentials stay in a private file and are read only by the local adapter.
+    DATABASE_URL: local ? 'mysql://localhost/cognitio' : config.DATABASE_URL,
+    FACTUM_DB_ROOT: root,
+    FACTUM_DB_DRIVER: local ? 'mariadb' : 'neon',
     NODE_ENV: 'production',
     FACTUM_MEDIA_DIR: path.join(root, 'media'),
     COGNITIO_DKIM_FILE: path.join(root, 'mail-signing', 'site202612.pem'),
-    FACTUM_NEON_WSS: '1',
+    FACTUM_NEON_WSS: local ? '0' : '1',
     FACTUM_RELEASE_DIR: __dirname,
     NUXT_PUBLIC_CONTACT_EMAIL: 'info@cognitio.am',
     NUXT_PUBLIC_GOOGLE_CLIENT_ID: config.GOOGLE_CLIENT_ID || '',
@@ -159,7 +165,16 @@ function protect(handler, expected, revision, retained=new Map()) {
       }
       const width=imageWidth(key,req.url.slice(pathOnly.length+1))
       if(key.startsWith('factum/') || width) await media(req,res,key,width)
-      else await handler(req,res)
+      else {
+        const root = process.env.FACTUM_DB_ROOT
+        if (root && !['GET','HEAD','OPTIONS'].includes(req.method) &&
+            (fs.existsSync(path.join(root, 'database-freeze')) ||
+             fs.existsSync(path.join(root, 'mariadb-active')) !== (process.env.FACTUM_DB_DRIVER === 'mariadb'))) {
+          res.writeHead(503,{'Retry-After':'10'}).end()
+          return
+        }
+        await handler(req,res)
+      }
     } catch {
       if (!res.headersSent) res.writeHead(500)
       res.end()

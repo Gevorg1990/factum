@@ -1,8 +1,9 @@
+import {localRows} from '../../../utils/mariaQuery'
 import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import type { PersonCatalogPage, PersonCatalogWork } from '../../../../shared/personCatalog'
-import { db, databaseEnabled } from '../../../utils/db'
-import { publicArtworks } from '../../../utils/gallerySearch'
+import { usingMaria, db, databaseEnabled } from '../../../utils/db'
+import { publicArtworks, localArtFilter } from '../../../utils/gallerySearch'
 
 const pageSize = 12
 const querySchema = z.object({page:z.coerce.number().int().min(1).max(10000).default(1)})
@@ -19,7 +20,9 @@ export default defineEventHandler(async (event):Promise<PersonCatalogPage> => {
   let artworks:PersonCatalogWork[]
   let books:PersonCatalogWork[]
   if (databaseEnabled()) {
-    const [person] = await db.$queryRaw<{name:string}[]>`
+    const [person] = usingMaria ? await localRows<{name:string}>(Prisma.sql`
+      SELECT JSON_VALUE(publishedData,'$.name') AS name FROM Content c WHERE kind='PERSON' AND c.key=${personId} AND publishedData IS NOT NULL`)
+      : await db.$queryRaw<{name:string}[]>`
       SELECT "publishedData"->>'name' AS name
       FROM "Content" WHERE kind = 'PERSON' AND key = ${personId} AND "publishedData" IS NOT NULL
     `
@@ -27,7 +30,15 @@ export default defineEventHandler(async (event):Promise<PersonCatalogPage> => {
     const {name} = person
     const personMatch = Prisma.sql`"publishedData"->>'creatorPersonId' = ${personId}`
     const noPerson = Prisma.sql`NULLIF("publishedData"->>'creatorPersonId','') IS NULL`
-    const [publishedArtworks,publishedBooks] = await Promise.all([
+    const creator = Prisma.sql`NULLIF(JSON_VALUE(publishedData,'$.creatorPersonId'),'')`
+    const [publishedArtworks,publishedBooks] = usingMaria ? await Promise.all([
+      localRows<PersonCatalogWork>(Prisma.sql`SELECT c.key AS id, pubTitle AS title FROM Content c WHERE ${localArtFilter}
+        AND (${creator}=${personId} OR (${creator} IS NULL AND JSON_VALUE(publishedData,'$.creator')=${name}))
+        ORDER BY c.key LIMIT ${length} OFFSET ${start}`),
+      localRows<PersonCatalogWork>(Prisma.sql`SELECT c.key AS id, pubTitle AS title FROM Content c WHERE kind='BOOK' AND publishedData IS NOT NULL
+        AND (${creator}=${personId} OR (${creator} IS NULL AND pubAuthor=${name}))
+        ORDER BY c.key LIMIT ${length} OFFSET ${start}`),
+    ]) : await Promise.all([
       db.$queryRaw<PersonCatalogWork[]>`
         SELECT key AS id, "publishedData"->>'title' AS title
         FROM "Content" WHERE ${publicArtworks}

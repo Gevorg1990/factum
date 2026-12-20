@@ -1,5 +1,7 @@
+import {Prisma} from '@prisma/client'
+import {localRows} from '../../utils/mariaQuery'
 import { z } from 'zod'
-import { db, databaseEnabled } from '../../utils/db'
+import { usingMaria, db, databaseEnabled } from '../../utils/db'
 import { subjects, collectionSubjects } from '../../../data/subjects'
 
 type SavedRow = { kind: string; key: string; title: string; subject?: string; section?: string }
@@ -42,7 +44,12 @@ export default defineEventHandler(async event => {
   }
 
   const lookup = [...new Set(keys.flatMap(key => [key, key.replace(/^(person-|history-)/, '')]))]
-  const rows = await db.$queryRaw<SavedRow[]>`
+  const rows = usingMaria ? await localRows<SavedRow>(Prisma.sql`
+    SELECT i.kind,i.key,COALESCE(i.pubTitle,JSON_VALUE(i.publishedData,'$.name')) AS title,i.pubSubject AS subject,
+      COALESCE(JSON_VALUE(s.publishedData,'$.shortName'),JSON_VALUE(s.publishedData,'$.name')) AS section
+    FROM Content i LEFT JOIN Content s ON i.kind='ARTICLE' AND s.kind='CATEGORY' AND s.key=i.pubSubject
+    WHERE i.kind IN ('EVENT','PERSON','FACT','ARTICLE') AND i.key IN (${Prisma.join(lookup)})
+      AND i.publishedData IS NOT NULL AND i.publishedData <> 'null'`) : await db.$queryRaw<SavedRow[]>`
     SELECT item.kind, item.key,
            COALESCE(item."publishedData"->>'title', item."publishedData"->>'name') AS title,
            item."publishedData"->>'subject' AS subject,

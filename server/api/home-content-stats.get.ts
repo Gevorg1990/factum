@@ -1,7 +1,8 @@
+import {localRows} from '../utils/mariaQuery'
 import { Prisma } from '@prisma/client'
 import { homeStatsDefaults, type HomeContentStats } from '../../shared/homeContentStats'
 import { galleryHiddenSculptureIds } from '../../utils/art/galleryLayout'
-import { db, databaseEnabled } from '../utils/db'
+import { usingMaria, db, databaseEnabled } from '../utils/db'
 
 const gameModes = ['million', 'genius', 'logic']
 type PresentationKey = keyof typeof homeStatsDefaults
@@ -29,7 +30,15 @@ const loadHomeStats = defineCachedFunction(async (): Promise<HomeContentStats> =
 
   // Use published snapshots, including when an editor has saved an unpublished revision.
   // The gallery also requires published status and excludes its hidden models.
-  const [stats] = await db.$queryRaw<DatabaseHomeStats[]>`
+  const [stats] = usingMaria ? await localRows<DatabaseHomeStats>(Prisma.sql`
+    SELECT (SELECT COUNT(*) FROM Content WHERE kind='ARTICLE' AND pubSubject IS NOT NULL AND pubListed=1) AS articles,
+      (SELECT COUNT(*) FROM Content WHERE kind='GAME' AND pubMode IN (${Prisma.join(gameModes)})) AS questions,
+      (SELECT COUNT(DISTINCT pubMode) FROM Content WHERE kind='GAME' AND pubMode IN (${Prisma.join(gameModes)})) AS games,
+      (SELECT COUNT(*) FROM Content WHERE kind='BOOK' AND bookCard IS NOT NULL AND publishedData IS NOT NULL) AS books,
+      (SELECT COUNT(*) FROM Content c WHERE kind='ARTWORK' AND status='PUBLISHED' AND publishedData IS NOT NULL
+         AND c.key NOT IN (${Prisma.join([...galleryHiddenSculptureIds])})) AS artworks,
+      (SELECT NULLIF(TRIM(JSON_VALUE(publishedData,'$.homeFreeAccess')),'') FROM Content c WHERE kind='SETTING' AND c.key='footer') AS homeFreeAccess
+    `,[],['articles','questions','games','books','artworks']) : await db.$queryRaw<DatabaseHomeStats[]>`
     SELECT
       (count(*) FILTER (WHERE kind = 'ARTICLE' AND "publishedData"->>'subject' IS NOT NULL
         AND "publishedData"->'listed' IS DISTINCT FROM 'false'::jsonb))::integer AS articles,

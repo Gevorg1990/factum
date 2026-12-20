@@ -1,11 +1,12 @@
+import {localRows,searchCollation} from '../../utils/mariaQuery'
 import {Prisma} from '@prisma/client'
 import {z} from 'zod'
 import {artCmsSchema} from '../../../shared/artCms'
 import {visibleGalleryArtworks} from '../../../data/art/gallery'
-import {db,databaseEnabled} from '../../utils/db'
+import { usingMaria, db, databaseEnabled } from '../../utils/db'
 import {galleryPaintedPlacement,galleryRoomForSlot} from '../../../utils/art/galleryLayout'
 import {publishedGalleryLayout} from '../../utils/galleryLayout'
-import {escapeGallerySearch,publicArtworks} from '../../utils/gallerySearch'
+import {escapeGallerySearch,publicArtworks,localArtFilter} from '../../utils/gallerySearch'
 
 type SearchRow = {publishedData: unknown;slot:number|null}
 
@@ -38,7 +39,15 @@ export default defineEventHandler(async event=>{
         OR "publishedData"->>'englishTitle' ILIKE ${pattern} ESCAPE chr(92)
         OR "publishedData"->>'creator' ILIKE ${pattern} ESCAPE chr(92)
       )`
-  const rows=await db.$queryRaw<SearchRow[]>(Prisma.sql`
+  const localMatch=artwork?Prisma.sql`c.key=${artwork}`
+    :artist?Prisma.sql`JSON_VALUE(publishedData,'$.creator')=${artist}`
+    :Prisma.sql`(pubTitle ${searchCollation} LIKE ${pattern}
+      OR JSON_VALUE(publishedData,'$.originalTitle') ${searchCollation} LIKE ${pattern}
+      OR JSON_VALUE(publishedData,'$.englishTitle') ${searchCollation} LIKE ${pattern}
+      OR JSON_VALUE(publishedData,'$.creator') ${searchCollation} LIKE ${pattern})`
+  const rows=usingMaria?await localRows<SearchRow>(Prisma.sql`
+    SELECT publishedData,pubSlot AS slot FROM Content c WHERE ${localArtFilter} AND ${localMatch}
+    ORDER BY createdAt,c.key LIMIT ${limit+1} OFFSET ${start}`,['publishedData'],['slot']) : await db.$queryRaw<SearchRow[]>(Prisma.sql`
     SELECT "publishedData", ("publishedData"->>'gallerySlot')::integer AS slot
     FROM "Content" WHERE ${publicArtworks} AND ${match}
     ORDER BY "createdAt", "key"

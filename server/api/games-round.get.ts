@@ -1,6 +1,7 @@
+import {localRows} from '../utils/mariaQuery'
 import { randomInt } from 'node:crypto'
 import { Prisma } from '@prisma/client'
-import { db, databaseEnabled } from '../utils/db'
+import { usingMaria, db, databaseEnabled } from '../utils/db'
 import { getLegacyContent } from '../utils/legacyContent'
 import { millionSlots, distinctQuestionIndices } from '../../shared/millionStages'
 export default defineEventHandler(async event=>{
@@ -11,6 +12,13 @@ export default defineEventHandler(async event=>{
     async function sample(limit:number){
       const pivot=Math.random()
       // Indexed circular sampling bounds reads as each numbered question bank grows.
+      if(usingMaria){
+        const page=(where:Prisma.Sql,n:number)=>localRows<{data:unknown}>(Prisma.sql`
+          SELECT publishedData AS data FROM Content WHERE kind='GAME' AND pubMode=${mode} AND pubDifficulty=${difficulty}
+            AND ${where} ORDER BY sampleKey LIMIT ${n}`,['data'])
+        const first=await page(Prisma.sql`sampleKey>=${pivot}`,limit)
+        return first.length===limit?first:first.concat(await page(Prisma.sql`sampleKey<${pivot}`,limit-first.length))
+      }
       return db.$queryRaw<any[]>(Prisma.sql`WITH sample AS (
         SELECT "publishedData" AS data, "sampleKey" FROM "Content"
         WHERE kind = 'GAME' AND "publishedData" IS NOT NULL
@@ -28,6 +36,18 @@ export default defineEventHandler(async event=>{
         // Count indexed bank entries, then fetch only two uniformly selected
         // positions per bank. The snapshot keeps counts and offsets consistent
         // if an editor publishes or deletes a question during this request.
+        if(usingMaria){
+          const groups=await tx.$queryRaw<{slot:number;total:bigint}[]>`
+            SELECT pubBank AS slot,COUNT(*) AS total FROM Content WHERE kind='GAME' AND pubMode='million'
+              AND pubDifficulty=${difficulty} AND pubBank BETWEEN 0 AND 14 GROUP BY pubBank`
+          const picks=groups.flatMap(group=>distinctQuestionIndices(Number(group.total),randomInt).map((offset,choice)=>Prisma.sql`(
+            SELECT publishedData AS data,pubBank AS slot,${choice} AS choice FROM Content
+            WHERE kind='GAME' AND pubMode='million' AND pubDifficulty=${difficulty} AND pubBank=${Number(group.slot)}
+            ORDER BY sampleKey,id LIMIT 1 OFFSET ${offset})`))
+          if(!picks.length)return []
+          const result=await tx.$queryRaw<{data:unknown}[]>(Prisma.sql`${Prisma.join(picks,' UNION ALL ')} ORDER BY slot,choice`)
+          return result.map(({data})=>({data:typeof data==='string'?JSON.parse(data):data}))
+        }
         const counts=await tx.$queryRaw<{slot:string;count:bigint}[]>`SELECT "publishedData"->>'slot' AS slot,count(*) AS count
           FROM "Content" WHERE kind='GAME' AND "publishedData" IS NOT NULL
             AND "publishedData"->>'mode'='million' AND "publishedData"->>'difficulty'=${difficulty}

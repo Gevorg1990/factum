@@ -1,3 +1,4 @@
+import { bookCard } from '../../../deploy/hayhost/book-card.cjs'
 import { normalizeHistorySpelling } from '../../../utils/searchTerms'
 import { Prisma } from '@prisma/client'
 import { z } from 'zod'
@@ -6,7 +7,7 @@ import {geographyAreaSchema} from '../../../shared/geographyCms'
 import { fieldLabels } from '../../../shared/cmsEditor'
 import {bookCoverPreview} from '../../utils/bookCoverPreview'
 import { parseContent, kindSchema } from '../../../shared/cms'
-import { db } from '../../utils/db'
+import { usingMaria, db } from '../../utils/db'
 import { classifyContentImages } from '../../utils/cmsMedia'
 import { requireUser } from '../../utils/auth'
 import {galleryAutomaticSlot,galleryDefaultSlot,galleryIsSculpture} from '../../../utils/art/galleryLayout'
@@ -41,6 +42,24 @@ export default defineEventHandler(async event => {
       for (const field of ['question','statement']) matches.push({data:{path:[field],string_contains:q,mode:'insensitive'}})
     }
     const where: Prisma.ContentWhereInput = { kind,...(['GEO_ENTRY','GEO_CATEGORY'].includes(kind)&&geoArea?{data:{path:['area'],equals:geoArea}}:{}),...(gameFilters.length?{AND:gameFilters}:{}),...(status.success?{status:status.data}:{}), ...(q ? { OR: matches } : {}) }
+    if(usingMaria){
+      const genre=kind==='GAME'?Prisma.sql`
+        ${query.mode!==undefined?Prisma.sql`AND JSON_VALUE(data,'$.mode')=${String(query.mode)}`:Prisma.empty}
+        ${query.difficulty!==undefined?Prisma.sql`AND JSON_VALUE(data,'$.difficulty')=${String(query.difficulty)}`:Prisma.empty}
+        ${query.slot!==undefined?Prisma.sql`AND JSON_VALUE(data,'$.slot')=${String(Number(query.slot))}`:Prisma.empty}`:Prisma.empty
+      const text=kind==='GAME'?Prisma.sql`,JSON_VALUE(data,'$.question'),JSON_VALUE(data,'$.statement')`:
+        kind==='EVENT'?Prisma.sql`,JSON_VALUE(data,'$.year')`:Prisma.empty
+      const filter=Prisma.sql`kind=${kind} ${genre}
+        ${geoArea&&['GEO_ENTRY','GEO_CATEGORY'].includes(kind)?Prisma.sql`AND JSON_VALUE(data,'$.area')=${geoArea}`:Prisma.empty}
+        ${status.success?Prisma.sql`AND status=${status.data}`:Prisma.empty}
+        ${q?Prisma.sql`AND LOCATE(LOWER(${q}),LOWER(CONCAT_WS(' ',title,c.key ${text})))>0`:Prisma.empty}`
+      const [items,total]=await db.$transaction([
+        db.$queryRaw`SELECT id,c.key,title,status,version,updatedAt FROM Content c WHERE ${filter}
+          ORDER BY updatedAt DESC,id LIMIT 25 OFFSET ${Math.floor(page-1)*25}`,
+        db.$queryRaw<{n:bigint}[]>`SELECT COUNT(*) AS n FROM Content c WHERE ${filter}`
+      ])
+      return {items,total:Number(total[0]?.n??0),page}
+    }
     const [items,total] = await db.$transaction([db.content.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 25, skip: (page-1)*25, select: { id:true,key:true,title:true,status:true,version:true,updatedAt:true } }), db.content.count({ where })])
     return { items,total,page }
   }
@@ -62,7 +81,7 @@ export default defineEventHandler(async event => {
       })
       return {ok:true,permanent:true}
     }
-    await db.$transaction([db.content.update({ where:{id}, data:{status:'ARCHIVED',publishedData:Prisma.DbNull,version:{increment:1}} }), db.auditLog.create({data:{userId:user.id,action:'delete',target:id}})])
+    await db.$transaction([...(usingMaria?[db.$executeRaw`UPDATE Content SET bookCard=NULL,searchText=NULL WHERE id=${id}`]:[]),db.content.update({ where:{id}, data:{status:'ARCHIVED',publishedData:Prisma.DbNull,version:{increment:1}} }), db.auditLog.create({data:{userId:user.id,action:'delete',target:id}})])
     return {ok:true}
   }
   if (!['POST','PUT'].includes(event.method)) throw createError({statusCode:405})
@@ -128,8 +147,11 @@ export default defineEventHandler(async event => {
     return await db.$transaction(async tx => {
       let contentData=data
       if(input.kind==='ARTWORK'&&action==='publish'&&!galleryIsSculpture(input.key)){
-        await tx.$queryRaw`SELECT pg_advisory_xact_lock(241106)::text AS lock_status`
-        const occupied=await tx.$queryRaw<{key:string;slot:number|null}[]>`
+        if(usingMaria)await tx.$queryRaw`SELECT id FROM GalleryMutex WHERE id=1 FOR UPDATE`
+        else await tx.$queryRaw`SELECT pg_advisory_xact_lock(241106)::text AS lock_status`
+        const occupied=usingMaria?await tx.$queryRaw<{key:string;slot:number|null}[]>`
+          SELECT c.key,pubSlot AS slot FROM Content c WHERE kind='ARTWORK' AND status='PUBLISHED'
+            AND publishedData IS NOT NULL AND c.key<>${input.key} FOR UPDATE`:await tx.$queryRaw<{key:string;slot:number|null}[]>`
           SELECT key, ("publishedData"->>'gallerySlot')::integer AS slot
           FROM "Content" WHERE kind = 'ARTWORK' AND status = 'PUBLISHED'
             AND "publishedData" IS NOT NULL AND key <> ${input.key}
@@ -157,6 +179,12 @@ export default defineEventHandler(async event => {
         const updated = await tx.content.updateMany({where:{id,version:version || 0},data:{...fields,data:contentData as Prisma.InputJsonValue,status,...publish,editorId:user.id,version:{increment:1}}})
         if (!updated.count) throw createError({statusCode:409,statusMessage:'Նյութը մեկ ուրիշն արդեն փոփոխել է։ Վերաբացիր այն ցանկից՝ վերջին տարբերակը ստանալու համար։'})
         record = await tx.content.findUniqueOrThrow({where:{id}})
+      }
+      if(usingMaria && action!=='save'){
+        const snapshot=action==='publish'?published:null
+        const card=snapshot&&input.kind==='BOOK'?JSON.stringify(bookCard(snapshot)):null
+        const search=snapshot&&['ARTICLE','PERSON','FACT','EVENT','CATEGORY','PAGE','VIDEO'].includes(input.kind)?JSON.stringify(snapshot):null
+        await tx.$executeRaw`UPDATE Content SET bookCard=${card},searchText=${search} WHERE id=${record.id}`
       }
       if (action !== 'archive') await classifyContentImages(tx, input.kind, contentData)
       await tx.auditLog.create({data:{userId:user.id,action,target:record.id}})

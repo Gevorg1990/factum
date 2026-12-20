@@ -1,4 +1,6 @@
-import { db, databaseEnabled } from './db'
+import {Prisma} from '@prisma/client'
+import {localRows} from './mariaQuery'
+import { usingMaria, db, databaseEnabled } from './db'
 import type { Question } from '../../data/content'
 
 type EventEntry = { year: string, title: string, era: string, details?: { intro?: string } }
@@ -21,7 +23,10 @@ export function eventRow(id: string, event: EventEntry) {
 const questionIndex = defineCachedFunction(async (subject: string) => {
   let rows: Article[]
   if (databaseEnabled()) {
-    const result = await db.$queryRaw<{data: Article}[]>`
+    const result = usingMaria ? await localRows<{data:Article}>(Prisma.sql`
+      SELECT JSON_REMOVE(publishedData,'$.image','$.imageCredit','$.imageCaption','$.video') AS data
+      FROM Content c WHERE kind='ARTICLE' AND pubSubject=${subject} AND pubListed=1 ORDER BY c.key`,['data'])
+      : await db.$queryRaw<{data: Article}[]>`
       SELECT "publishedData" - ARRAY['image','imageCredit','imageCaption','video']::text[] AS data
       FROM "Content" WHERE kind='ARTICLE' AND "publishedData"->>'subject' = ${subject}
         AND ("publishedData"->'listed') IS DISTINCT FROM 'false'::jsonb ORDER BY key`
@@ -38,7 +43,11 @@ const historyIndex = defineCachedFunction(async () => {
     const {getLegacyContent} = await import('./legacyContent')
     return getLegacyContent().flatMap(row => row.kind === 'EVENT' ? [eventRow(row.key,row.data as EventEntry)] : [])
   }
-  const result = await db.$queryRaw<{id:string, year:string, title:string, era:string, intro:string|null}[]>`
+  const result = usingMaria ? await localRows<{id:string, year:string, title:string, era:string, intro:string|null}>(Prisma.sql`
+    SELECT c.key AS id,JSON_VALUE(publishedData,'$.year') AS year,pubTitle AS title,
+      JSON_VALUE(publishedData,'$.era') AS era,JSON_VALUE(publishedData,'$.details.intro') AS intro
+    FROM Content c WHERE kind='EVENT' AND JSON_VALUE(publishedData,'$.year') IS NOT NULL ORDER BY c.key`)
+    : await db.$queryRaw<{id:string, year:string, title:string, era:string, intro:string|null}[]>`
     SELECT key AS id, "publishedData"->>'year' AS year, "publishedData"->>'title' AS title,
            "publishedData"->>'era' AS era, "publishedData"#>>'{details,intro}' AS intro
       FROM "Content" WHERE kind='EVENT' AND "publishedData"->>'year' IS NOT NULL ORDER BY key`
