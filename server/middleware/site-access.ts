@@ -12,7 +12,7 @@ export default defineEventHandler(async event=>{
   const path=getRequestURL(event).pathname
   if(!path.startsWith('/api/'))return
   setHeader(event,'cache-control','private, no-store')
-  if(path.startsWith('/api/auth/')||path==='/api/health')return
+  if(path.startsWith('/api/auth/')||path==='/api/health'||(path==='/api/contact'&&event.method==='POST'))return
   if(import.meta.dev&&event.method==='GET'&&(developmentContentReads.has(path)||developmentContentDetail.test(path)))return
   // Branding may be shown on the sign-in screen; other content requires an account.
   const query=getQuery(event)

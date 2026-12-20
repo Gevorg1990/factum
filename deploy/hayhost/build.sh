@@ -6,13 +6,16 @@ export NUXT_PUBLIC_SITE_URL=https://cognitio.am
 sed -i '/provider = "prisma-client-js"/a\  engineType = "client"' prisma/schema.prisma
 npx --no-install prisma generate
 node deploy/hayhost/test.cjs
+FACTUM_NEON_WSS=1 DATABASE_URL=postgresql://test@invalid.invalid/build node --import tsx --test tests/hayhost-mail.test.ts
 npm run build
 cp deploy/hayhost/{app,check,test}.cjs .output/
+node_modules/.bin/esbuild deploy/hayhost/notices.ts --bundle --platform=node --target=node24 \
+  --external:nodemailer --external:@neondatabase/serverless --external:../app.cjs --outfile=.output/server/notices.cjs
 modules=.output/server/node_modules
 mkdir -p "$modules/@prisma" "$modules/.prisma"
 # A complete generated client is needed at runtime, including the query compiler.
 cp -rL node_modules/.prisma/client "$modules/.prisma/"
-for package in @prisma/client @prisma/adapter-neon @prisma/driver-adapter-utils @prisma/debug @neondatabase/serverless postgres-array ffmpeg-static sharp; do
+for package in @prisma/client @prisma/adapter-neon @prisma/driver-adapter-utils @prisma/debug @neondatabase/serverless postgres-array ffmpeg-static sharp nodemailer; do
   mkdir -p "$modules/$(dirname "$package")"
   cp -rL "node_modules/$package" "$modules/$(dirname "$package")/"
 done

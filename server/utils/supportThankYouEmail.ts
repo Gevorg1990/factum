@@ -1,4 +1,3 @@
-import { setResponseHeader, type H3Event } from 'h3'
 import { formatSupportAmount } from '../../shared/supportPreview'
 
 export const SUPPORT_EMAIL_ARTWORK = {
@@ -46,12 +45,12 @@ export function renderSupportThankYouEmail({ donorName, amount, date, preview, s
   const supportAmount = formatSupportAmount(amount)
   const supportDate = dateFormatter.format(new Date(date))
   const title = 'Շնորհակալություն Ձեր աջակցության համար։'
-  const headline = 'Շնորհակալ ենք, որ աջակցում էք COGNITIO-ի զարգացմանը։'
+  const headline = 'Շնորհակալ ենք, որ աջակցում եք COGNITIO-ի զարգացմանը։'
   const message = 'Ձեր աջակցությունն օգնում է ստեղծել նոր հայերեն հոդվածներ, գրքերն ավելի հասանելի դարձնել և զարգացնել կրթական խաղերը։'
   const siteHref = homeLink(siteUrl, preview)
   const imageUrl = ({ path, cid }: { path: string; cid: string }) => {
     if (preview) return path
-    return siteHref ? new URL(path, siteHref).href : `cid:${cid}`
+    return `cid:${cid}`
   }
   const homeLabel = 'Վերադառնալ կայք'
 
@@ -124,11 +123,4 @@ export function renderSupportThankYouEmail({ donorName, amount, date, preview, s
 </html>`
 
   return { subject, html, text }
-}
-
-export function showSupportThankYouPreview(event: H3Event, donation: Omit<SupportThankYou, 'preview'>) {
-  setResponseHeader(event, 'Content-Type', 'text/html; charset=utf-8')
-  setResponseHeader(event, 'Content-Disposition', 'inline')
-  setResponseHeader(event, 'Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'")
-  return renderSupportThankYouEmail({ ...donation, preview: true }).html
 }

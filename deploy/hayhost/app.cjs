@@ -15,6 +15,9 @@ function init(root) {
     NODE_ENV: 'production',
     FACTUM_MEDIA_DIR: path.join(root, 'media'),
     FACTUM_NEON_WSS: '1',
+    FACTUM_RELEASE_DIR: __dirname,
+    NUXT_PUBLIC_CONTACT_EMAIL: 'info@cognitio.am',
+    NUXT_PUBLIC_GOOGLE_CLIENT_ID: config.GOOGLE_CLIENT_ID || '',
     NUXT_PUBLIC_SITE_URL: 'https://cognitio.am'
   })
   return Buffer.from(config.OWNER_DIGEST, 'hex')

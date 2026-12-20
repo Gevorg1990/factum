@@ -39,6 +39,8 @@ model User {
   email String @unique
   name String
   passwordHash String
+  activationRequired Boolean @default(true)
+  googleSubject String? @unique
   role Role @default(USER)
   disabled Boolean @default(false)
   createdAt DateTime @default(now())
@@ -74,8 +76,30 @@ model ConfirmedDonation {
   userId String
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   amountAmd Int
+  notice DonationNotice?
   receivedAt DateTime
   @@index([userId, receivedAt, id])
+}
+model PendingRegistration {
+  id String @id
+  email String
+  tokenHash String @unique
+  codeHash String
+  attempts Int @default(0)
+  googleSubject String?
+  name String?
+  expiresAt DateTime
+  @@index([expiresAt])
+  @@index([email])
+}
+model DonationNotice {
+  donationId String @id
+  donation ConfirmedDonation @relation(fields: [donationId], references: [id], onDelete: Cascade)
+  attempts Int @default(0)
+  nextAttempt DateTime @default(now())
+  sentAt DateTime?
+  claimedAt DateTime?
+  @@index([sentAt, nextAttempt])
 }
 model ProfileAvatar {
   userId String @id

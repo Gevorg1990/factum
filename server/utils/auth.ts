@@ -3,13 +3,13 @@ import type { H3Event } from 'h3'
 import type { User } from '@prisma/client'
 import { db } from './db'
 export const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex')
-export const publicUser = (user: { id: string; email: string; name: string; role: string }) => ({ id: user.id, email: user.email, name: user.name, role: user.role })
+export const publicUser = (user: { id: string; email: string; name: string; role: string; googleSubject?:string|null; passwordHash?:string }) => ({ id: user.id, email: user.email, name: user.name, role: user.role, googleOnly: Boolean(user.googleSubject && !user.passwordHash) })
 export async function currentUser(event: H3Event) {
   if('factumUser' in event.context)return event.context.factumUser as User|null
   const token = getCookie(event, 'factum-session')
   if (!token){event.context.factumUser=null;return null}
   const session = await db.session.findUnique({ where: { tokenHash: tokenHash(token) }, include: { user: true } })
-  const user=!session||session.expiresAt<new Date()||session.user.disabled?null:session.user
+  const user=!session||session.expiresAt<new Date()||session.user.disabled||session.user.activationRequired?null:session.user
   event.context.factumUser=user
   return user
 }

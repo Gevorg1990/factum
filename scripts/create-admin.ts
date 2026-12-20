@@ -7,6 +7,6 @@ const db=new PrismaClient()
 try {
   const existing=await db.user.findUnique({where:{email}})
   if(existing) throw new Error('Օգտատերն արդեն գոյություն ունի․ այս հրամանը չի փոխում գործող հաշիվները։')
-  await db.user.create({data:{email,name:process.env.ADMIN_NAME||'Ադմինիստրատոր',role:'ADMIN',passwordHash:await hashPassword(password)}})
+  await db.user.create({data:{activationRequired:false,email,name:process.env.ADMIN_NAME||'Ադմինիստրատոր',role:'ADMIN',passwordHash:await hashPassword(password)}})
   console.log('Ադմինիստրատորը ստեղծված է։')
 } finally {await db.$disconnect()}

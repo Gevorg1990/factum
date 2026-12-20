@@ -32,6 +32,10 @@ async function run(){
     assert(count>0)
     const result=await db.$queryRawUnsafe('SELECT count(*)::int AS n FROM "Content" WHERE kind=\'CATEGORY\'')
     assert(result[0].n>0)
+    await db.user.findFirst({select:{googleSubject:true,activationRequired:true}})
+    await db.pendingRegistration.count()
+    await db.donationNotice.count()
+    fs.accessSync('/usr/sbin/sendmail',fs.constants.X_OK)
     console.log('CMS check passed',count,result[0].n)
   }finally{await db.$disconnect()}
 }

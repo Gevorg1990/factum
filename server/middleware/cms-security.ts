@@ -1,6 +1,6 @@
 export default defineEventHandler(event => {
   const path = getRequestURL(event).pathname
-  if (!/^\/api\/(auth|admin|account)(\/|$)/.test(path)) return
+  if (!/^\/api\/(auth|admin|account|contact)(\/|$)/.test(path)) return
   setHeader(event, 'cache-control', 'private, no-store')
   setHeader(event, 'x-content-type-options', 'nosniff')
   if (['GET', 'HEAD', 'OPTIONS'].includes(event.method)) return
@@ -11,6 +11,7 @@ export default defineEventHandler(event => {
     throw createError({ statusCode: 403, statusMessage: 'Հարցման աղբյուրը չի թույլատրվում' })
   }
   const length = Number(getHeader(event, 'content-length') || 0)
+  if ((path==='/api/contact' || path.startsWith('/api/auth/')) && length>16384) throw createError({statusCode:413})
   if (path==='/api/admin/recording' && process.env.FACTUM_MEDIA_DIR){
     if(length>400*1024*1024)throw createError({statusCode:413})
     return

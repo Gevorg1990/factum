@@ -13,34 +13,121 @@ const error = ref('')
 const busy = ref(false)
 const showPassword = ref(false)
 
-function setMode(value: boolean) {
+const googleClientId = useRuntimeConfig().public.googleClientId
+const googleCredential=ref('')
+const linkAccount=ref(false)
+const activation=ref(false)
+const googleSignup=ref(false)
+const activationToken=ref('')
+const code=ref('')
+const delay=ref(0)
+let timer:ReturnType<typeof setInterval>|undefined
+const showPasswordFields=computed(()=>!register.value||(activation.value&&!googleSignup.value))
+const title=computed(()=>linkAccount.value?'Կապիր քո Google հաշիվը':activation.value?'Ավարտիր գրանցումը':register.value?'Ստեղծիր քո հաշիվը':'Ուրախ ենք քեզ տեսնել')
+const subtitle=computed(()=>{
+  if(linkAccount.value)return 'Այս էլ․ հասցեով արդեն հաշիվ ունես։ Կապը հաստատելու համար մուտքագրիր COGNITIO-ի գաղտնաբառդ։'
+  if(activation.value)return activationToken.value?'Հաստատման հղումը բացված է։ Ստուգիր տվյալներդ և ակտիվացրու հաշիվդ։':'Բացիր ուղարկված նամակի հղումը կամ ներքևում գրիր վեցանիշ կոդը։ Այն գործում է 15 րոպե։ Ստուգիր նաև անցանկալի նամակները։'
+  return register.value?'Քո էլ․ հասցեին կուղարկենք հաշվի ակտիվացման հղում և կոդ։':'Կայքից օգտվելու համար մուտք գործիր քո հաշիվ։'
+})
+const buttonText=computed(()=>linkAccount.value?'Կապել և մուտք գործել':activation.value?'Ակտիվացնել հաշիվը':register.value?'Ուղարկել ակտիվացման նամակ':'Մուտք գործել')
+type Activation = {email:string;google:boolean;name?:string|null}
+function setMode(value:boolean) {
   if (busy.value) return
-  register.value = value
-  error.value = ''
-  showPassword.value = false
-  passwordConfirmation.value = ''
+  register.value=value
+  linkAccount.value=false
+  activation.value=false
+  activationToken.value=''
+  googleSignup.value=false
+  googleCredential.value=''
+  password.value=''
+  passwordConfirmation.value=''
+  showPassword.value=false
+  code.value=''
+  name.value=''
+  error.value=''
+  clearInterval(timer)
 }
-
-async function submit() {
-  if (busy.value) return
-  error.value = ''
-  if (register.value && password.value !== passwordConfirmation.value) { error.value = 'Գաղտնաբառերը չեն համընկնում'; return }
-  busy.value = true
-  try {
-    await $fetch(`/api/auth/${register.value ? 'register' : 'login'}`, {
-      method: 'POST',
-      body: { email: email.value.trim(), password: password.value, passwordConfirmation: passwordConfirmation.value, name: name.value },
+function receive(data:Activation,token=''){
+  email.value=data.email
+  name.value=data.name||name.value
+  googleSignup.value=data.google
+  activation.value=true
+  linkAccount.value=false
+  register.value=true
+  googleCredential.value=''
+  activationToken.value=token
+  code.value=''
+  password.value=''
+  passwordConfirmation.value=''
+  delay.value=60
+  clearInterval(timer)
+  timer=setInterval(()=>{if(--delay.value<=0)clearInterval(timer)},1000)
+}
+function failure(e:any) {
+  error.value=e.data?.data?.message || (e.statusCode===429?'Շատ փորձեր են եղել։ Կրկին փորձիր ավելի ուշ։':e.statusCode===401?'Ստուգիր էլ․ հասցեդ և գաղտնաբառդ։':'Չհաջողվեց ավարտել գործողությունը։ Կրկին փորձիր։')
+}
+async function enter(){
+  await refresh()
+  window.dispatchEvent(new Event('factum-auth-changed'))
+  const destination=safeReturnPath(route.query.next)
+  await navigateTo(destination||(user.value?.role === 'ADMIN' || user.value?.role === 'EDITOR' ? '/admin' : '/'),{replace:true})
+}
+async function sendLink(){
+  if(busy.value)return
+  busy.value=true
+  error.value=''
+  try{
+    receive(await $fetch<Activation>('/api/auth/activation-email',{method:'POST',body:{email:email.value.trim()},retry:0}))
+  }catch(e){failure(e)}finally{busy.value=false}
+}
+async function googleLogin(credential:string){
+  if(busy.value)return
+  busy.value=true
+  error.value=''
+  try{
+    const result=await $fetch<Activation & {link?:boolean;activation?:boolean}>('/api/auth/google',{
+      method:'POST',retry:0,body:{credential,...(linkAccount.value?{password:password.value}:{})},
     })
-    await refresh()
-    window.dispatchEvent(new Event('factum-auth-changed'))
-    const destination=safeReturnPath(route.query.next)
-    await navigateTo(destination||(user.value?.role === 'ADMIN' || user.value?.role === 'EDITOR' ? '/admin' : '/'))
-  } catch (e: any) {
-    error.value = e.data?.statusMessage || 'Մուտքն անհաջող է․ ստուգեք կապը և տվյալները'
-  } finally {
-    busy.value = false
-  }
+    if(result.link){
+      googleCredential.value=credential
+      linkAccount.value=true
+      register.value=false
+      email.value=result.email
+      password.value=''
+    }else if(result.activation)receive(result)
+    else await enter()
+  }catch(e){failure(e)}finally{busy.value=false}
 }
+async function submit(){
+  if(busy.value)return
+  if(linkAccount.value)return googleLogin(googleCredential.value)
+  if(register.value&&!activation.value)return sendLink()
+  if(activation.value&&!googleSignup.value&&password.value!==passwordConfirmation.value){error.value='Գաղտնաբառերը չեն համընկնում։';return}
+  busy.value=true
+  error.value=''
+  try{
+    const body=activation.value?{
+      email:email.value.trim(),name:name.value.trim(),
+      ...(activationToken.value?{token:activationToken.value}:{code:code.value}),
+      ...(googleSignup.value?{}:{password:password.value,passwordConfirmation:passwordConfirmation.value}),
+    }:{email:email.value.trim(),password:password.value}
+    await $fetch(activation.value?'/api/auth/register':'/api/auth/login',{method:'POST',retry:0,body})
+    await enter()
+  }catch(e){failure(e)}finally{busy.value=false}
+}
+onMounted(async()=>{
+  const hash=window.location.hash
+  if(!hash.startsWith('#activate='))return
+  const token=hash.slice(10)
+  window.history.replaceState(window.history.state,'',window.location.pathname+window.location.search)
+  busy.value=true
+  register.value=true
+  try{
+    const data=await $fetch<Activation>('/api/auth/activation-info',{method:'POST',body:{token},retry:0})
+    receive(data,token)
+  }catch(e){failure(e)}finally{busy.value=false}
+})
+onBeforeUnmount(()=>clearInterval(timer))
 
 useHead(() => ({ title: `${register.value ? 'Գրանցում' : 'Մուտք'} — COGNITIO` }))
 </script>
@@ -85,32 +172,43 @@ useHead(() => ({ title: `${register.value ? 'Գրանցում' : 'Մուտք'} �
 
           <header class="auth-form-heading">
             <span class="welcome-icon"><component :is="register ? Sparkles : UserRound" :size="24" :stroke-width="1.6" /></span>
-            <h1 id="auth-title">{{ register ? 'Ստեղծիր քո հաշիվը' : 'Ուրախ ենք քեզ տեսնել' }}</h1>
-            <p>{{ register ? 'Գրանցվիր՝ COGNITIO-ի բովանդակությունը բացելու համար։' : 'Կայքից օգտվելու համար մուտք գործիր քո հաշիվ։' }}</p>
+            <h1 id="auth-title">{{ title }}</h1>
+            <p>{{ subtitle }}</p>
           </header>
 
+          <GoogleSignIn v-if="googleClientId && !activation && !linkAccount" :client-id="googleClientId" @credential="googleLogin" />
           <form class="auth-form" :aria-busy="busy" @submit.prevent="submit">
-            <div v-if="register" class="auth-field">
+            <div v-if="activation" class="auth-field">
               <label for="auth-name">Անուն</label>
               <div class="auth-input-wrap"><UserRound :size="18" /><input id="auth-name" v-model="name" :disabled="busy" required minlength="2" maxlength="100" autocomplete="name" placeholder="Քո անունը"></div>
             </div>
             <div class="auth-field">
               <label for="auth-email">Էլ․ հասցե</label>
-              <div class="auth-input-wrap"><Mail :size="18" /><input id="auth-email" v-model="email" :disabled="busy" type="email" required autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="name@example.com"></div>
+              <div class="auth-input-wrap"><Mail :size="18" /><input id="auth-email" v-model="email" :readonly="activation || linkAccount" maxlength="254" :disabled="busy" type="email" required autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="name@example.com"></div>
             </div>
-            <div class="auth-field">
+            <div v-if="activation && !activationToken" class="auth-field">
+              <label for="auth-code">Հաստատման կոդ</label>
+              <div class="auth-input-wrap"><ShieldCheck :size="18" />
+                <input id="auth-code" v-model.trim="code" required :disabled="busy" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000">
+              </div>
+            </div>
+            <div v-if="showPasswordFields" class="auth-field">
               <label for="auth-password">Գաղտնաբառ</label>
               <div class="auth-input-wrap"><LockKeyhole :size="18" /><input id="auth-password" v-model="password" :disabled="busy" :type="showPassword ? 'text' : 'password'" required :minlength="register ? 12 : 1" maxlength="128" :autocomplete="register ? 'new-password' : 'current-password'" placeholder="Մուտքագրիր գաղտնաբառը" :aria-describedby="register ? 'password-hint' : undefined"><button type="button" class="password-visibility" :aria-label="showPassword ? 'Թաքցնել գաղտնաբառը' : 'Ցույց տալ գաղտնաբառը'" :aria-pressed="showPassword" @click="showPassword = !showPassword"><component :is="showPassword ? EyeOff : Eye" :size="18" /></button></div>
               <p v-if="register" id="password-hint" class="field-hint"><ShieldCheck :size="13" /> Օգտագործիր առնվազն 12 նիշ։</p>
             </div>
 
-            <div v-if="register" class="auth-field">
+            <div v-if="activation && !googleSignup" class="auth-field">
               <label for="auth-password-confirmation">Կրկնիր գաղտնաբառը</label>
               <div class="auth-input-wrap"><LockKeyhole :size="18" /><input id="auth-password-confirmation" v-model="passwordConfirmation" :disabled="busy" :type="showPassword ? 'text' : 'password'" required minlength="12" maxlength="128" autocomplete="new-password" placeholder="Կրկին մուտքագրիր գաղտնաբառը"></div>
             </div>
 
             <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
-            <button type="submit" class="auth-submit" :disabled="busy"><LoaderCircle v-if="busy" class="loading-icon" :size="19" /><span>{{ busy ? 'Խնդրում ենք սպասել…' : register ? 'Ստեղծել հաշիվ' : 'Մուտք գործել' }}</span><ArrowRight v-if="!busy" :size="18" /></button>
+            <button type="submit" class="auth-submit" :disabled="busy"><LoaderCircle v-if="busy" class="loading-icon" :size="19" /><span>{{ busy ? 'Խնդրում ենք սպասել…' : buttonText }}</span><ArrowRight v-if="!busy" :size="18" /></button>
+            <div v-if="activation || linkAccount" class="mail-options">
+              <button v-if="activation && !googleSignup" type="button" :disabled="busy || delay>0" @click="sendLink">{{ delay>0 ? 'Կրկին ուղարկել՝ '+delay+' վրկ անց' : 'Կրկին ուղարկել' }}</button>
+              <button type="button" :disabled="busy" @click="setMode(register)">{{ linkAccount || googleSignup ? 'Վերադառնալ' : 'Փոխել հասցեն' }}</button>
+            </div>
           </form>
 
           <p class="auth-alternative">{{ register ? 'Արդեն ունե՞ս հաշիվ։' : 'Դեռ չունե՞ս հաշիվ։' }} <button type="button" :disabled="busy" @click="setMode(!register)">{{ register ? 'Մուտք գործիր' : 'Գրանցվիր' }}</button></p>
@@ -169,6 +267,7 @@ useHead(() => ({ title: `${register.value ? 'Գրանցում' : 'Մուտք'} �
 .field-hint{display:flex;align-items:center;gap:5px;color:#8298b4;font-size:10px;margin:8px 0 0}
 .auth-submit{display:flex;align-items:center;justify-content:center;gap:13px;width:100%;min-height:51px;margin-top:3px;padding:13px 18px;border:1px solid #f7d79a;border-radius:11px;background:linear-gradient(110deg,#f6dba5,#e7b65e);color:#172136;font-size:13px;font-weight:800;box-shadow:0 5px 20px #e9b85f13,inset 0 1px 0 #fff5;transition:filter .2s,transform .2s}
 .auth-submit:hover:not(:disabled){filter:brightness(1.07);transform:translateY(-1px)}button:disabled{opacity:.6;cursor:wait}
+.mail-options{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}.mail-options button{font-size:12px;color:#f1d3a0}.mail-options button:disabled{cursor:default;color:#a5b3c9}.auth-input-wrap input:read-only{color:#b2c0d7}#auth-code{letter-spacing:.22em;font-size:17px}
 .auth-error{padding:11px 13px;background:#f871710c;border:1px solid #f8717140;border-radius:9px;color:#f6b1ad;font-size:11px;line-height:1.9}
 .auth-alternative{text-align:center;margin:23px 0;color:#8fa5c1;font-size:11px;line-height:1.9}.auth-alternative button{color:#eccb8b;font-weight:700;margin-left:4px}
 .auth-assurance{display:flex;justify-content:center;align-items:center;gap:7px;padding-top:18px;border-top:1px solid #26394f;color:#788ea9;font-size:9px;line-height:1.8}.auth-assurance svg{flex-shrink:0;color:#9aabbe}

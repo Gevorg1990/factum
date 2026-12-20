@@ -10,7 +10,7 @@ export default defineEventHandler(async event => {
   const user = await db.user.findUnique({ where: { email: input.data.email } })
   dummy ??= hashPassword('factum-dummy-password')
   const valid = await verifyPassword(input.data.password, user?.passwordHash || await dummy)
-  if (!valid || !user || user.disabled) throw createError({ statusCode: 401, statusMessage: 'Սխալ էլ․ հասցե կամ գաղտնաբառ' })
+  if (!valid || !user || user.disabled || user.activationRequired) throw createError({ statusCode: 401, statusMessage: 'Սխալ էլ․ հասցե կամ գաղտնաբառ' })
   const previous = getCookie(event, 'factum-session')
   if (previous) { const { tokenHash } = await import('../../utils/auth'); await db.session.deleteMany({ where: { tokenHash: tokenHash(previous) } }) }
   await startSession(event, user.id)

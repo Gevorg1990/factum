@@ -6,6 +6,12 @@ const contactEmail = config.public.contactEmail.trim()
 const mailto = /^[a-z\d._+-]+@[a-z\d-]+(?:\.[a-z\d-]+)+$/i.test(contactEmail)
   ? `mailto:${contactEmail}`
   : ''
+const { user } = useAuth()
+const email = ref(user.value?.email || '')
+const website = ref('')
+const sending = ref(false)
+const notice = ref('')
+const failed = ref(false)
 const subject = ref('')
 const message = ref('')
 const messageLimit = 1000
@@ -16,11 +22,22 @@ const topics = [
   { title: 'Հաշվի տվյալներ', description: 'Հարց քո հաշվի կամ տվյալների վերաբերյալ։', icon: UserRound },
 ]
 
-function openEmail() {
-  const title = subject.value.trim()
-  const body = message.value.trim().replace(/\r?\n/g, '\r\n')
-  if (!mailto || !title || !body) return
-  window.location.href = `${mailto}?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`
+async function sendMessage() {
+  if (sending.value) return
+  notice.value = ''
+  failed.value = false
+  sending.value = true
+  try {
+    await $fetch('/api/contact', {method:'POST', retry:0, body:{
+      email:email.value.trim(), subject:subject.value.trim(), message:message.value.trim(), website:website.value,
+    }})
+    notice.value = 'Շնորհակալություն։ Նամակդ ուղարկվել է։'
+    subject.value = ''
+    message.value = ''
+  } catch (e:any) {
+    failed.value = true
+    notice.value = e.data?.data?.message || 'Չհաջողվեց ուղարկել նամակը։ Փորձիր կրկին։'
+  } finally { sending.value = false }
 }
 
 useSeoMeta({ title: 'Կապ մեզ հետ · COGNITIO' })
@@ -46,11 +63,16 @@ useSeoMeta({ title: 'Կապ մեզ հետ · COGNITIO' })
           <span><strong>{{ topic.title }}</strong><small class="muted">{{ topic.description }}</small></span>
         </button>
       </section>
-      <form class="panel contact-form" aria-labelledby="contact-form-title" aria-describedby="contact-instructions" @submit.prevent="openEmail">
+      <form class="panel contact-form" aria-labelledby="contact-form-title" aria-describedby="contact-instructions" :aria-busy="sending" @submit.prevent="sendMessage">
         <h2 id="contact-form-title">Գրիր նամակ</h2>
+        <input v-model="website" type="text" name="website" tabindex="-1" aria-hidden="true" autocomplete="off" hidden>
+        <div class="contact-field">
+          <label for="contact-email">Քո էլ․ հասցեն</label>
+          <input id="contact-email" v-model="email" name="email" class="input" type="email" autocomplete="email" placeholder="name@example.com" maxlength="254" :disabled="sending" required>
+        </div>
         <div class="contact-field">
           <label for="contact-subject">Թեմա</label>
-          <input id="contact-subject" v-model="subject" name="subject" class="input" type="text" maxlength="100" required>
+          <input id="contact-subject" v-model="subject" name="subject" class="input" type="text" :disabled="sending" maxlength="100" required>
         </div>
         <div class="contact-field">
           <label for="contact-message">Հաղորդագրություն</label>
@@ -59,7 +81,7 @@ useSeoMeta({ title: 'Կապ մեզ հետ · COGNITIO' })
             v-model="message"
             name="message"
             class="input"
-            rows="6"
+            rows="6" :disabled="sending"
             :maxlength="messageLimit"
             aria-describedby="contact-message-length"
             required
@@ -67,11 +89,11 @@ useSeoMeta({ title: 'Կապ մեզ հետ · COGNITIO' })
           <p id="contact-message-length" class="muted contact-help contact-count">{{ message.length }} / {{ messageLimit }} նիշ</p>
         </div>
         <div class="contact-actions">
-          <button class="btn contact-button" type="submit" :disabled="!mailto || !subject.trim() || !message.trim()">
-            <Mail :size="18" aria-hidden="true" /> Ուղարկել էլ․ փոստով
+          <button class="btn contact-button" type="submit" :disabled="sending || !email.trim() || !subject.trim() || !message.trim()">
+            <Mail :size="18" aria-hidden="true" /> {{ sending ? 'Ուղարկվում է…' : 'Ուղարկել նամակը' }}
           </button>
-          <p id="contact-instructions" class="muted contact-help">
-            {{ mailto ? 'Կոճակը կբացի պատրաստի նամակը քո փոստային հավելվածում, որտեղից կարող ես ուղարկել այն։' : 'Կապի էլ․ հասցեն դեռ հրապարակված չէ։' }}
+          <p id="contact-instructions" class="contact-help" :class="{ muted: !notice, error: failed }" role="status">
+            {{ notice || 'Պատասխանը կստանաս նշածդ էլ․ հասցեին։' }}
           </p>
         </div>
       </form>
@@ -135,6 +157,7 @@ useSeoMeta({ title: 'Կապ մեզ հետ · COGNITIO' })
 .contact-help {
   font-size: 13px;
 }
+.contact-help.error { color: #ef857b; }
 .contact-count { text-align: right; }
 .contact-actions {
   display: flex;

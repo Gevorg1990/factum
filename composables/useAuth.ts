@@ -1,4 +1,4 @@
-export type AccountUser={id:string;name:string;email:string;role:'ADMIN'|'EDITOR'|'USER'}
+export type AccountUser={googleOnly?:boolean;id:string;name:string;email:string;role:'ADMIN'|'EDITOR'|'USER'}
 export function useAuth(){
   const requestFetch=useRequestFetch()
   const user=useState<AccountUser|null>('account-user',()=>null)
