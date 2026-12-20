@@ -54,7 +54,7 @@ async function media(req, res, key) {
   res.on('close',()=>stream.destroy())
   stream.on('error',()=>res.destroy()).pipe(res)
 }
-function protect(handler, expected) {
+function protect(handler, expected, revision) {
   return async (req,res)=>{
     res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive')
     res.setHeader('Cache-Control','private, no-store')
@@ -63,6 +63,11 @@ function protect(handler, expected) {
       return
     }
     delete req.headers.authorization
+    if (revision) res.setHeader('X-Cognitio-Release', revision)
+    if (req.headers.host?.toLowerCase()==='www.cognitio.am') {
+      res.writeHead(308, {Location:'https://cognitio.am/'+req.url.replace(/^\/+/, '')}).end()
+      return
+    }
     try {
       const key = req.url.split('?')[0].slice(1)
       if(key.startsWith('factum/')) await media(req,res,key)
@@ -78,7 +83,9 @@ async function launch(root=path.join(require('node:os').homedir(),'cognitio-priv
   const server = fs.realpathSync(path.join(root,'current','server'))
   const { listener }=await import(pathToFileURL(path.join(server,'index.mjs')).href)
   if (typeof listener!=='function')throw Error('No Nitro handler')
-  const service=createServer(protect(listener,expected))
+  const revision=fs.readFileSync(path.join(__dirname,'revision'),'utf8').trim()
+  if (!/^[0-9a-f]{40}$/.test(revision)) throw Error('Invalid release')
+  const service=createServer(protect(listener,expected,revision.slice(0,12)))
   if (typeof PhusionPassenger!=='undefined') service.listen('passenger')
   else service.listen(Number(process.env.PORT)||3000,'127.0.0.1')
 }

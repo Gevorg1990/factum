@@ -20,6 +20,7 @@ async function run(){
   assert.equal(typeof listener,'function')
   const ffmpeg=fromServer('ffmpeg-static')
   fs.accessSync(ffmpeg,fs.constants.X_OK)
+  require('node:child_process').execFileSync(ffmpeg,['-version'],{stdio:'ignore',timeout:8000})
   const sharp=fromServer('sharp')
   await sharp({create:{width:5,height:5,channels:3,background:'#fff'}}).webp().toBuffer()
   if (!live) return

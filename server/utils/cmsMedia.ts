@@ -1,3 +1,4 @@
+import { hasHostMedia, hostOrigin, previousOrigin } from './hostMedia'
 import type { ContentKind, Prisma } from '@prisma/client'
 
 function object(value: unknown): Record<string, unknown> {
@@ -18,6 +19,12 @@ export async function classifyContentImages(tx: Prisma.TransactionClient, kind: 
     typeof url === 'string' && url.length <= 2000 && /^(?:\/(?!\/)|https:\/\/)/.test(url),
   ))]
   if (!urls.length) return
+  // Records created before the move still use the original media URLs.
+  if (hasHostMedia()) {
+    for (const url of [...urls]) {
+      if (url.startsWith(hostOrigin + '/factum/')) urls.push(previousOrigin + url.slice(hostOrigin.length))
+    }
+  }
   await tx.$executeRaw`
     UPDATE "Media"
       SET sections = array_append(sections, ${kind}::"ContentKind")
