@@ -225,7 +225,10 @@ async function onHallReady(){
 watch(()=>route.query.book,()=>{focusedTargetId='';targetNotice.value='';if(ready.value)void onHallReady()})
 function readBook(id:string,start:'beginning'|'bookmark'|'resume'='resume',listen=false){readerStart.value=start;readerListen.value=listen;reader.value=libraryBooks.value.find(book=>book.id===id&&book.file)??remoteMatches.value.find(book=>book.id===id&&book.file)??null}
 
-useHead({title:'Վիրտուալ գրադարան — COGNITIO'})
+useSeoMeta({
+  title: 'Վիրտուալ գրադարան — COGNITIO',
+  description: 'Փնտրիր գիրքն ըստ վերնագրի կամ հեղինակի։ Բացիր այն վիրտուալ գրադարանում, կարդա հայերեն կամ լսիր հասանելի ձայնագրությունը։',
+})
 </script>
 <template>
  <main class="grand-library-page">

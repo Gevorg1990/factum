@@ -1,5 +1,8 @@
 <script setup lang="ts">
-useSeoMeta({ title: 'Օգտագործման պայմաններ · COGNITIO' })
+useSeoMeta({
+  title: 'Օգտագործման պայմաններ · COGNITIO',
+  description: 'Ծանոթացիր COGNITIO-ի նյութերի օգտագործման պայմաններին, հեղինակային իրավունքներին, հաշվի կառավարման և նվիրատվությունների կանոններին։',
+})
 </script>
 
 <template>

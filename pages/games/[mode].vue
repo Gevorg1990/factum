@@ -136,7 +136,10 @@ function useFifty() {
 }
 function restart() { resetRound() }
 watch(mode, () => { cancelNext(); stopSound() })
-useHead({ title: `${title.value} — COGNITIO` })
+useHead({
+  title: `${title.value} — COGNITIO`,
+  meta: [{ name: 'description', content: `Խաղա «${title.value}» հայերեն խաղը։ Փորձիր գիտելիքներդ, պատասխանիր հարցերին ու հետևիր միավորներիդ։` }],
+})
 </script>
 
 <template>

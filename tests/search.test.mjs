@@ -269,7 +269,7 @@ test('history page opens and scrolls to the event supplied by a search link',asy
  let code=compileScript(descriptor,{id:'history-navigation-test'}).content
   .replaceAll("from 'vue'",`from '${vueUrl}'`)
   .replace("from '~/data/content'",`from '${contentUrl}'`).replace("from '~/data/historyDetails'",`from '${detailsUrl}'`)
- code=`import {ref,computed,watch,nextTick} from '${vueUrl}';const usePublishedContent=async(_,items)=>items;const useRoute=()=>globalThis.__historyTest.route;const useNuxtApp=()=>({hook:()=>()=>{}});const onMounted=()=>{};const onBeforeUnmount=fn=>globalThis.__historyTest.unmounted.push(fn);`+code
+ code=`import {ref,computed,watch,nextTick} from '${vueUrl}';const useSeoMeta=()=>{};const usePublishedContent=async(_,items)=>items;const useRoute=()=>globalThis.__historyTest.route;const useNuxtApp=()=>({hook:()=>()=>{}});const onMounted=()=>{};const onBeforeUnmount=fn=>globalThis.__historyTest.unmounted.push(fn);`+code
  const page=await (await import(url(code))).default.setup({},{expose(){}})
  const dated=page.eraGroups.value.find(group=>group.name==='test dates').years
  assert.deepEqual(dated.map(group=>group.year),['մոտ 650','1918–1920','1918'])

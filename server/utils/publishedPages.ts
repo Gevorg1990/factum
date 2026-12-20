@@ -9,10 +9,11 @@ const lifetimes = new Map<string, number>([
   ['content?kind=FACT&limit=12&view=carousel', 15],
   ['content?kind=EVENT&limit=20&view=featured', 30],
   ['library?view=hall', 45],
+  ['sitemap?', 60],
 ])
 const pages = new Map<string,{until:number; result:Promise<unknown>}>()
 export function clearPublishedPages() { pages.clear() }
-export function publishedPage<T>(endpoint:'content'|'library', query:Record<string,unknown>, read:()=>Promise<T>):Promise<T> {
+export function publishedPage<T>(endpoint:'content'|'library'|'sitemap', query:Record<string,unknown>, read:()=>Promise<T>):Promise<T> {
   const params = new URLSearchParams()
   for (const [name,value] of Object.entries(query)) {
     if (typeof value !== 'string') return read()

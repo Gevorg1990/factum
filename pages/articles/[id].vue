@@ -3,6 +3,7 @@ import {Star} from 'lucide-vue-next'
 import { subjects, collectionSubjects } from '~/data/subjects'
 import type { Question } from '~/data/content'
 import { atomFacts, atomParticles, atomSections } from '~/data/atomArticle'
+import { articleSearchHead } from '~/utils/searchMeta'
 
 const route = useRoute()
 let question: Question | undefined
@@ -30,7 +31,7 @@ onMounted(() => {
   if (question) markRead(question.id)
 })
 
-useHead({ title: `${question?.title || 'Նյութ'} — COGNITIO` })
+useHead(articleSearchHead(question, subjectName, useRuntimeConfig().public.siteUrl))
 useSavedScroll(() => route.hash === '#saved-article' ? 'saved-article' : undefined)
 </script>
 

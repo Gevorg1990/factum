@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Person, PersonWork } from '~/data/personTypes'
+import { searchExcerpt } from '~/utils/searchMeta'
 
 const route = useRoute()
 const publishedPeople=await usePublishedContent<Person>('PERSON',[],{key:String(route.params.id)})
@@ -38,7 +39,12 @@ const suggestions = computed(() => {
 const libraryQuery = computed(() => `${person.value?.name || ''} ${work.value || ''}`)
 const libraryUrl = computed(() => `https://www.google.com/search?q=${encodeURIComponent(libraryQuery.value + (!isDocumentaryAchievement.value && person.value?.category === 'Գրականություն' ? ' site:hy.wikisource.org' : ''))}`)
 const mediaUrl = computed(() => `https://www.youtube.com/results?search_query=${encodeURIComponent(libraryQuery.value)}`)
-useHead({ title: computed(() => `${work.value || 'Գործ'} — COGNITIO`), meta: [{ name: 'description', content: 'COGNITIO․ հայտնի գործերի բացատրություններ և լրացուցիչ ուսումնասիրության հնարավորություններ' }] })
+useSeoMeta({
+  title: () => [work.value, person.value?.name, 'COGNITIO'].filter(Boolean).join(' — '),
+  description: () => searchExcerpt(info.value?.description, info.value?.significance) ||
+    searchExcerpt(person.value?.name, work.value, type.value),
+  robots: () => work.value && person.value ? undefined : 'noindex, nofollow',
+})
 </script>
 
 <template>

@@ -7,6 +7,9 @@ const { pathToFileURL } = require('node:url')
 const { imageWidth, selectImage } = require('./images.cjs')
 const { indexClientFiles, sendClientFile } = require('./retained-assets.cjs')
 const soon=fs.readFileSync(path.join(__dirname,'soon.html'))
+// Only the noindex holding page is crawlable during preview. A blanket ban
+// would hide its noindex directive from Google. Never list private URLs here.
+const robots=Buffer.from('User-agent: *\nDisallow: /api/\n')
 
 // The private worker and credentials live outside the web root and all releases.
 function speechEnv(config) {
@@ -112,6 +115,13 @@ function protect(handler, expected, revision, retained=new Map()) {
     res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive')
     res.setHeader('Cache-Control','private, no-store')
     const pathOnly=req.url.split('?')[0]
+    if (pathOnly==='/robots.txt' && (req.method==='GET'||req.method==='HEAD')) {
+      res.writeHead(200,{
+        'Content-Type':'text/plain; charset=utf-8','Content-Length':robots.length,
+        'X-Content-Type-Options':'nosniff',
+      }).end(req.method==='HEAD'?undefined:robots)
+      return
+    }
     const saved=takeGrant(req.headers,expected)
     if(!saved && !allowed(req.headers.authorization,expected)){
       if(!req.headers.authorization && (req.method==='GET'||req.method==='HEAD') &&

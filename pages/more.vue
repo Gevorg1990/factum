@@ -1,5 +1,8 @@
 <script setup lang="ts">
-useSeoMeta({ title: 'Բացահայտիր ավելին · COGNITIO' })
+useSeoMeta({
+  title: 'Բացահայտիր ավելին · COGNITIO',
+  description: 'Այցելիր արվեստի պատկերասրահը, թերթիր գրադարանի գրքերը, ուսումնասիրիր քիմիական տարրերի աղյուսակն ու բացահայտիր հետաքրքիր փաստեր։',
+})
 const cards = [
   { to: '/periodic-table', name: '⚛ Մենդելեևի աղյուսակ', description: 'Բացահայտիր բոլոր 118 քիմիական տարրերի հատկությունները' },
   { to: '/about', name: 'ℹ️ Մեր մասին', description: 'Ինչպես ծնվեց COGNITIO-ն և ում համար է ստեղծվել' },

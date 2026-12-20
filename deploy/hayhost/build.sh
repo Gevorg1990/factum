@@ -8,9 +8,11 @@ npx --no-install prisma generate
 bash -n scripts/Sonabo.command
 bash -n scripts/fetch-sonabo.sh
 node deploy/hayhost/test.cjs
+node --test --test-concurrency=2 --test-name-pattern='^subject pagination|^article header|^article routes|^the (literature|health) page|^the finance list|^44 legacy health|^history page opens' \
+  tests/encyclopedia.test.mjs tests/literature.test.mjs tests/health-content.test.mjs tests/finance-content.test.mjs tests/search.test.mjs
 node --test tests/card-video.test.mjs tests/people.test.mjs tests/monuments.test.mjs tests/hayhost-images.test.cjs tests/contact-confirmation.test.cjs tests/hayhost-retained-assets.test.cjs
 FACTUM_NEON_WSS=1 DATABASE_URL=postgresql://test@invalid.invalid/build node --import tsx --test \
-  tests/hayhost-mail.test.ts tests/hayhost-performance.test.ts tests/people-portraits.test.ts tests/cms-speech-export.test.ts tests/biography-sonabo.test.ts \
+  tests/hayhost-mail.test.ts tests/hayhost-performance.test.ts tests/hayhost-search.test.ts tests/people-portraits.test.ts tests/cms-speech-export.test.ts tests/biography-sonabo.test.ts \
   tests/sonabo-cms-connector.test.ts tests/registration.test.ts tests/google-link.test.ts tests/cms-editor.test.ts
 npm run build
 cp deploy/hayhost/{app,check,test,images,retained-assets}.cjs .output/

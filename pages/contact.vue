@@ -57,7 +57,10 @@ async function sendMessage() {
   }
 }
 
-useSeoMeta({ title: 'Կապ մեզ հետ · COGNITIO' })
+useSeoMeta({
+  title: 'Կապ մեզ հետ · COGNITIO',
+  description: 'Գրիր COGNITIO-ի թիմին։ Առաջարկիր նոր թեմա, հայտնիր նյութում նկատած սխալի մասին կամ օգնություն խնդրիր հաշվի հետ կապված հարցով։',
+})
 </script>
 
 <template>

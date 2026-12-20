@@ -8,6 +8,16 @@ import { selectHomeFacts } from '~/utils/homeFacts'
 import { cardTheme, gameAccents } from '~/data/cardThemes'
 import { ArrowRight, Sparkles, BookOpen, CircleHelp, Brain, LibraryBig, Images, Users, ChevronRight, ChevronLeft } from 'lucide-vue-next'
 import { homeStatsDefaults, type HomeContentStats } from '~/shared/homeContentStats'
+import { structuredData } from '~/utils/searchMeta'
+
+const siteUrl = useRuntimeConfig().public.siteUrl
+useHead({
+  title: 'COGNITIO — Հայերեն հանրագիտարան, գրադարան և խաղեր',
+  meta: [{ name: 'description', content: 'Գտիր գիտության ու մշակույթի մասին հարցերի պատասխանները, կարդա կամ լսիր գրքեր, ուսումնասիրիր Հայոց պատմությունն ու ստուգիր գիտելիքներդ խաղերով։' }],
+  script: siteUrl ? [structuredData('website', {
+    '@type': 'WebSite', name: 'COGNITIO', url: new URL('/', siteUrl).href, inLanguage: 'hy',
+  })] : [],
+})
 
 const { data: contentStats, status: statsStatus, refresh: refreshContentStats } = useLazyFetch<HomeContentStats>('/api/home-content-stats')
 const { data: homeQuestions, refresh: refreshHomeQuestions } = useLazyFetch<string[]>('/api/home-questions')

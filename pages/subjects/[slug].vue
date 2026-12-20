@@ -43,6 +43,12 @@ const subjectIntroductions: Record<string, string> = {
   literature: 'Բացահայտիր գրական ժանրերը, ստեղծագործությունների կառուցվածքը և լեզվի արտահայտչական միջոցները։',
 }
 
+useSeoMeta({
+  title: subject.name + '․ հարցեր և պատասխաններ — COGNITIO',
+  description: subjectIntroductions[slug] ||
+    `Հանրագիտարանի «${subject.name}» բաժնում կգտնես հարցեր ու պատասխաններ, մանրամասն բացատրություններ և օրինակներ։`,
+})
+
 const filter = ref('all')
 const opened = ref<string[]>([])
 const openedInUnread = reactive(new Set<string>())

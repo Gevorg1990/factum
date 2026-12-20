@@ -17,12 +17,21 @@ useSeoMeta({
   ogImageAlt: 'COGNITIO — Գիտելիքի աշխարհ',
   twitterCard: 'summary_large_image',
 })
+const canonical = computed(() => {
+  if (!publicOrigin) return ''
+  const url = new URL(publicOrigin)
+  url.pathname = route.path.replace(/\/+$/, '') || '/'
+  url.search = url.hash = ''
+  return url.href
+})
+const privatePages = /^\/(?:admin|login|profile|search|games\/(?:questions|results))(?:\/|$)/
 useHead(() => ({
   htmlAttrs: { lang: 'hy' },
   meta: [
-    ...(publicOrigin ? [{ property: 'og:url', content: new URL(route.path, publicOrigin).href }] : []),
+    ...(privatePages.test(route.path) ? [{ name: 'robots', content: 'noindex, nofollow' }] : []),
+    ...(canonical.value ? [{ property: 'og:url', content: canonical.value }] : []),
   ],
-  link: publicOrigin ? [{ rel: 'canonical', href: new URL(route.path, publicOrigin).href }] : [],
+  link: canonical.value ? [{ rel: 'canonical', href: canonical.value }] : [],
 }))
 </script>
 

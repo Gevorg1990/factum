@@ -3,6 +3,10 @@ import type { timeline as legacyTimeline } from '~/data/content'
 import type { historyDetails as legacyHistoryDetails } from '~/data/historyDetails'
 
 type HistorySource = { name: string; url: string }
+useSeoMeta({
+  title: 'Հայոց պատմության ժամանակագիծ — COGNITIO',
+  description: 'Ընտրիր դարաշրջանը և ուսումնասիրիր Հայոց պատմության կարևոր իրադարձություններն ըստ տարեթվերի։ Կարդա դեպքերի բացատրություններն ու ծանոթացիր աղբյուրներին։',
+})
 type HistoryEvent = typeof legacyTimeline[number] & {
   id?: string
   summary?: string

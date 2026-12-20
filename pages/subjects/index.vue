@@ -7,6 +7,10 @@ const [subjects,{data:articleCounts}]=await Promise.all([
   useFetch<Record<string,number>>('/api/category-counts',{key:'category-counts'}),
 ])
 const articleTotal=computed(()=>Object.values(articleCounts.value||{}).reduce((sum,count)=>sum+count,0))
+useSeoMeta({
+  title: 'Հանրագիտարան․ հարցեր և պատասխաններ ըստ թեմաների — COGNITIO',
+  description: 'Ընտրիր թեման՝ տիեզերքից ու բնագիտությունից մինչև գրականություն և հայկական մշակույթ։ Կարդա կարճ պատասխաններն ու մանրամասն բացատրությունները հայերեն։',
+})
 const route = useRoute()
 const searchQuery = ref(String(route.query.q || ''))
 

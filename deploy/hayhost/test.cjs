@@ -30,16 +30,24 @@ async function main(){
    assert.doesNotMatch(res.body.toString(),/<form|<script|\/login|\/owner|__NUXT/)
  }
  async function request(url,headers={},key=digest){
-   const res={headers:{},setHeader(k,v){this.headers[k]=v},writeHead(code,extra){this.code=code;Object.assign(this.headers,extra);return this},end(){}}
+   const res={headers:{},setHeader(k,v){this.headers[k]=v},writeHead(code,extra){this.code=code;Object.assign(this.headers,extra);return this},end(body){this.body=body}}
    await protect(req=>{res.forwarded=req.headers;res.code=200},key)({method:'GET',url,headers},res)
    return res
  }
- for(const url of ['/api/auth/me','/favicon.ico','/factum/something.mp3','/_nuxt/chunk.js']){
+ const rules=await request('/robots.txt')
+ assert.equal(rules.code,200)
+ assert.match(rules.headers['Content-Type'],/^text\/plain/)
+ assert.equal(rules.body.toString(),'User-agent: *\nDisallow: /api/\n')
+ assert.equal(rules.forwarded,undefined)
+ for(const url of ['/sitemap.xml','/sitemap.xml?part=1','/api/auth/me','/favicon.ico','/factum/something.mp3','/_nuxt/chunk.js']){
    const response=await request(url)
    assert.equal(response.code,403)
    assert.equal(response.headers['WWW-Authenticate'],undefined)
  }
  const entry=await request('/owner')
+ const preview=await request('/articles/example',{'user-agent':'Googlebot'})
+ assert.match(preview.headers['X-Robots-Tag'],/noindex/)
+ assert.ok(preview.body.toString().includes('Շուտով'))
  assert.equal(entry.code,401)
  assert.match(entry.headers['WWW-Authenticate'],/^Basic /)
  assert.equal((await request('/owner',{'sec-fetch-dest':'empty'})).code,403)

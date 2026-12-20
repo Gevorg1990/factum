@@ -2,6 +2,7 @@
 import {ArrowRight, BookOpen, Images, Star} from 'lucide-vue-next'
 import type { Person } from '~/data/personTypes'
 import type { PersonCatalogPage } from '~/shared/personCatalog'
+import { searchExcerpt } from '~/utils/searchMeta'
 
 const route = useRoute()
 const publishedPeople = await usePublishedContent<Person>('PERSON', [], {key:String(route.params.id)})
@@ -78,6 +79,8 @@ const workGroups = computed(() => {
 watch(() => route.params.id, () => { selectedWork.value = null })
 useHead(() => ({
   title: `${person.value?.name || 'Հայ հայտնիներ'} — COGNITIO`,
+  meta: [{ name: 'description', content: searchExcerpt(person.value?.bio) ||
+    searchExcerpt(person.value?.name, person.value?.years, person.value?.role) }],
   script: portraitMetadata.value ? [{
     key: 'portrait-metadata',
     type: 'application/ld+json',

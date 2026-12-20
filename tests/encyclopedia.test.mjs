@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
-import { contentUrl } from './helpers/catalog.mjs'
+import { contentUrl, moduleUrl } from './helpers/catalog.mjs'
 const require = createRequire(import.meta.url)
 const ts = require('typescript')
 const { parse, compileScript, compileTemplate } = require('@vue/compiler-sfc')
@@ -54,12 +54,14 @@ test('subject pagination, CMS catalog search, reading and saved filters work tog
   const progress = { read: ref([]), saved: ref([]), markRead(id) { if (!this.read.value.includes(id)) this.read.value.push(id) }, toggleSaved() {} }
   globalThis.__subjectTest = {catalog:Array.from({length:45},(_,index)=>({...questions[0],id:'cms-question-'+index,subject:'chemistry',title:'Հարց '+index,answer:'Պատասխան '+index,detail:'Բացատրություն '+index})), progress: { ...progress, markRead: id => progress.markRead(id) } }
   code=code.replaceAll('_withAsyncContext(', '_testWithAsyncContext(')
-  code = `const _testWithAsyncContext=fn=>[fn(),()=>{}];import {ref,reactive,computed,watch} from '${vueUrl}';const useRoute=()=>({params:{slug:'chemistry'}});const useProgress=()=>globalThis.__subjectTest.progress;const usePublishedContent=async kind=>kind==='CATEGORY'?[{slug:'chemistry',name:'Քիմիա'}]:globalThis.__subjectTest.catalog;` + code
+  code = `const useSeoMeta=meta=>{globalThis.__subjectTest.head=meta};const _testWithAsyncContext=fn=>[fn(),()=>{}];import {ref,reactive,computed,watch} from '${vueUrl}';const useRoute=()=>({params:{slug:'chemistry'}});const useProgress=()=>globalThis.__subjectTest.progress;const usePublishedContent=async kind=>kind==='CATEGORY'?[{slug:'chemistry',name:'Քիմիա'}]:globalThis.__subjectTest.catalog;` + code
   const url = 'data:text/javascript;base64,' + Buffer.from(ts.transpileModule(code, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64')
   return import(url).then(async ({ default: component }) => {
     const scope = effectScope()
     try {
       const page = await scope.run(() => component.setup({}, { expose() {} }))
+      assert.match(globalThis.__subjectTest.head.title, /Քիմիա/)
+      assert.match(globalThis.__subjectTest.head.description, /Քիմիա/)
       assert.equal(page.displayed.value.length, 20)
       page.limit.value += page.pageSize
       assert.equal(page.displayed.value.length, 40)
@@ -100,7 +102,8 @@ test('article header resolves a CMS-only category by slug without fetching the d
   const js=ts.transpileModule('(async()=>{'+script+'\nreturn subjectName})()', {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText
   for (const [slug,category,expected] of [['kitchen','Խոհանոց','Խոհանոց'],['removed',null,'Հանրագիտարան'],['physics',null,'Ֆիզիկա']]) {
     const calls=[]
-    const scope={subjects,collectionSubjects,allEncyclopediaQuestions:[],useRoute:()=>({params:{id:'cms-001'}}),
+    const {articleSearchHead}=await import(moduleUrl(new URL('../utils/searchMeta.ts',import.meta.url)))
+    const scope={articleSearchHead,useRuntimeConfig:()=>({public:{siteUrl:'https://cognitio.am'}}),subjects,collectionSubjects,allEncyclopediaQuestions:[],useRoute:()=>({params:{id:'cms-001'}}),
       usePublishedContent:async(kind,_,args)=>{
         calls.push([kind,args.key])
         if (kind==='ARTICLE') return [{id:'cms-001',subject:slug,title:'Հարց'}]

@@ -32,7 +32,7 @@ test('five expansions match their actual questions, including the corrected mont
 test('the finance list selects ten detailed articles and searches examples with saved/read filters',async()=>{
  const d=sfc.parse(read('pages/subjects/[slug].vue')).descriptor
  const js=ts.transpileModule(sfc.compileScript(d,{id:'finance-test'}).content,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
- const saved=vue.ref([]),readIds=vue.ref([]),scope={...vue,usePublishedContent:subjectContent(content),exports:{},useRoute:()=>({params:{slug:'finance'}}),useProgress:()=>({read:readIds,saved,markRead:id=>{readIds.value=[...readIds.value,id]},toggleSaved(){}}),require:name=>name==='vue'?{...vue,withAsyncContext:fn=>[fn(),()=>{}]}:content}
+ const saved=vue.ref([]),readIds=vue.ref([]),scope={...vue,useSeoMeta(){},usePublishedContent:subjectContent(content),exports:{},useRoute:()=>({params:{slug:'finance'}}),useProgress:()=>({read:readIds,saved,markRead:id=>{readIds.value=[...readIds.value,id]},toggleSaved(){}}),require:name=>name==='vue'?{...vue,withAsyncContext:fn=>[fn(),()=>{}]}:content}
  runInNewContext(js,scope);const page=await scope.exports.default.setup({}, {expose(){}})
  assert.equal(page.items.length,10);assert.equal(page.displayed.value.length,10)
  page.limit.value=40;assert.equal(page.displayed.value.length,10)
