@@ -25,6 +25,10 @@ cp -rL node_modules/@img "$modules/"
 chmod +x "$modules/ffmpeg-static/ffmpeg"
 printf '%s\n' "$GITHUB_SHA" > .output/revision
 node .output/check.cjs
+# Run the CPU model only for explicitly requested speech integration checks.
+if git log -1 --format=%s | grep -qF '[verify-sonabo]'; then
+  bash deploy/hayhost/verify-sonabo.sh
+fi
 du -sh .output/public .output/server
 find .output/public -type f -printf '%s %p\n' | sort -rn | sed -n '1,12p'
 tar -C .output -czf "$RUNNER_TEMP/site.tgz" .

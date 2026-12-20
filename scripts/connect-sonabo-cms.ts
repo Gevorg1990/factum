@@ -43,8 +43,11 @@ export function createSonaboConnector(origin: string, token: string, upstream = 
       return reply(response, 403, 'CMS-ի հասցեն թույլատրված չէ։')
     }
     response.setHeader('Access-Control-Allow-Origin', origin)
-    if (request.url !== '/speech') return reply(response, 404, 'Հասցեն սխալ է։')
+    if (request.url !== '/speech' && request.url !== '/status') return reply(response, 404, 'Հասցեն սխալ է։')
     if (request.method === 'OPTIONS') {
+      if (request.headers['access-control-request-private-network'] === 'true') {
+        response.setHeader('Access-Control-Allow-Private-Network', 'true')
+      }
       response.writeHead(204, {
         'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'authorization, content-type',
       }).end()
@@ -52,6 +55,20 @@ export function createSonaboConnector(origin: string, token: string, upstream = 
     }
     if (request.method !== 'POST') return reply(response, 405, 'Հարցման տեսակը սխալ է։')
     if (!authorized(request.headers.authorization, token)) return reply(response, 401, 'Ստուգիր Terminal-ում երևացող միացման կոդը։')
+    if (request.url === '/status') {
+      try {
+        const health = await upstream('http://127.0.0.1:8766/healthz', {
+          method:'GET', signal:AbortSignal.timeout(5000), redirect:'error',
+        })
+        const info = health.ok ? await health.json() : null
+        if (info?.ok === true && info.model === 'sonabo-v1') {
+          return reply(response, 200, 'Sonabo-ն պատրաստ է։')
+        }
+      } catch {
+        // The connector can be running before the model finishes loading.
+      }
+      return reply(response, 503, 'Միացման կոդը ճիշտ է։ Գործարկիր Sonabo-ն կամ սպասիր, մինչև մոդելը բեռնվի։')
+    }
     if (busy) return reply(response, 429, 'Sonabo-ն զբաղված է։ Փորձիր մի փոքր ուշ։')
 
     busy = true
@@ -69,7 +86,7 @@ export function createSonaboConnector(origin: string, token: string, upstream = 
         await audio.body?.cancel()
         return reply(response, 429, 'Sonabo-ն զբաղված է։ Փորձիր մի փոքր ուշ։')
       }
-      if (!audio.ok || !audio.body || audio.headers.get('content-type') !== 'audio/mpeg') {
+      if (!audio.ok || !audio.body || audio.headers.get('content-type')?.split(';')[0] !== 'audio/mpeg') {
         await audio.body?.cancel()
         return reply(response, 502, 'Sonabo-ն ձայն չվերադարձրեց։ Ստուգիր, որ այն միացված է։')
       }
@@ -84,13 +101,17 @@ export function createSonaboConnector(origin: string, token: string, upstream = 
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  const origin = process.env.SONABO_CMS_ORIGIN || sonaboCmsOrigin
+  const origin = process.env.SONABO_CMS_ORIGIN || (process.argv.includes('--vercel') ? 'https://factum-amber.vercel.app' : sonaboCmsOrigin)
   const url = new URL(origin)
   if (url.protocol !== 'https:' || url.origin !== origin) throw new Error('SONABO_CMS_ORIGIN must be an HTTPS origin')
   const token = randomBytes(16).toString('hex')
   const connector = createSonaboConnector(origin, token)
   connector.headersTimeout = 10000
   connector.requestTimeout = 15000
+  connector.on('error', (error: NodeJS.ErrnoException) => {
+    console.error(error.code === 'EADDRINUSE' ? 'Միացման ծրագիրն արդեն բաց է։ Օգտագործիր բաց պատուհանի կոդը կամ նախ անջատիր նախորդ կապը։' : 'Չհաջողվեց գործարկել Sonabo-ի միացման ծրագիրը։')
+    process.exitCode = 1
+  })
   connector.listen(port, host, () => {
     console.log(`CMS՝ ${origin}/admin`)
     console.log(`Sonabo-ի միացման կոդը՝ ${token}`)
