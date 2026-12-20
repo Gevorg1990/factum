@@ -54,7 +54,6 @@ async function finishCatalog(){
    known.add(book.id)
    return true
   })
-  fresh.forEach(book=>load(book.id))
   // Preserve the first draw, joining volumes split across page boundaries.
   libraryBooks.value=orderByTopic([...libraryBooks.value,...shuffleByTopic(fresh)])
   catalogIncomplete.value=false
@@ -96,7 +95,8 @@ function findSecretEntry(shelf:number){
 }
 function readDiscoveredBook(id:string,listen:boolean){secretOpen.value=false;readBook(id,listen?'resume':'beginning',listen)}
 const {library,toggleBook}=useProgress()
-const {records,load}=useLibraryReading()
+const savedBookIds=computed(()=>new Set(library.value))
+const {records,loadSaved}=useLibraryReading()
 const resumeBookmarks=computed(()=>Object.fromEntries(Object.entries(records.value).map(([id,state])=>[id,latestReadingBookmark(state)])))
 const readerStart=ref<'beginning'|'bookmark'|'resume'>('resume')
 const readerListen=ref(false)
@@ -122,7 +122,6 @@ async function fetchMatches(page=1){
  try{
   const result=await $fetch('/api/library',{query:{q:searchTerm.value,page},signal:ctrl.signal,timeout:10000,retry:0})
   if(ctrl.signal.aborted)return
-  result.items.forEach(book=>load(book.id))
   remoteMatches.value=mergeBookResults(remoteMatches.value,result.items)
   searchTotal.value=result.total
   nextSearchPage.value=result.hasMore&&result.items.length?page+1:null
@@ -149,10 +148,10 @@ const filteredBooks=computed(()=>{
  return matches.filter(book=>{
   if(active.value!==null&&book.shelf!==active.value)return false
   if(personal.value==='all')return true
-  if(personal.value==='favorites')return library.value.includes(book.id)
+  if(personal.value==='favorites')return savedBookIds.value.has(book.id)
   const record=records.value[book.id]
   if(personal.value==='bookmarks')return Boolean(record?.bookmarks.length)
-  return record?.updatedAt&&(library.value.includes(book.id)||record.bookmarks.length)
+  return record?.updatedAt&&(savedBookIds.value.has(book.id)||record.bookmarks.length)
  })
 })
 const availableTopics=computed(()=>{
@@ -169,7 +168,7 @@ const resultCount=computed(()=>active.value===null&&personal.value==='all'
  : filteredBooks.value.length)
 const visibleBooks=computed(()=>filteredBooks.value.slice(0,limit.value))
 onMounted(()=>{
- libraryBooks.value.forEach(book=>load(book.id))
+ loadSaved()
  // Download the 3D code in parallel with the next metadata page.
  if(waitingForCatalog.value)void import('~/components/library/GrandHall.client.vue').catch(()=>{})
  void finishCatalog()
@@ -216,7 +215,6 @@ async function onHallReady(){
   const result=await $fetch('/api/library',{query:{book:id}})
   if(route.query.book!==id)return
   if(!result.items.length){targetNotice.value='Նշված գիրքը գրադարանում չի գտնվել։';return}
-  load(id)
   ready.value=false
   libraryBooks.value=[...libraryBooks.value,...result.items]
  }catch{targetNotice.value='Նշված գիրքը բացել չհաջողվեց։ Փորձիր կրկին։'
@@ -248,7 +246,7 @@ useSeoMeta({
    </div>
   </nav>
   <section class="library-editions" aria-label="Գրքերը և բաժինները"><nav class="personal-library-tabs" aria-label="Իմ գրադարանը"><button :aria-pressed="personal==='all'" @click="personal='all'">Բոլոր գրքերը</button><button :aria-pressed="personal==='favorites'" @click="personal='favorites';active=null"><Heart :size="15"/>Պահպանված գրքեր</button><button :aria-pressed="personal==='reading'" @click="personal='reading';active=null"><Clock3 :size="15"/>Շարունակել կարդալ</button><button :aria-pressed="personal==='bookmarks'" @click="personal='bookmarks';active=null"><Bookmark :size="15"/>Էջանշաններով</button></nav><header><div><h2>Գտիր քո գիրքը</h2><p>{{catalog?.total||libraryBooks.length}} տարբեր գիրք · Հայերեն բնագրեր</p></div><label class="catalog-search"><Search :size="17"/><input v-model="query" maxlength="160" type="search" placeholder="Գրքի անուն կամ հեղինակ…" aria-label="Որոնել գրադարանի գրքերը"/></label></header><p class="catalog-results" role="status">{{searching&&!filteredBooks.length?'Որոնում ենք…':resultCount+' գիրք'}}{{active!==null?' · '+libraryTopics.find(topic=>topic.shelf===active)?.short:''}}</p><div class="edition-grid"><article v-for="book in visibleBooks" :key="book.id" class="edition-card" :style="{'--book-accent':book.color}"><button type="button" class="edition-main" :disabled="!ready" :aria-label="`${book.title}՝ գտնել դարակում`" @click="findBook(book)"><span class="edition-cover"><BookFace :src="book.cover" :alt="`${book.title} գրքի շապիկ`" loading="lazy"/></span><span class="edition-details"><small>{{libraryTopics.find(topic=>topic.id===book.topic)?.short}}</small><strong>{{book.title}}</strong><span>{{book.author}}</span><b>Գտնել դարակում <ArrowUpRight :size="13" aria-hidden="true"/></b></span></button>
-    <LibraryBookActions :book="book" :saved="library.includes(book.id)" :bookmark="resumeBookmarks[book.id]"
+    <LibraryBookActions :book="book" :saved="savedBookIds.has(book.id)" :bookmark="resumeBookmarks[book.id]"
       @read="readBook(book.id,'beginning')" @listen="readBook(book.id,'resume',true)"
       @save="toggleBook(book.id)" @resume="readBook(book.id,'bookmark')"/>
    </article></div><p v-if="searchFailed" role="status">Որոնումը չհաջողվեց։ <button type="button" @click="fetchMatches(nextSearchPage??1)">Կրկին փորձել</button></p><p v-else-if="catalogError&&!searchTerm" role="status">Բոլոր գրքերը բեռնել չհաջողվեց։ Փորձիր կրկին։</p><div v-else-if="!searching&&!nextSearchPage&&!filteredBooks.length" class="catalog-empty">{{active!==null&&!query.trim() ? catalogIncomplete ? 'Բաժնի գրքերը բեռնվում են…' : 'Այս բաժնում դեռ գրքեր չկան։' : 'Գիրք չի գտնվել։ Փոխիր որոնումը կամ ընտրիր «Ամբողջ սրահը»։'}}</div><button v-if="visibleBooks.length<filteredBooks.length||nextSearchPage||(catalogIncomplete&&!searchTerm)" class="catalog-more" :disabled="(searchTerm?searching:loadingCatalog)&&visibleBooks.length===filteredBooks.length" @click="showNextBooks">Ցույց տալ հաջորդ գրքերը</button></section>

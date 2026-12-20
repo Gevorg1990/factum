@@ -15,6 +15,7 @@ const {library,toggleBook}=useProgress()
 const {has,grant}=useChamberProgress()
 const props=defineProps<{paused?:boolean;secretOpen?:boolean;doorUnlocked?:boolean;hasHiddenKey?:boolean;shelfKeyBookId?:string;books:readonly LibraryBook[]}>()
 const keyFragmentAvailable=computed(()=>props.hasHiddenKey&&!props.doorUnlocked&&!has(hiddenHallKey)&&entrancePuzzles.every(id=>has('key:'+id)))
+const booksById=computed(()=>new Map(props.books.map(book=>[book.id,book] as const)))
 const showBiography=computed(()=>props.books.some(book=>book.topic==='biography'))
 const initialView={x:0,z:5.2,pitch:.08}
 const hallBackground=new THREE.Color('#c8c5ba'),mirrorBackground=new THREE.Color('#ffffff')
@@ -154,7 +155,9 @@ let motionPreference:MediaQueryList|undefined
 let secretDoors:ReturnType<typeof createLibraryRoom>['secretDoors']=[]
 let secretTargets:THREE.Object3D[]=[]
 let keyFragment:THREE.Mesh|undefined
-const hovered=ref<LibraryBook|null>(null),hoverPosition=ref({x:0,y:0})
+const hovered=shallowRef<LibraryBook|null>(null),hoverPosition=shallowRef({x:0,y:0})
+const pointer=new THREE.Vector2()
+let hoverMoved=false,hoverX=0,hoverY=0
 const joystick=ref({x:0,y:0}),mobile=ref(false),tip=ref('')
 const gazePoint=new THREE.Vector2(0,0)
 const gazeHoldMs=1000
@@ -430,14 +433,20 @@ function pointerDown(e:PointerEvent){
   return
  }
  if(mesh===keyFragment||!(mesh instanceof THREE.InstancedMesh))return
- const book=props.books.find(item=>item.id===mesh.userData.bookId);if(!book)return
+ const book=booksById.value.get(mesh.userData.bookId);if(!book)return
  shelfDrag={mesh,id:book.id,topic:book.topic,original:new THREE.Matrix4(),slots:[],target:null,travel:0,activated:false}
  clearTimeout(shelfHoldTimer)
  shelfHoldTimer=setTimeout(()=>{if(down?.id===e.pointerId)activateShelfDrag()},350)
 }
 function pointerMove(e:PointerEvent){
  if(chamberMoving.value)return
- if(renderer&&!mobile.value){const rect=renderer.domElement.getBoundingClientRect();hoverPoint=locked.value?new THREE.Vector2(0,0):new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);hoverPosition.value={x:Math.max(12,Math.min(e.clientX-rect.left+18,rect.width-285)),y:Math.max(14,Math.min(e.clientY-rect.top+18,rect.height-170))}}
+ if(renderer&&!mobile.value&&chamberPosition.value==='hall'){
+  const rect=renderer.domElement.getBoundingClientRect()
+  hoverPoint=locked.value?pointer.set(0,0):pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1)
+  hoverX=Math.max(12,Math.min(e.clientX-rect.left+18,rect.width-285))
+  hoverY=Math.max(14,Math.min(e.clientY-rect.top+18,rect.height-170))
+  hoverMoved=true
+ }
  if(!locked.value&&(!down||down.id!==e.pointerId))return
  const dx=locked.value?e.movementX:e.clientX-down!.x,dy=locked.value?e.movementY:e.clientY-down!.y
  if(shelfDrag&&mobile.value&&!shelfDrag.activated){
@@ -596,7 +605,7 @@ function updateGaze(time:number){
  const key=hit?bookCopyKey(hit):undefined
  if(gazeBlocked!==key)gazeBlocked=undefined
  hoverMesh=hit?.object
- const book=hit?props.books.find(book=>book.id===hit.object.userData.bookId):undefined
+ const book=hit?booksById.value.get(hit.object.userData.bookId):undefined
  hovered.value=book??null
  const onDoor=Boolean(hit&&isSecretDoor(hit.object))
  if(book)resetDoorHint()
@@ -619,7 +628,7 @@ function updateGaze(time:number){
  }
 }
 function toggleBookCopy(hit:Pick<THREE.Intersection,'object'|'instanceId'>){
- const mesh=hit.object as THREE.Mesh,book=props.books.find(book=>book.id===mesh.userData.bookId)
+ const mesh=hit.object as THREE.Mesh,book=booksById.value.get(mesh.userData.bookId)
  if(!book)return
  const key=bookCopyKey(hit)
  if(selectedCopy===key){closeBook();return}
@@ -702,7 +711,7 @@ onMounted(async()=>{
   renderFrame=time=>{
    const moving=Boolean(journey||down||lookAt||mirrorTurn||keys.size||joyId!==undefined||pullouts.size||walkVelocity.lengthSq()>.001)
    const reflecting=chamberPosition.value==='inside'&&entryCamera.value&&!viewingArchive.value
-   if(disposed||props.paused||document.hidden||!visible||time-last<(moving||reflecting?(mobile.value?32:16):50))return
+   if(disposed||props.paused||document.hidden||!visible||time-last<(moving||reflecting||(hoverMoved&&hoverPoint&&chamberPosition.value==='hall')?(mobile.value?32:16):50))return
    const frameElapsed=time-last
    const dt=Math.min(frameElapsed/1000,.05);last=time
    if(journey&&!nativeExitPending){
@@ -737,10 +746,12 @@ onMounted(async()=>{
    if(camera.zoom!==chamberZoom){camera.zoom=chamberZoom;camera.updateProjectionMatrix()}
    camera.rotation.set(pitch,yaw,0,'YXZ');camera.updateMatrixWorld()
    if(mobile.value&&chamberPosition.value==='hall')updateGaze(time)
-   else if(!mobile.value&&chamberPosition.value==='hall'&&hoverPoint&&time-lastHover>75&&!down){
+   else if(!mobile.value&&chamberPosition.value==='hall'&&hoverPoint&&!down&&(hoverMoved||time-lastHover>75)){
+    // Coalesce pointer events and update the label and cover in the same frame.
+    if(hoverMoved){hoverPosition.value={x:hoverX,y:hoverY};hoverMoved=false}
     lastHover=time;raycaster.setFromCamera(hoverPoint,camera)
     const hit=raycastHallTarget()
-    const book=hit?props.books.find(book=>book.id===hit.object.userData.bookId):undefined
+    const book=hit?booksById.value.get(hit.object.userData.bookId):undefined
     hoverMesh=hit?.object;hovered.value=book||null;doorAimed.value=Boolean(hit&&isSecretDoor(hit.object));keyFragmentAimed.value=Boolean(hit&&hit.object===keyFragment);if(renderer)renderer.domElement.style.cursor=doorAimed.value||keyFragmentAimed.value?'pointer':'grab'
    }
    const crossing=chamberPosition.value==='entering'||chamberPosition.value==='leaving'
@@ -840,7 +851,7 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterThrough
     </header>
     <div class="book-panel-summary">
      <span class="book-cover-frame">
-      <BookFace :src="selectedBook.cover" :alt="selectedBook.title"/>
+      <BookFace :key="selectedBook.id" mode="panel" :preview="selectedBook.shelfPreview" :src="selectedBook.cover" :alt="selectedBook.title"/>
      </span>
      <div class="book-panel-title"><small>{{libraryTopics.find(topic=>topic.id===selectedBook?.topic)?.short}}</small><h2>{{selectedBook.title}}</h2><p>{{selectedBook.author}}</p><span class="book-language">Հայերեն</span></div></div>
     <p class="book-panel-description">{{selectedBook.description}}</p>
@@ -848,7 +859,7 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterThrough
       @read="emit('read',selectedBook.id)" @listen="emit('listen',selectedBook.id)" @save="toggleBook(selectedBook.id)"/>
     <button type="button" class="book-return-action" @click="closeBook"><ArrowLeft :size="16" aria-hidden="true"/>Գիրքը դնել դարակում</button>
    </aside>
-   <aside v-if="hovered&&!selectedBook" class="book-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><BookFace :src="hovered.cover" :alt="hovered.title"/><div><small>{{libraryTopics.find(topic=>topic.id===hovered?.topic)?.short}}</small><strong>{{hovered.title}}</strong><span>{{hovered.author}}</span></div></aside>
+   <aside v-if="hovered&&!selectedBook" class="book-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><BookFace :key="hovered.id" mode="hover" :preview="hovered.shelfPreview" :src="hovered.cover" :alt="hovered.title"/><div><small>{{libraryTopics.find(topic=>topic.id===hovered?.topic)?.short}}</small><strong>{{hovered.title}}</strong><span>{{hovered.author}}</span></div></aside>
    <aside v-if="doorAimed&&!selectedBook&&!secretOpen" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><DoorClosed :size="19"/><strong>{{secretDoorOpen?'Սեղմիր լույսին՝ սենյակ մտնելու համար։':'Ուզո՞ւմ եք տեսնել հրաշք։ Փորձեք բացել դուռը։'}}</strong></aside>
    <aside v-if="keyFragmentAimed&&keyFragmentVisible" class="book-hover door-hover" :class="{'book-hover-touch':mobile}" :style="mobile?undefined:{left:`${hoverPosition.x}px`,top:`${hoverPosition.y}px`}"><KeyRound :size="19"/><strong>Բանալու կես</strong></aside>
    <div v-if="chamberPosition==='hall'&&(locked||(mobile&&(!selectedBook||keyFragmentVisible)))" class="hall-crosshair" :class="{'hall-crosshair-touch':mobile,'is-aimed':mobile&&(hovered||doorAimed||keyFragmentAimed)}" aria-hidden="true"><AimProgressRing v-if="mobile&&gazeProgress>0" :progress="gazeProgress"/></div>
@@ -883,7 +894,7 @@ defineExpose({visit,reset,focusBook,findSecretEntry,leaveSecretRoom,enterThrough
 .hall-crosshair.hall-crosshair-touch{z-index:3;width:6px;height:6px;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #172329c0,0 1px 4px #000}
 .hall-crosshair.hall-crosshair-touch.is-aimed{background:#ffd37e}
 .book-hover.book-hover-touch{left:50%;top:calc(50% + 18px);transform:translateX(-50%);width:min(232px,calc(100% - 28px));padding:9px;gap:9px}
-.book-hover.book-hover-touch>img{width:36px;height:54px}
+.book-hover.book-hover-touch>.book-face{width:36px;height:54px}
 .selected-book-panel{position:absolute;z-index:5;right:22px;top:76px;width:min(390px,calc(100% - 32px));max-height:calc(100% - 100px);overflow:auto;padding:22px;border:1px solid #bca16b66;background:radial-gradient(ellipse at 100% 0,#b99b5c16,transparent 65%),linear-gradient(145deg,#17283bf5,#091626fa);backdrop-filter:blur(22px);border-radius:20px;box-shadow:0 24px 70px #0008,inset 0 1px #f5ddaa12;color:#eee3cf;font-family:'Noto Sans Armenian',sans-serif;animation:book-panel-enter .25s ease-out}
 .book-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:17px;margin-bottom:21px;border-bottom:1px solid #c4a56826}.book-panel-heading>span{font-size:9px;letter-spacing:1.8px;color:#bca576}.return-book{display:grid;place-items:center;width:32px;height:32px;border:1px solid #bca16b30;border-radius:50%;background:#ffffff04;color:#b8c4cd;transition:background .2s,color .2s}.return-book:hover{background:#ffffff0d;color:#f1d7a3}
 .book-panel-summary{display:flex;flex-wrap:wrap;justify-content:center;gap:21px;align-items:center}.book-cover-frame{display:grid;place-items:center;flex-shrink:0;width:100px;height:145px;padding:0;overflow:hidden;background:linear-gradient(135deg,#d5b27312,#020b1466);border:1px solid #c8ad7426;border-radius:9px}.book-cover-frame .book-face{width:100%;height:100%;filter:drop-shadow(4px 7px 5px #0008)}.book-panel-title{min-width:0}.book-panel-title small{font-size:10px;color:#c5a86f}.book-panel-title h2{font-size:21px;font-weight:500;line-height:1.5;margin:9px 0 8px;color:#f1e5ca}.book-panel-title p{font-size:12px;color:#acbdcc;line-height:1.8}.book-language{display:inline-block;margin-top:12px;padding:4px 9px;border:1px solid #b89c5f30;border-radius:20px;color:#c6b58f;font-size:9px}

@@ -1,7 +1,15 @@
 import type { Person } from '~/data/personTypes'
 
 type Display = 'tile'|'card'|'small'|'article'
-const widths:Record<Display,number[]> = {
+type ImageWidth = 160|320|480|640|960
+const localWebp = /^(?:https:\/\/cognitio\.am)?\/(?:factum|images)\/(?:[\w-]+\/)*[\w-]+\.webp$/
+
+// Fixed-size UI and WebGL textures use the same cache entries as responsive images.
+export function imageVariant(url:string,width:ImageWidth) {
+  return localWebp.test(url) ? url+'?cw='+width : url
+}
+
+const widths:Record<Display,ImageWidth[]> = {
   tile: [160,320,480],
   card: [320,480,640,960],
   small: [160,320],
@@ -10,7 +18,7 @@ const widths:Record<Display,number[]> = {
 
 // Larger article and portrait views retain the original as the high-DPI source.
 export function imageSources(url:string|undefined,display:Display='card') {
-  if(!url || !/^(?:https:\/\/cognitio\.am)?\/(?:factum|images)\/(?:[\w-]+\/)*[\w-]+\.webp$/.test(url))return
+  if(!url || !localWebp.test(url))return
   const choices=widths[display].map(width=>url+'?cw='+width+' '+width+'w')
   if(display==='article')choices.push(url+' 1600w')
   return choices.join(', ')

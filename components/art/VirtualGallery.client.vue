@@ -9,6 +9,7 @@ import {galleryPaintedPlacement,galleryPlacement,galleryWallFrames,galleryWallPe
 import {smoothJourneyProgress,walkJourneyDuration} from '~/utils/library/navigation'
 import {createGalleryClimbingVase} from '~/utils/art/galleryClimbingVase'
 import {galleryPlantDirections,galleryPlants,galleryPlantSightlineX} from '~/utils/art/galleryPlants'
+import {createRoomImages, wallImage} from '~/utils/art/roomImages'
 import {galleryPlantVisibility} from '~/utils/art/galleryPlantVisibility'
 
 const emit = defineEmits<{select:[id:string]; room:[index:number]; ready:[]; error:[]; fullscreen:[element:HTMLElement|null]}>()
@@ -89,9 +90,9 @@ let touchId: number | undefined
 const keys = new Set<string>()
 const selectable: THREE.Object3D[] = []
 const artworkMeshes=new Map<string,THREE.Mesh>()
-const pendingArtworks: {room:number;load:()=>Promise<void>}[] = []
+const roomImages = createRoomImages()
+const loadRoom = roomImages.load
 const artworkViews = new Map<string,{room:number;x:number;z:number;rotation:number;width:number;height:number;centerY:number}>()
-const loadedRooms = new Map<number, Promise<void>>()
 const textures: THREE.Texture[] = []
 const geometries: THREE.BufferGeometry[] = []
 const materials: THREE.Material[] = []
@@ -225,23 +226,15 @@ function startJourney(route:GalleryPoint[],room:number,speed?:number){
   loadRoom(room)
   host.value?.focus({preventScroll:true})
 }
-function loadRoom(index:number) {
-  // Nearby-room prefetch may already have started this room. Readiness must
-  // still wait for that request, without issuing a second set of downloads.
-  const existing = loadedRooms.get(index)
-  if (existing) return existing
-  const pending = Promise.allSettled(pendingArtworks.filter(item=>item.room===index).map(item=>item.load())).then(() => {})
-  loadedRooms.set(index, pending)
-  return pending
-}
 function loadNearbyRooms(){
   for(let index=0;index<6;index++){
+    if(roomImages.has(index))continue
     const center=galleryCenter(index)!
     if(Math.hypot(center.x-camera.position.x,center.z-camera.position.z)<22)loadRoom(index)
   }
   const nearest=Math.round((camera.position.x-34)/17)+6
   for(let index=Math.max(6,nearest-2);index<=Math.min(5+extraRooms.value,nearest+2);index++){
-    if(loadedRooms.has(index))continue
+    if(roomImages.has(index))continue
     const center=galleryCenter(index)!
     if(Math.hypot(center.x-camera.position.x,center.z-camera.position.z)<31)loadRoom(index)
   }
@@ -249,7 +242,7 @@ function loadNearbyRooms(){
     const parent=column===1?1:column+4
     for(const direction of ['north','south'] as const){
       const id=galleryBranchId(parent,direction)
-      if(!branches.value.has(id)||loadedRooms.has(id))continue
+      if(!branches.value.has(id)||roomImages.has(id))continue
       const branch=galleryBranch(id)!
       if(Math.hypot(branch.x-camera.position.x,branch.z-camera.position.z)<25)loadRoom(id)
     }
@@ -315,47 +308,53 @@ type WallWork={artwork:GalleryArtwork;placement:WallPlacement}
 function addArtWall(works:WallWork[]) {
   works.sort((a,b)=>a.placement.order-b.placement.order)
   const {room,x,z,rotation,centerY}=works[0]!.placement
-  function setArtworkViews(textures?: (THREE.Texture|undefined)[]) {
-    const frames=galleryWallFrames(works.map(({artwork},index)=>{
-      const image=textures?.[index]?.image as HTMLImageElement|undefined
-      return {percent:galleryWallPercent(artwork),aspectRatio:image?image.width/image.height:1}
-    }))
-    return frames.map(({width,height,border,offset},index)=>{
+  const displayed = new Map<number,{frame:THREE.Mesh;plane:THREE.Mesh}>()
+  const sizes = works.map(({artwork})=>({percent:galleryWallPercent(artwork),aspectRatio:1}))
+  // Reserve every slot up front so links work before the images arrive.
+  // Only this wall needs to be fitted when a photo reveals its aspect ratio.
+  function layout() {
+    galleryWallFrames(sizes).forEach(({width,height,border,offset},index)=>{
       const view={
         room,x:x+Math.cos(rotation)*offset,z:z-Math.sin(rotation)*offset,rotation,centerY,
         width:width+border,height:height+border,
       }
       artworkViews.set(works[index]!.artwork.id,view)
-      return {view,width,height}
+      const entry=displayed.get(index)
+      if(!entry)return
+      const {frame,plane}=entry
+      frame.scale.set(view.width,view.height,1)
+      frame.position.set(view.x,centerY,view.z)
+      plane.scale.set(width,height,1)
+      plane.position.copy(frame.position)
+      plane.translateZ(.095)
     })
   }
 
-  setArtworkViews()
-  pendingArtworks.push({room,load:async()=>{
+  layout()
+  works.forEach(({artwork},index)=>roomImages.add(room,async()=>{
     const loader=new THREE.TextureLoader()
-    const results=await Promise.allSettled(works.map(({artwork})=>loader.loadAsync(artwork.image)))
-    const wallTextures=results.map(result=>result.status==='fulfilled'?result.value:undefined)
-    if(disposed){wallTextures.forEach(texture=>texture?.dispose());return}
-    setArtworkViews(wallTextures).forEach(({view,width,height},index)=>{
-      const texture=wallTextures[index]
-      if(!texture)return
-      texture.colorSpace=THREE.SRGBColorSpace
-      texture.anisotropy=Math.min(4,renderer?.capabilities.getMaxAnisotropy()||1)
-      textures.push(texture)
-      const frame=box(view.width,view.height,.13,view.x,centerY,view.z,material(0xa78652,{metalness:.55,roughness:.32}))
-      frame.rotation.y=rotation
-      frame.userData.artworkId=works[index]!.artwork.id
-      const imageMaterial=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide})
-      materials.push(imageMaterial)
-      const geometry=new THREE.PlaneGeometry(width,height)
-      geometries.push(geometry)
-      const plane=new THREE.Mesh(geometry,imageMaterial)
-      plane.position.set(view.x,centerY,view.z);plane.rotation.y=rotation;plane.translateZ(.095)
-      plane.userData.artworkId=works[index]!.artwork.id
-      artworkMeshes.set(works[index]!.artwork.id,plane)
-      scene.add(plane);selectable.push(plane)
-    })
-  }})
+    const texture=await wallImage(artwork.image,mobile.value,src=>loader.loadAsync(src))
+    if(disposed){texture.dispose();return}
+    const image=texture.image as HTMLImageElement
+    sizes[index]!.aspectRatio=image.width/image.height
+    texture.colorSpace=THREE.SRGBColorSpace
+    texture.anisotropy=Math.min(4,renderer?.capabilities.getMaxAnisotropy()||1)
+    textures.push(texture)
+    const frame=box(1,1,.13,x,centerY,z,material(0xa78652,{metalness:.55,roughness:.32}))
+    frame.rotation.y=rotation
+    frame.userData.artworkId=artwork.id
+    const imageMaterial=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide})
+    materials.push(imageMaterial)
+    const geometry=new THREE.PlaneGeometry(1,1)
+    geometries.push(geometry)
+    const plane=new THREE.Mesh(geometry,imageMaterial)
+    plane.rotation.y=rotation
+    plane.userData.artworkId=artwork.id
+    displayed.set(index,{frame,plane})
+    layout()
+    artworkMeshes.set(artwork.id,plane)
+    scene.add(plane);selectable.push(plane)
+  }))
 }
 
 function addGalleryPaintings(){
@@ -815,7 +814,6 @@ onMounted(async()=>{
     camera.position.set(0,galleryEyeY,3.7)
     camera.rotation.order='YXZ'
     buildScene()
-    loadNearbyRooms()
     const resize=()=>{if(!canvasHost.value||!renderer)return;const {width,height}=canvasHost.value.getBoundingClientRect();if(!width||!height)return;renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,mobile.value?1.5:2,Math.sqrt(2_400_000/(width*height))));renderer.setSize(width,height);camera.aspect=width/height;camera.updateProjectionMatrix()}
     observer=new ResizeObserver(resize);observer.observe(canvasHost.value!);resize()
     intersection=new IntersectionObserver(entries=>{
@@ -838,15 +836,15 @@ onMounted(async()=>{
     listen(renderer.domElement,'pointercancel',cancelDrag);listen(renderer.domElement,'lostpointercapture',cancelDrag)
     listen(renderer.domElement,'webglcontextlost',((event:Event)=>{event.preventDefault();renderer?.setAnimationLoop(null);failed.value=true;loading.value=false;emit('error')}) as EventListener)
     const firstRoom = galleryBranchedRoomAt(camera.position.x,camera.position.z,extraRooms.value,branches.value)
-    // The lobby is empty. The opening camera looks into the north hall,
-    // whose images have already been requested by loadNearbyRooms().
+    // Give the opening view the first requests. The render loop starts
+    // nearby-room prefetch once the lobby and north hall are on screen.
     const northHall = 3
     const initialArtwork = Promise.all([loadRoom(firstRoom), loadRoom(northHall)])
     // A slow painting can finish later. Only a rendered room can replace
     // the loader, including when the animation loop is paused off screen.
     let artworkTimeout: ReturnType<typeof setTimeout> | undefined
     try {
-      await Promise.race([initialArtwork, new Promise(resolve => { artworkTimeout = setTimeout(resolve, 5_000) })])
+      await Promise.race([initialArtwork, new Promise(resolve => { artworkTimeout = setTimeout(resolve, 1_200) })])
     } finally {
       clearTimeout(artworkTimeout)
     }

@@ -6,7 +6,7 @@ import {shelfBookMatrix} from '../utils/library/createRoom'
 import {createBookPullout} from '../utils/library/bookPullout'
 
 const book = {id:'example', cover:'/media/example.webp', color:'#553344', shelfPreview:'data:image/webp;base64,test'}
-function fixture() {
+function fixture(edition: typeof book | Omit<typeof book,'shelfPreview'> = book) {
  const faces = Array.from({length:6}, () => new THREE.MeshStandardMaterial({color:book.color}))
  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(),faces,1)
  const front = faces[0]!
@@ -20,7 +20,7 @@ function fixture() {
   return texture
  }
  const covers = createShelfCovers(true,loader)
- covers.attach(mesh,front,book)
+ covers.attach(mesh,front,edition)
  function view(x:number,y:number,z:number) {
   camera.position.set(x,y,z)
   camera.updateMatrixWorld()
@@ -53,6 +53,19 @@ test('a nearby reader sees the right cover on one broad face without opening the
  covers.dispose()
  assert.ok(released)
  assert.equal(front.map,null)
+})
+
+test('local shelf textures share the panel variant and skip distant books without previews',()=>{
+ const edition={id:'legacy',color:book.color,cover:'/factum/library/edition.webp'}
+ const {mesh,view,covers,requests}=fixture(edition)
+ view(4,0,19)
+ view(0,0,4)
+ assert.equal(requests.length,0)
+ view(4,0,2)
+ covers.select(mesh,edition)
+ assert.deepEqual(requests.map(request=>request.url),[edition.cover+'?cw=320'])
+ requests[0]!.complete()
+ covers.dispose()
 })
 
 test('the covered board turns toward the reader on all eight walls, including after moving slots',()=>{

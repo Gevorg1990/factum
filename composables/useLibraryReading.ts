@@ -19,7 +19,15 @@ export function useLibraryReading(){
  function migrateVerse(id:string,text:string,topic='verse'){load(id);const current=records.value[id];if(current){const migrated=migrateVerseReading(current,text,topic);if(JSON.stringify(current)!==JSON.stringify(migrated))persist(id,migrated)}}
  function loadSaved(){
   if(!import.meta.client)return
-  try{for(let index=0;index<localStorage.length;index++){const key=localStorage.key(index);if(key?.startsWith('factum-reading:'))load(key.slice('factum-reading:'.length))}}catch{storageNotice.value=true}
+  // Discover existing entries once instead of probing two keys per catalogue item.
+  try{
+   const count=localStorage.length
+   for(let index=0;index<count;index++){
+    const key=localStorage.key(index)
+    if(key?.startsWith('factum-reading:'))load(key.slice('factum-reading:'.length))
+    else if(key?.startsWith('factum-reader:'))load(key.slice('factum-reader:'.length))
+   }
+  }catch{storageNotice.value=true}
  }
  function hydrateExcerpts(id:string,pages:readonly string[]){const state=records.value[id];if(state){const hydrated=addBookmarkExcerpts(state,pages);if(hydrated!==state)persist(id,hydrated)}}
  return {hydrateExcerpts,loadSaved,migrateVerse,records,storageNotice,load,savePage,saveBookmark,removeBookmark}

@@ -1,7 +1,13 @@
 <script setup lang="ts">
+import {useCoverDisplay} from '~/utils/library/coverDisplay'
 import {coverProjection, frontTransform} from '~/utils/library/bookFront'
 
-const props = defineProps<{src?: string; alt: string; loading?: 'lazy'|'eager'}>()
+const props = defineProps<{
+  src?: string; alt: string; loading?: 'lazy'|'eager'
+  mode?: 'hover'|'panel'; preview?: string
+}>()
+
+const {detail,ready,failed} = useCoverDisplay(props)
 const board = computed(() => coverProjection(props.src))
 const frame = ref<HTMLElement>()
 const size = shallowRef<{width:number;height:number}>()
@@ -23,14 +29,19 @@ watchPostEffect(onCleanup => {
 
 <template>
   <span ref="frame" class="book-face">
-    <img :src="src" :srcset="loading==='lazy' ? imageSources(src,'small') : undefined" sizes="(max-width:600px) 35vw, 145px"
-      :alt="alt" :loading="loading" decoding="async" :style="{transform}" :class="{projected:transform}"/>
+    <img v-if="preview && !ready" :src="preview" :alt="alt" decoding="sync"
+      :style="{transform}" :class="{projected:transform}"/>
+    <img v-if="detail" :key="detail" :src="detail" :srcset="loading==='lazy' ? imageSources(src,'small') : undefined"
+      sizes="(max-width:600px) 35vw, 145px" :alt="alt" :loading="loading" decoding="async"
+      :style="{transform}" :class="{projected:transform, pending:preview && !ready}"
+      @load="preview && (ready=true)" @error="failed"/>
   </span>
 </template>
 
 <style scoped>
 .book-face{display:block;position:relative;width:100%;height:100%;overflow:hidden;isolation:isolate;flex-shrink:0}
 .book-face img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:fill}
+.book-face img.pending{visibility:hidden}
 .book-face img.projected{transform-origin:0 0}
 .book-face::after{
  content:'';position:absolute;inset:0;pointer-events:none;

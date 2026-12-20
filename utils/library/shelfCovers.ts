@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import {imageVariant} from '../imageSources'
 import {coverProjection} from './bookFront'
 import type {LibraryBook} from '../../data/library/catalog'
 
@@ -54,9 +55,9 @@ export function createShelfCovers(mobile: boolean, loader = new THREE.TextureLoa
    if (oldest) release(oldest, loaded.get(oldest)!.color)
    else if (!selected) return
   }
-  // Keep the preview in place while the full image loads or if its request fails.
+  // Match the panel and grid size. Keep the inline map until the upgrade is ready.
   pending.add(face)
-  loader.load(book.cover, texture => {
+  loader.load(imageVariant(book.cover,320), texture => {
    pending.delete(face)
    if (disposed) { texture.dispose(); return }
    texture.colorSpace = THREE.SRGBColorSpace
@@ -115,7 +116,7 @@ export function createShelfCovers(mobile: boolean, loader = new THREE.TextureLoa
    } else if (sample) onImage.set(face,sample)
    // Only the detail upgrade needs distance and viewing-angle checks.
    face.onBeforeRender = (_renderer, _scene, camera) => {
-    if (!book.shelfPreview || coverInView(mesh, camera)) load(face, book, false)
+    if (coverInView(mesh, camera)) load(face, book, false)
    }
   },
   select(mesh: THREE.Mesh, book: Edition) {
