@@ -1,3 +1,12 @@
+// The room needs compact shelf data before it can place any book. Allow a
+// single bounded batch instead of waiting for three browser round trips.
+// Older clients still paginate in 128s, and searches always use 48.
+export const hallPageSize = 3 * 128
+export function libraryPageSize(hall:boolean,requested:unknown) {
+  if (!hall) return 48
+  return requested===String(hallPageSize) ? hallPageSize : 128
+}
+
 // Keep only the page numbers that are still missing. The first page is in
 // Nuxt's payload. Fetch at most two further pages at a time in page order.
 export function createHallPages(total:number, firstSize:number) {

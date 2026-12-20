@@ -3,7 +3,7 @@ import BookFace from '~/components/library/BookFace.vue'
 import {ArrowLeft,ArrowUpRight,Columns3,Landmark,Search,Heart,Bookmark,Clock3,DoorClosed} from 'lucide-vue-next'
 import {secretDoorTopics} from '~/utils/library/navigation'
 import {bookSearchTerms,bookSearchText,mergeBookResults,normalizeBookSearch} from '~/utils/library/search'
-import {createHallPages} from '~/utils/library/hallPages'
+import {createHallPages,hallPageSize} from '~/utils/library/hallPages'
 import {shuffleByTopic,orderByTopic} from '~/utils/library/shuffle'
 import {latestReadingBookmark} from '~/utils/library/reading'
 import {libraryTopics,type LibraryBook} from '~/data/library/catalog'
@@ -12,8 +12,9 @@ import {hallKeyBookId,readerKeyBookId} from '~/shared/chamberProgress'
 const route=useRoute()
 const router=useRouter()
 // Serialize the first draw in Nuxt's payload so hydration and filtering keep the same order.
+const hallQuery={view:'hall',limit:hallPageSize}
 const {data:catalog}=await useFetch('/api/library',{
- query:{view:'hall'},
+ query:hallQuery,
  transform: page=>({...page,items:shuffleByTopic(page.items)})
 })
 const libraryBooks=shallowRef<readonly LibraryBook[]>(catalog.value?.items||[])
@@ -46,7 +47,7 @@ async function finishCatalog(){
  try{
   const {signal}=catalogController
   const {items:additions,complete}=await remaining.collect<LibraryBook>(page=>
-   $fetch('/api/library',{query:{view:'hall',page},timeout:6500,retry:1,retryDelay:250}),signal)
+   $fetch('/api/library',{query:{...hallQuery,page},timeout:20000,retry:1,retryDelay:250}),signal)
   if(signal.aborted)return
   const known=new Set(libraryBooks.value.map(book=>book.id))
   const fresh=additions.filter(book=>{

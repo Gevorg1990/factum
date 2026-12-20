@@ -1,4 +1,5 @@
 import {z} from 'zod'
+import {libraryPageSize} from '../../../utils/library/hallPages'
 import {bookSearchTerms,bookSearchText} from '../../../utils/library/search'
 import {Prisma} from '@prisma/client'
 import {bookMetadata,hallBookMetadata} from '../../utils/libraryMetadata'
@@ -26,7 +27,7 @@ async function readLibrary(query:ReturnType<typeof getQuery>){
  if(!search.success)throw createError({statusCode:400,statusMessage:'Գրքի որոնման սխալ հարցում'})
  const terms=selectedId?[]:bookSearchTerms(search.data)
  const hall=query.view==='hall'&&!selectedId&&!terms.length
- const page=parsed.data,limit=hall?128:48,offset=(page-1)*limit
+ const page=parsed.data,limit=libraryPageSize(hall,query.limit),offset=(page-1)*limit
  // The room needs the book cards, but not the full editorial and source records.
  const projection=hall
   ? Prisma.sql`(${hallBookMetadata}) - ARRAY['source','edition','coverCredit','coverLicense','coverSource','textLicense','rightsConfirmed','creatorPersonId']::text[]`

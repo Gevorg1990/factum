@@ -1,3 +1,5 @@
+import {hallPageSize} from '../../utils/library/hallPages'
+
 // These exact, published projections are the only shared data. Authentication
 // still runs on every request. Searches, drafts and personalized results bypass it.
 const lifetimes = new Map<string, number>([
@@ -11,8 +13,9 @@ const lifetimes = new Map<string, number>([
   // Bound the cache to the busy opening pages. Larger catalogues, book
   // lookups and all searches stay out of this shared in-memory cache.
   ['library?view=hall', 45],
-  ['library?page=2&view=hall', 45],
-  ['library?page=3&view=hall', 45],
+  [`library?limit=${hallPageSize}&view=hall`, 45],
+  [`library?limit=${hallPageSize}&page=2&view=hall`, 45],
+  [`library?limit=${hallPageSize}&page=3&view=hall`, 45],
   ['sitemap?', 60],
 ])
 const pages = new Map<string,{until:number; result:Promise<unknown>}>()

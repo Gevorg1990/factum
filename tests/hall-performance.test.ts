@@ -4,7 +4,7 @@ import {effectScope,nextTick,reactive} from 'vue'
 import {useCoverDisplay} from '../utils/library/coverDisplay'
 import {createRoomImages,wallImage} from '../utils/art/roomImages'
 import {imageVariant} from '../utils/imageSources'
-import {createHallPages} from '../utils/library/hallPages'
+import {createHallPages,hallPageSize,libraryPageSize} from '../utils/library/hallPages'
 import {clearPublishedPages,publishedPage} from '../server/utils/publishedPages'
 
 const cover='https://cognitio.am/factum/books/book-a.webp'
@@ -88,6 +88,20 @@ test('wall textures use bounded sizes and retry a failed local resize with the o
   assert.equal(await wallImage(external,false,async url=>url),external)
 })
 
+test('the current hall opens without a second browser request and keeps page sizes bounded',async()=>{
+  const size=libraryPageSize(true,String(hallPageSize))
+  assert.equal(size,384)
+  assert.equal(libraryPageSize(true,undefined),128)
+  assert.equal(libraryPageSize(true,'99999'),128)
+  assert.equal(libraryPageSize(false,String(size)),48)
+  const first=Math.min(size,268)
+  const pager=createHallPages(268,first)
+  let calls=0
+  const page=await pager.collect(async()=>{ calls++;return {items:[],hasMore:false} },new AbortController().signal)
+  assert.equal(page.complete,true)
+  assert.equal(calls,0)
+})
+
 test('catalogue requests overlap, keep partial results and retry only missing pages',async()=>{
   const pager=createHallPages(268,128)
   const calls:number[]=[]
@@ -129,7 +143,9 @@ test('growing catalogues fetch at most two pages at once and stop after navigati
 test('the shared hall cache is bounded and never includes book searches',async()=>{
   clearPublishedPages()
   let reads=0
-  const fetchPage=(page:string,extra={})=>publishedPage('library',{view:'hall',page,...extra},async()=>++reads)
+  const query={view:'hall',limit:String(hallPageSize)}
+  const fetchPage=(page:string,extra={})=>publishedPage('library',{...query,page,...extra},async()=>++reads)
+  assert.equal(await publishedPage('library',query,async()=>++reads),await publishedPage('library',query,async()=>++reads))
   for(const page of ['2','3']){
     assert.equal(await fetchPage(page),await fetchPage(page))
     assert.notEqual(await fetchPage(page,{q:'Գիքոր'}),await fetchPage(page,{q:'Գիքոր'}))
