@@ -10,6 +10,11 @@ async function run(){
   const fromServer=createRequire(server)
   const live=process.argv.includes('--live')
   if (live) init(path.dirname(path.dirname(release)))
+  else {
+    // Import the real production entry point with no live credentials on the runner.
+    process.env.FACTUM_NEON_WSS='1'
+    process.env.DATABASE_URL='postgresql://test@invalid.invalid/build'
+  }
   process.env.NODE_ENV='production'
   const {listener}=await import(pathToFileURL(server).href)
   assert.equal(typeof listener,'function')
