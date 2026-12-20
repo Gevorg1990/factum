@@ -14,6 +14,8 @@ async function findSessionUser(digest:string) {
   return user ?? null
 }
 export async function currentUser(event: H3Event) {
+  // Preserve an identity already set on this event by trusted server code.
+  if (Object.hasOwn(event.context,'factumUser')) return event.context.factumUser as User|null
   const token = getCookie(event, 'factum-session')
   if (!token) return null
   const digest = tokenHash(token)
