@@ -1,0 +1,36 @@
+name: HayHost
+on:
+  push:
+    branches: [hayhost]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hayhost-deploy
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.ref == 'refs/heads/hayhost'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: bash deploy/hayhost/build.sh
+      - name: Publish encrypted package for cPanel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="hayhost-$GITHUB_SHA"
+          if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
+          gh release create "$tag" "$RUNNER_TEMP/site.cms" "$RUNNER_TEMP/site.sha256" \
+            --target "$GITHUB_SHA" --prerelease --latest=false --title "HayHost ${GITHUB_SHA:0:10}" \
+            --notes "Encrypted deployment package for the private HayHost instance."
