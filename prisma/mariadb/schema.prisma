@@ -1,0 +1,201 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "client"
+}
+datasource db {
+  provider = "mysql"
+  url = env("DATABASE_URL")
+}
+enum Role {
+  ADMIN
+  EDITOR
+  USER
+}
+enum ContentKind {
+  GEO_ENTRY
+  GEO_CATEGORY
+  BOOK
+  ARTICLE
+  CATEGORY
+  AUTHOR
+  PERSON
+  FACT
+  EVENT
+  GAME
+  MONUMENT
+  WORK
+  ARTWORK
+  PAGE
+  VIDEO
+  SETTING
+}
+enum PublicationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+model User {
+  id String @id @default(cuid())
+  email String @unique @db.VarChar(320)
+  name String @db.Text
+  passwordHash String @db.VarChar(512)
+  activationRequired Boolean @default(true)
+  googleSubject String? @unique @db.VarChar(255)
+  role Role @default(USER)
+  disabled Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sessions Session[]
+  bookmarks Bookmark[]
+  progress Progress[]
+  edits Content[] @relation("Editor")
+  audit AuditLog[]
+  avatar ProfileAvatar?
+  presence UserPresence?
+  sectionTimes UserSectionTime[]
+  confirmedDonations ConfirmedDonation[]
+}
+model UserPresence {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  section String
+  seenAt DateTime @default(now())
+  activityTab String?
+  activityAt DateTime?
+  @@index([seenAt])
+}
+model UserSectionTime {
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  section String
+  milliseconds BigInt @default(0)
+  @@id([userId, section])
+}
+model ConfirmedDonation {
+  id String @id
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amountAmd Int
+  notice DonationNotice?
+  receivedAt DateTime
+  @@index([userId, receivedAt, id])
+}
+model PendingRegistration {
+  id String @id
+  email String @db.VarChar(320)
+  tokenHash String @unique
+  codeHash String
+  attempts Int @default(0)
+  googleSubject String? @db.VarChar(255)
+  name String? @db.Text
+  expiresAt DateTime
+  @@index([expiresAt])
+  @@index([email])
+}
+model DonationNotice {
+  donationId String @id
+  donation ConfirmedDonation @relation(fields: [donationId], references: [id], onDelete: Cascade)
+  attempts Int @default(0)
+  nextAttempt DateTime @default(now())
+  sentAt DateTime?
+  claimedAt DateTime?
+  @@index([sentAt, nextAttempt])
+}
+model ProfileAvatar {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  image Bytes @db.LongBlob
+}
+model Session {
+  tokenHash String @id
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([userId])
+  @@index([expiresAt])
+}
+model Content {
+  id String @id @default(cuid())
+  kind ContentKind
+  key String @db.VarChar(256)
+  title String @db.VarChar(500)
+  summary String @default("") @db.Text
+  body String @default("") @db.LongText
+  data Json
+  // A published snapshot prevents draft edits leaking onto the live site.
+  publishedData Json?
+  status PublicationStatus @default(DRAFT)
+  categoryId String?
+  category Content? @relation("Category", fields: [categoryId], references: [id], onDelete: SetNull)
+  children Content[] @relation("Category")
+  authorId String?
+  author Content? @relation("Author", fields: [authorId], references: [id], onDelete: SetNull)
+  authored Content[] @relation("Author")
+  editorId String?
+  editor User? @relation("Editor", fields: [editorId], references: [id], onDelete: SetNull)
+  version Int @default(1)
+  sampleKey Float @default(dbgenerated("(rand())"))
+  publishedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([kind, key])
+  @@index([kind, status, key])
+  @@index([categoryId])
+  @@index([authorId])
+}
+// Retain only an address so later legacy imports cannot resurrect deleted text.
+model DeletedContentKey {
+  kind ContentKind
+  key String @db.VarChar(256)
+  deletedAt DateTime @default(now())
+  @@id([kind, key])
+}
+model Bookmark {
+  userId String
+  key String @db.VarChar(256)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@id([userId, key])
+}
+model Progress {
+  userId String
+  key String @db.VarChar(256)
+  value Json
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  updatedAt DateTime @updatedAt
+  @@id([userId, key])
+}
+model Media {
+  id String @id @default(cuid())
+  url String @db.Text
+  alt String @db.Text
+  credit String @default("") @db.Text
+  license String @default("") @db.Text
+  sourceUrl String @default("") @db.Text
+  sections Json @default("[]")
+  createdAt DateTime @default(now())
+  @@index([url(length: 190)])
+}
+model VideoPreview {
+  id String @id @default(cuid())
+  url String @unique @db.VarChar(750)
+  bytes Int
+  sourceBytes Int
+  createdAt DateTime @default(now())
+}
+model AuditLog {
+  id String @id @default(cuid())
+  userId String?
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action String
+  target String @db.Text
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+}
+model RateLimit {
+  key String @id @db.VarChar(256)
+  count Int @default(1)
+  expiresAt DateTime
+  @@index([expiresAt])
+}

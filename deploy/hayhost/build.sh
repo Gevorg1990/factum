@@ -32,6 +32,18 @@ for package in @prisma/client @prisma/adapter-neon @prisma/driver-adapter-utils 
   cp -rL "node_modules/$package" "$modules/$(dirname "$package")/"
 done
 cp -rL node_modules/@img "$modules/"
+# Keep the PostgreSQL client intact. The second client is only used after a local cutover.
+npx --no-install prisma generate --schema prisma/mariadb/schema.prisma
+cp -rL node_modules/.prisma/client .output/server/local-client
+mkdir -p .output/server/local-deps
+npm install --prefix .output/server/local-deps --no-audit --no-fund --ignore-scripts --no-save \
+  @prisma/adapter-mariadb@6.19.3
+cp deploy/hayhost/{local-database,book-card}.cjs .output/server/
+npx --no-install prisma migrate diff --from-empty --to-schema-datamodel prisma/mariadb/schema.prisma --script \
+  | sed 's/utf8mb4_unicode_ci/utf8mb4_bin/g' > .output/server/local-schema.sql
+cat prisma/mariadb/extra.sql >> .output/server/local-schema.sql
+node -e "require('./.output/server/local-client');require('./.output/server/local-deps/node_modules/@prisma/adapter-mariadb');require('./.output/server/local-deps/node_modules/mariadb')"
+
 chmod +x "$modules/ffmpeg-static/ffmpeg"
 printf '%s\n' "$GITHUB_SHA" > .output/revision
 node .output/check.cjs
