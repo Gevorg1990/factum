@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, Eye, EyeOff, LoaderCi
 
 const { user, refresh } = useAuth()
 const route=useRoute()
+const adminLogin=computed(()=>/^\/admin(?:[/?#]|$)/.test(safeReturnPath(route.query.next)||''))
 const register = ref(false)
 const email = ref('')
 const password = ref('')
@@ -24,10 +25,11 @@ const code=ref('')
 const delay=ref(0)
 let timer:ReturnType<typeof setInterval>|undefined
 const showPasswordFields=computed(()=>!linkAccount.value && (!register.value||(activation.value&&!googleSignup.value)))
-const title=computed(()=>linkAccount.value?'Կապիր քո Google հաշիվը':activation.value?'Ավարտիր գրանցումը':register.value?'Ստեղծիր քո հաշիվը':'Ուրախ ենք քեզ տեսնել')
+const title=computed(()=>linkAccount.value?'Կապիր քո Google հաշիվը':activation.value?'Ավարտիր գրանցումը':register.value?'Ստեղծիր քո հաշիվը':adminLogin.value?'Մուտք կառավարման վահանակ':'Ուրախ ենք քեզ տեսնել')
 const subtitle=computed(()=>{
   if(linkAccount.value)return 'Այս հասցեով արդեն հաշիվ ունես։ Քո էլ․ փոստին վեցանիշ կոդ ուղարկեցինք։ Գրիր այն այստեղ՝ Google հաշիվդ կապելու համար։ Կոդը գործում է 10 րոպե։'
   if(activation.value)return activationToken.value?'Հաստատման հղումը բացված է։ Ստուգիր տվյալներդ և ակտիվացրու հաշիվդ։':'Բացիր ուղարկված նամակի հղումը կամ ներքևում գրիր վեցանիշ կոդը։ Այն գործում է 15 րոպե։ Ստուգիր նաև անցանկալի նամակները։'
+  if(adminLogin.value&&!register.value)return 'Մուտք գործիր ադմինիստրատորի կամ խմբագրի հաշվով։ Սովորական հաշիվը կառավարման իրավունք չունի։'
   return register.value?'Քո էլ․ հասցեին կուղարկենք հաշվի ակտիվացման հղում և կոդ։':'Կայքից օգտվելու համար մուտք գործիր քո հաշիվ։'
 })
 const buttonText=computed(()=>linkAccount.value?'Կապել և մուտք գործել':activation.value?'Ակտիվացնել հաշիվը':register.value?'Ուղարկել ակտիվացման նամակ':'Մուտք գործել')
@@ -69,6 +71,14 @@ async function enter(){
   await refresh()
   window.dispatchEvent(new Event('factum-auth-changed'))
   const destination=safeReturnPath(route.query.next)
+  if(adminLogin.value&&user.value?.role!=='ADMIN'&&user.value?.role!=='EDITOR'){
+    linkAccount.value=activation.value=register.value=false
+    code.value=password.value=passwordConfirmation.value=activationToken.value=''
+    clearInterval(timer)
+    googleAttempt.value++
+    error.value='Այս հաշիվը կառավարման իրավունք չունի։ Մուտք գործիր այլ հաշվով։'
+    return
+  }
   await navigateTo(destination||(user.value?.role === 'ADMIN' || user.value?.role === 'EDITOR' ? '/admin' : '/'),{replace:true})
 }
 async function sendLink(){
@@ -178,7 +188,7 @@ useHead(() => ({ title: `${register.value ? 'Գրանցում' : 'Մուտք'} �
         </aside>
 
         <div class="auth-form-side">
-          <div class="auth-switch" role="group" aria-label="Ընտրել մուտքը կամ գրանցումը">
+          <div v-if="!adminLogin" class="auth-switch" role="group" aria-label="Ընտրել մուտքը կամ գրանցումը">
             <button type="button" :class="{ active: !register }" :aria-pressed="!register" :disabled="busy" @click="setMode(false)">Մուտք</button>
             <button type="button" :class="{ active: register }" :aria-pressed="register" :disabled="busy" @click="setMode(true)">Գրանցում</button>
           </div>
@@ -224,7 +234,8 @@ useHead(() => ({ title: `${register.value ? 'Գրանցում' : 'Մուտք'} �
             </div>
           </form>
 
-          <p v-if="!linkAccount && !activation" class="auth-alternative">{{ register ? 'Արդեն ունե՞ս հաշիվ։' : 'Դեռ չունե՞ս հաշիվ։' }} <button type="button" :disabled="busy" @click="setMode(!register)">{{ register ? 'Մուտք գործիր' : 'Գրանցվիր' }}</button></p>
+          <p v-if="adminLogin" class="auth-alternative"><NuxtLink to="/">Վերադառնալ կայք</NuxtLink></p>
+          <p v-else-if="!linkAccount && !activation" class="auth-alternative">{{ register ? 'Արդեն ունե՞ս հաշիվ։' : 'Դեռ չունե՞ս հաշիվ։' }} <button type="button" :disabled="busy" @click="setMode(!register)">{{ register ? 'Մուտք գործիր' : 'Գրանցվիր' }}</button></p>
           <div class="auth-assurance"><ShieldCheck :size="16" /><span>Քո բացահայտումները՝ քո անձնական հաշվում։</span></div>
         </div>
       </section>

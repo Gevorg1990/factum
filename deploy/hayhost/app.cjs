@@ -2,7 +2,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { createServer } = require('node:http')
-const { createHash, timingSafeEqual } = require('node:crypto')
+const { createHash, createHmac, randomBytes, timingSafeEqual } = require('node:crypto')
 const { pathToFileURL } = require('node:url')
 const soon=fs.readFileSync(path.join(__dirname,'soon.html'))
 
@@ -49,6 +49,28 @@ function allowed(header, expected) {
   if (!/^Basic [A-Za-z0-9+/]{1,256}={0,2}$/i.test(header || '')) return false
   return timingSafeEqual(createHash('sha256').update(Buffer.from(header.slice(6),'base64')).digest(), expected)
 }
+// The owner gate is distinct from the account session. It grants no CMS role.
+const gateCookie = '__Host-cognitio-owner'
+const gateLifetime = 12 * 60 * 60
+function signGrant(payload,expected) {
+  return createHmac('sha256',expected).update('cognitio-owner-v1:'+payload).digest()
+}
+function ownerGrant(expected) {
+  const expires = Math.floor(Date.now()/1000) + gateLifetime
+  const payload = expires + '.' + randomBytes(16).toString('hex')
+  return gateCookie+'='+payload+'.'+signGrant(payload,expected).toString('hex')+
+    '; Secure; HttpOnly; Path=/; SameSite=Lax; Max-Age='+gateLifetime
+}
+function takeGrant(headers,expected) {
+  const cookies = (headers.cookie || '').split(/;\s*/)
+  const index = cookies.findIndex(item=>item.startsWith(gateCookie+'='))
+  if(index < 0) return false
+  const grant = cookies[index].slice(gateCookie.length+1)
+  headers.cookie = cookies.filter(item=>!item.startsWith(gateCookie+'=')).join('; ')
+  const parts = /^(\d{10})\.([a-f0-9]{32})\.([a-f0-9]{64})$/.exec(grant)
+  if(!parts || Number(parts[1]) <= Date.now()/1000) return false
+  return timingSafeEqual(Buffer.from(parts[3],'hex'),signGrant(parts[1]+'.'+parts[2],expected))
+}
 async function media(req, res, key) {
   if (!['GET','HEAD'].includes(req.method) || !/^factum\/(?:[\w-]+\/)*[\w-]+\.(webp|mp3|mp4)$/.test(key)) {
     res.writeHead(404).end(); return
@@ -84,8 +106,9 @@ function protect(handler, expected, revision) {
   return async (req,res)=>{
     res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive')
     res.setHeader('Cache-Control','private, no-store')
-    if(!allowed(req.headers.authorization,expected)){
-      const pathOnly=req.url.split('?')[0]
+    const pathOnly=req.url.split('?')[0]
+    const saved=takeGrant(req.headers,expected)
+    if(!saved && !allowed(req.headers.authorization,expected)){
       if(!req.headers.authorization && (req.method==='GET'||req.method==='HEAD') &&
         /^\/(?!owner(?:\/|$)|api(?:\/|$)|factum(?:\/|$)|_nuxt(?:\/|$))[a-z0-9_\/-]*$/i.test(pathOnly)){
         res.writeHead(200,{
@@ -95,7 +118,11 @@ function protect(handler, expected, revision) {
         }).end(req.method==='HEAD'?undefined:soon)
         return
       }
-      res.writeHead(401,{'WWW-Authenticate':'Basic realm="COGNITIO Private", charset="UTF-8"'}).end()
+      // A challenge on a background fetch or favicon request opens another
+      // browser password dialog. Only a visit to the owner entry can do that.
+      if(pathOnly==='/owner' && req.method==='GET' && (!req.headers['sec-fetch-dest'] || req.headers['sec-fetch-dest']==='document')){
+        res.writeHead(401,{'WWW-Authenticate':'Basic realm="COGNITIO Private", charset="UTF-8"'}).end()
+      } else res.writeHead(403).end()
       return
     }
     delete req.headers.authorization
@@ -104,7 +131,8 @@ function protect(handler, expected, revision) {
       res.writeHead(308, {Location:'https://cognitio.am/'+req.url.replace(/^\/+/, '')}).end()
       return
     }
-    if(req.url.split('?')[0]==='/owner'){
+    if(pathOnly==='/owner'){
+      if(req.method==='GET' && !saved) res.setHeader('Set-Cookie',ownerGrant(expected))
       res.writeHead(303,{Location:'/login'}).end()
       return
     }

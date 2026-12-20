@@ -9,5 +9,7 @@ export default defineNuxtRouteMiddleware(async to=>{
     account=import.meta.client&&useNuxtApp().isHydrating&&ready.value ? user.value : await refresh()
   }catch{throw createError({statusCode:503,statusMessage:'Մուտքի ծառայությունն անհասանելի է․ փորձիր կրկին։'})}
   if(!account)return navigateTo({path:'/login',query:{next:to.fullPath}},{replace:true})
-  if(to.path.startsWith('/admin')&&!['ADMIN','EDITOR'].includes(account.role))return navigateTo('/profile',{replace:true})
+  if(to.path.startsWith('/admin')&&!['ADMIN','EDITOR'].includes(account.role)){
+    return navigateTo({path:'/login',query:{next:to.fullPath}},{replace:true})
+  }
 })

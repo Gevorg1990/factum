@@ -6,16 +6,28 @@ type GoogleAPI = {
 const props=defineProps<{clientId:string}>()
 const emit=defineEmits<{credential:[value:string]}>()
 const slot=ref<HTMLElement>()
-const unavailable=ref(false)
 const ready=ref(false)
 const api=()=> (window as Window & {google?:{accounts?:{id?:GoogleAPI}}}).google?.accounts?.id
 let observer:ResizeObserver|undefined
 let expired:ReturnType<typeof setTimeout>|undefined
+let retries=0
+let pending=false
+let renew=false
+let disposed=false
+function schedule(delay:number){
+  clearTimeout(expired)
+  expired=setTimeout(()=>{
+    renew=true
+    if(!document.hidden)void prepare()
+  },delay)
+}
 async function prepare(){
-  unavailable.value=false
-  ready.value=false
+  if(disposed||pending)return
+  pending=true
+  renew=false
   try {
     const {nonce}=await $fetch<{nonce:string}>('/api/auth/google-start',{method:'POST',body:{},retry:0})
+    if(disposed)return
     if(!api()){
       await new Promise<void>((resolve,reject)=>{
         const script=document.createElement('script')
@@ -27,7 +39,8 @@ async function prepare(){
       })
     }
     const google=api()
-    if(!google||!slot.value)return
+    if(disposed||!slot.value)return
+    if(!google)throw Error('Google did not load')
     google.initialize({client_id:props.clientId,nonce,auto_select:false,callback:({credential})=>emit('credential',credential)})
     let previous=0
     const draw=()=>{
@@ -44,24 +57,41 @@ async function prepare(){
     observer=new ResizeObserver(draw)
     observer.observe(slot.value)
     draw()
-    clearTimeout(expired)
-    expired=setTimeout(()=>{unavailable.value=true;ready.value=false;observer?.disconnect();slot.value?.replaceChildren()},590000)
-  }catch{unavailable.value=true}
+    retries=0
+    // The nonce cookie lasts ten minutes. Renew on visible tabs without a second button.
+    schedule(570000)
+  }catch{
+    if(disposed)return
+    observer?.disconnect()
+    slot.value?.replaceChildren()
+    ready.value=false
+    if(retries<2)schedule(++retries===1?2500:12000)
+    else renew=true
+  }finally{pending=false}
 }
-onMounted(prepare)
-onBeforeUnmount(()=>{observer?.disconnect();clearTimeout(expired)})
+function resume(){if(renew&&!document.hidden)void prepare()}
+onMounted(()=>{
+  document.addEventListener('visibilitychange',resume)
+  window.addEventListener('online',resume)
+  void prepare()
+})
+onBeforeUnmount(()=>{
+  disposed=true
+  document.removeEventListener('visibilitychange',resume)
+  window.removeEventListener('online',resume)
+  observer?.disconnect()
+  clearTimeout(expired)
+})
 </script>
 <template>
   <div class="google-identity">
     <div ref="slot" class="google-control" aria-label="Մուտք գործել Google-ով" />
-    <button v-if="unavailable" type="button" @click="prepare">Կրկին փորձել Google-ով մուտքը</button>
     <div v-if="ready" class="divider">կամ էլ․ փոստով</div>
   </div>
 </template>
 <style scoped>
 .google-identity { width:100%; min-width:0; }
 .google-control { max-width:400px; margin:auto; display:flex; justify-content:center; overflow:hidden; border-radius:9px; }
-button { width:100%; color:#efcf96; font-size:12px; margin:0 0 16px; }
 .divider { display:flex; align-items:center; gap:12px; margin:18px 0; color:#a5b5cc; font-size:11px; }
 .divider::before,.divider::after { content:''; flex:1; height:1px; background:#263951; }
 </style>

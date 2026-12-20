@@ -20,7 +20,7 @@ async function main(){
    const res={setHeader(){},writeHead(code){this.code=code;return this},end(){}}
    let calls=0
    await protect(()=>{calls++},digest)({url,headers:{}},res)
-   assert.equal(res.code,401);assert.equal(calls,0)
+   assert.equal(res.code,403);assert.equal(calls,0)
  }
  for(const url of ['/','/login?next=/admin','/register','/admin','/library']){
    const res={setHeader(){},writeHead(code,headers){this.code=code;this.headers=headers;return this},end(body){this.body=body}}
@@ -29,11 +29,37 @@ async function main(){
    assert.ok(res.body.toString().includes('Շուտով'))
    assert.doesNotMatch(res.body.toString(),/<form|<script|\/login|\/owner|__NUXT/)
  }
- for(const url of ['/owner','/api/auth/me','/factum/something.mp3','/_nuxt/chunk.js']){
-   const res={setHeader(){},writeHead(code){this.code=code;return this},end(){}}
-   await protect(()=>assert.fail(),digest)({method:'GET',url,headers:{}},res)
-   assert.equal(res.code,401)
+ async function request(url,headers={},key=digest){
+   const res={headers:{},setHeader(k,v){this.headers[k]=v},writeHead(code,extra){this.code=code;Object.assign(this.headers,extra);return this},end(){}}
+   await protect(req=>{res.forwarded=req.headers;res.code=200},key)({method:'GET',url,headers},res)
+   return res
  }
+ for(const url of ['/api/auth/me','/favicon.ico','/factum/something.mp3','/_nuxt/chunk.js']){
+   const response=await request(url)
+   assert.equal(response.code,403)
+   assert.equal(response.headers['WWW-Authenticate'],undefined)
+ }
+ const entry=await request('/owner')
+ assert.equal(entry.code,401)
+ assert.match(entry.headers['WWW-Authenticate'],/^Basic /)
+ assert.equal((await request('/owner',{'sec-fetch-dest':'empty'})).code,403)
+ const accepted=await request('/owner',{authorization:auth})
+ assert.equal(accepted.code,303)
+ assert.equal(accepted.headers.Location,'/login')
+ const cookie=accepted.headers['Set-Cookie']
+ assert.match(cookie,/^__Host-cognitio-owner=.*; Secure; HttpOnly; Path=\/; SameSite=Lax; Max-Age=43200$/)
+ const value=cookie.split(';')[0]
+ const script=await request('/_nuxt/a.js',{cookie:'factum-session=account; '+value})
+ assert.equal(script.code,200)
+ assert.equal(script.forwarded.cookie,'factum-session=account')
+ assert.equal((await request('/api/auth/me',{cookie:value},randomBytes(32))).code,403)
+ assert.equal((await request('/api/auth/me',{cookie:value.slice(0,-1)+(value.endsWith('0')?'1':'0')})).code,403)
+ const now=Date.now
+ try {
+   Date.now=()=>now()+43201*1000
+   assert.equal((await request('/api/auth/me',{cookie:value})).code,403)
+ } finally {Date.now=now}
+ console.log('Only the owner entry requests a password. Signed access expires and stays separate from the CMS.')
  const res={setHeader(){},writeHead(code){this.code=code;return this},end(){}}
  await protect(req=>{assert(!req.headers.authorization);res.code=200},digest)({url:'/admin',headers:{authorization:auth}},res)
  assert.equal(res.code,200)
