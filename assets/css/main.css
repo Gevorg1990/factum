@@ -1512,3 +1512,21 @@ html select:not([multiple]):not([size]) {
  html .factum-app button.save-control:not(:disabled):not([aria-disabled="true"]):hover>svg{fill:var(--save-hover);stroke:var(--save-hover)}
 }
 @media(prefers-reduced-motion:reduce){.save-control>svg{transition:none}}
+
+/* Keep the home links keyboard-visible without framing either logo. */
+:is(.factum-header .brand, .site-footer .footer-brand) {
+  -webkit-tap-highlight-color: transparent;
+}
+:is(.factum-header .brand, .site-footer .footer-brand):focus:not(:focus-visible),
+:is(.factum-header .brand, .site-footer .footer-brand):focus-visible {
+  outline: none;
+}
+.factum-header .brand:focus-visible strong,
+.site-footer .footer-brand:focus-visible > span:last-child {
+  text-decoration: underline 2px #efc984;
+  text-underline-offset: 3px;
+}
+html.factum-light .factum-header .brand:focus-visible strong,
+html.factum-light .site-footer .footer-brand:focus-visible > span:last-child {
+  text-decoration-color: #865819;
+}
