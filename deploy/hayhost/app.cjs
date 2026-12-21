@@ -6,10 +6,33 @@ const { createHash, createHmac, randomBytes, timingSafeEqual } = require('node:c
 const { pathToFileURL } = require('node:url')
 const { imageWidth, selectImage } = require('./images.cjs')
 const { indexClientFiles, sendClientFile } = require('./retained-assets.cjs')
-const soon=fs.readFileSync(path.join(__dirname,'soon.html'))
-// Only the noindex holding page is crawlable during preview. A blanket ban
-// would hide its noindex directive from Google. Never list private URLs here.
-const robots=Buffer.from('User-agent: *\nDisallow: /api/\n')
+// The landing page and the launch catalog have separate sitemaps. These bytes
+// are built once and never include CMS, account or request data.
+const landing=fs.readFileSync(path.join(__dirname,'soon.html'),'utf8')
+const home=Buffer.from(landing)
+const noIndex='noindex, nofollow, noarchive'
+const soon=Buffer.from(landing.replace(/<!-- homepage -->[\s\S]*?<!-- \/homepage -->/,
+  '<meta name="robots" content="'+noIndex+'">'))
+const origin='https://cognitio.am'
+const robots=Buffer.from('User-agent: *\nDisallow: /api/\nDisallow: /factum/\nDisallow: /_nuxt/\n\nSitemap: '+origin+'/sitemap.xml\n')
+const landingMap=Buffer.from('<?xml version="1.0" encoding="UTF-8"?>\n'+
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+origin+'/</loc></url></urlset>\n')
+
+// Both the source tree (checks) and the packaged release use the same brand files.
+// Read fixed paths only. No visitor-supplied filename reaches the filesystem.
+const publicRoot=fs.existsSync(path.join(__dirname,'public')) ? path.join(__dirname,'public') : path.resolve(__dirname,'../../public')
+const shared = new Map([['/robots.txt',['text/plain; charset=utf-8',robots]]])
+for (const [filename,type] of [
+  ['favicon.ico','image/x-icon'], ['favicon.svg','image/svg+xml'],
+  ['apple-touch-icon.png','image/png'], ['images/social/cognitio-og.png','image/png']
+]) shared.set('/'+filename,[type,fs.readFileSync(path.join(publicRoot,filename))])
+
+function fixedResponse(req,res,type,body,headers={}) {
+  res.writeHead(200,{
+    'Content-Type':type,'Content-Length':body.length,
+    'X-Content-Type-Options':'nosniff', ...headers
+  }).end(req.method==='HEAD'?undefined:body)
+}
 
 // The private worker and credentials live outside the web root and all releases.
 function speechEnv(config) {
@@ -118,26 +141,34 @@ async function media(req, res, key, width) {
 }
 function protect(handler, expected, revision, retained=new Map()) {
   return async (req,res)=>{
-    res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive')
     res.setHeader('Cache-Control','private, no-store')
     const pathOnly=req.url.split('?')[0]
-    if (pathOnly==='/robots.txt' && (req.method==='GET'||req.method==='HEAD')) {
-      res.writeHead(200,{
-        'Content-Type':'text/plain; charset=utf-8','Content-Length':robots.length,
-        'X-Content-Type-Options':'nosniff',
-      }).end(req.method==='HEAD'?undefined:robots)
+    const read=req.method==='GET'||req.method==='HEAD'
+    if (read && req.headers.host?.toLowerCase()==='www.cognitio.am' &&
+        (pathOnly==='/' || pathOnly==='/sitemap.xml' || shared.has(pathOnly))) {
+      res.writeHead(308,{Location:origin+req.url}).end()
       return
     }
+    const asset=read && shared.get(pathOnly)
+    if (asset) return fixedResponse(req,res,asset[0],asset[1],{
+      'Cache-Control':pathOnly==='/robots.txt'?'public, max-age=300':'public, max-age=86400',
+    })
+
     const saved=takeGrant(req.headers,expected)
-    if(!saved && !allowed(req.headers.authorization,expected)){
-      if(!req.headers.authorization && (req.method==='GET'||req.method==='HEAD') &&
-        /^\/(?!owner(?:\/|$)|api(?:\/|$)|factum(?:\/|$)|_nuxt(?:\/|$))[a-z0-9_\/-]*$/i.test(pathOnly)){
-        res.writeHead(200,{
-          'Content-Type':'text/html; charset=utf-8','Content-Length':soon.length,
-          'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-          'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
-        }).end(req.method==='HEAD'?undefined:soon)
-        return
+    const owner=saved || allowed(req.headers.authorization,expected)
+    const visitorRead=read && !owner && !req.headers.authorization
+    // A signed-in admin can still inspect the launch sitemap behind both gates.
+    if (visitorRead && req.url==='/sitemap.xml') {
+      return fixedResponse(req,res,'application/xml; charset=utf-8',landingMap,{Vary:'Cookie, Authorization'})
+    }
+    const publicHome=visitorRead && pathOnly==='/'
+    if (!publicHome) res.setHeader('X-Robots-Tag',noIndex)
+    if (!owner) {
+      if(visitorRead && /^\/(?!owner(?:\/|$)|api(?:\/|$)|factum(?:\/|$)|_nuxt(?:\/|$))[a-z0-9_\/-]*$/i.test(pathOnly)) {
+        return fixedResponse(req,res,'text/html; charset=utf-8',publicHome?home:soon,{
+          'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+          'Content-Language':'hy','Referrer-Policy':'no-referrer',Vary:'Cookie, Authorization',
+        })
       }
       // A challenge on a background fetch or favicon request opens another
       // browser password dialog. Only a visit to the owner entry can do that.

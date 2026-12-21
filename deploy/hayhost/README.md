@@ -8,8 +8,8 @@ Use cPanel File Manager or Terminal to inspect `~/cognitio-private/sync.log`. Cr
 
 Keep all keys, runtime configuration, backups and media outside the document root. The public certificate in this directory only encrypts deployment packages. The web certificate is managed by cPanel. The web server and application both require private access credentials. The existing CMS login and permissions also apply. The authenticated response header `X-Cognitio-Release` identifies the running commit.
 
-## Search preview
+## Search during prelaunch
 
-The public `/robots.txt` lets crawlers see the holding page's `noindex`. The owner gate and account checks still protect the site. Only a signed-in administrator inside that gate can inspect `/sitemap.xml`. The map is built from published records and contains candidate launch URLs.
+Visitors and crawlers receive the same Armenian “Շուտով” page at `https://cognitio.am/`. Only this page appears in the anonymous sitemap linked from `/robots.txt`. A small allowlist serves its icons and social image. Internal pages retain noindex, and the owner and account checks remain in place. Signed-in admins behind the owner gate can still inspect the separate launch sitemap on the same route. Never cache the two responses together.
 
-When the owner approves public access, first agree on the public pages. Update the web server, the HayHost wrapper and both Nuxt access checks for those pages and their required published data only. Keep personal data, drafts and CMS operations protected. Verify the public pages without cookies, including the final HTML, canonical URLs, status codes and removal of `noindex` only for indexable pages. Restrict the map to that same set, then permit public reads of the map, add `Sitemap: https://cognitio.am/sitemap.xml` to `robots.txt` and submit it in Google Search Console. Recheck anonymous access to private routes before announcing launch.
+When the public catalog launches, keep the Google verification tag from `soon.html` in the public home page head. Update the wrapper, the Nuxt route and API checks, and the public sitemap together. Test the anonymous canonical URLs, access to private pages and drafts, and the actual search engine reports before announcing launch.
