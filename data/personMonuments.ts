@@ -830,6 +830,70 @@ export const kirkKerkorianMonuments: PersonMonument[] = [
 // Additional sites for the CMS directory. Keep the legacy filtered list intact.
 export const directoryMonuments: PersonMonument[] = [
   {
+    id: "kochar-tbilisi-pushkin",
+    personId: "kochar",
+    name: "Երվանդ Քոչարի հուշատախտակը Թբիլիսիում",
+    city: "Թբիլիսի",
+    location: "Ալեքսանդր Պուշկինի փողոց 13, Վրաստան",
+    openedYear: 2025,
+    openedDate: "2025 թ. նոյեմբերի 18",
+    image: {
+      src: "/images/monuments/people/kochar-tbilisi-pushkin.webp",
+      alt: "Երվանդ Քոչարի վրացերեն և անգլերեն հուշատախտակի բացումը Թբիլիսիի Պուշկինի փողոցում",
+      credit: "Ալիք մեդիա",
+      sourceUrl: "https://www.aliq.ge/thbilisium-bacvec-metcanun-hay-nkarich-ev-khandakagortc-yervand-khochari-hushataxtakeh/",
+      license: "© AliQ Media Georgia",
+      licenseUrl: "https://www.aliq.ge/thbilisium-bacvec-metcanun-hay-nkarich-ev-khandakagortc-yervand-khochari-hushataxtakeh/",
+      fit: "contain"
+    },
+    source: {
+      name: "Հայկական կրթական միջավայր · ՀՀ ԿԳՄՍՆ",
+      url: "https://www.armedu.am/index.php/am/news/view/12962"
+    }
+  },
+  {
+    id: "kochar-yerevan-demirchyan",
+    personId: "kochar",
+    name: "Երվանդ Քոչարի հուշատախտակը Երևանում",
+    city: "Երևան",
+    location: "Դերենիկ Դեմիրճյան փողոց",
+    installedPeriod: "Ոչ ուշ, քան 2019 թ. փետրվարի 7-ը՝ ըստ թվագրված լուսանկարի",
+    image: {
+      src: "/images/monuments/people/kochar-yerevan-demirchyan.webp",
+      alt: "Երվանդ Քոչարի անունով քանդակազարդ հուշատախտակը Դերենիկ Դեմիրճյան փողոցում",
+      credit: "Armineaghayan / Wikimedia Commons",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Yervand_Kochar%27s_plaque.jpg",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+      fit: "contain"
+    },
+    source: {
+      name: "Wikimedia Commons",
+      url: "https://commons.wikimedia.org/wiki/File:Yervand_Kochar%27s_plaque.jpg"
+    }
+  },
+  {
+    id: "kochar-yerevan-pantheon",
+    personId: "kochar",
+    name: "Երվանդ Քոչարի շիրիմը",
+    city: "Երևան",
+    location: "Քաղաքային պանթեոն, Թոխմախի գերեզմանատուն",
+    installedPeriod: "Ոչ ուշ, քան 2024 թ. հունիսը՝ ըստ հիշատակի արարողության լուսանկարի",
+    image: {
+      src: "/images/monuments/people/kochar-yerevan-pantheon.webp",
+      alt: "Հիշատակի արարողություն Երվանդ Քոչարի ծաղկապատ շիրիմի մոտ՝ Երևանի քաղաքային պանթեոնում",
+      credit: "Հայկական կրթական միջավայր / ՀՀ ԿԳՄՍՆ",
+      sourceUrl: "https://www.armedu.am/index.php/am/news/view/10633",
+      license: "Օգտագործումը՝ պարտադիր հղումով",
+      licenseUrl: "https://www.armedu.am/index.php/am/news/view/10633",
+      fit: "contain"
+    },
+    source: {
+      name: "HUSH.am · Տապանաքարը",
+      url: "https://hush.am/hy/grave/hush72ba2b4df264b00/qochar-ervan-ervan-yervand-ervan-qochar-kochar"
+    }
+  },
+  {
     id: "boghos-nubar-paris",
     personId: "boghos-nubar",
     name: "Պողոս Նուբարի բրոնզե կիսանդրին (1974 թ.)",

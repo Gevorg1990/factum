@@ -47,6 +47,30 @@ async function run(){
     await db.donationNotice.count()
     fs.accessSync('/usr/sbin/sendmail',fs.constants.X_OK)
     console.log('CMS check passed',count,result[0].n)
+    // Import only an explicitly packaged batch, after live preflight succeeds.
+    // The CMS remains authoritative, including drafts, archives and permanent deletions.
+    if (local && fs.existsSync(path.join(release, 'server', 'kochar-monuments.json'))) {
+      const sites = fromServer('./kochar-monuments.json')
+      const published = await db.$transaction(async tx => {
+        const person = await tx.content.findUnique({
+          where: {kind_key: {kind: 'PERSON', key: 'kochar'}}, select: {publishedData: true}
+        })
+        if (!person?.publishedData) return 0
+        const kind = 'MONUMENT'
+        const where = {kind, key: {in: sites.map(site => site.id)}}
+        const select = {key: true}
+        const existing = await tx.content.findMany({where, select})
+        const deleted = await tx.deletedContentKey.findMany({where, select})
+        const skip = new Set([...existing, ...deleted].map(row => row.key))
+        const data = sites.filter(site => !skip.has(site.id)).map(site => ({
+          kind, key: site.id, title: site.name, data: site, publishedData: site,
+          status: 'PUBLISHED', publishedAt: new Date()
+        }))
+        if (!data.length) return 0
+        return (await tx.content.createMany({data, skipDuplicates: true})).count
+      })
+      console.log('New Kochar monuments published', published)
+    }
   }finally{await db.$disconnect()}
 }
 run().then(()=>{console.log('Release ready');process.exit(0)},err=>{console.error('Release check failed',err.name,err.code||'',process.argv.includes('--live')?'':err.message.slice(0,750));process.exit(1)})

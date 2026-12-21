@@ -11,7 +11,7 @@ const vueUrl = new URL('file://' + require.resolve('vue')).href
 const { createSSRApp } = await import(vueUrl)
 const { people } = await import(contentUrl)
 const monumentsUrl = moduleUrl(new URL('../data/personMonuments.ts', import.meta.url))
-const { personMonuments, monumentMapUrl, kirkKerkorianMonuments } = await import(monumentsUrl)
+const { personMonuments, monumentMapUrl, kirkKerkorianMonuments, directoryMonuments } = await import(monumentsUrl)
 
 const { descriptor } = parse(readFileSync(new URL('../components/PersonMonuments.vue', import.meta.url), 'utf8'))
 let code = compileScript(descriptor, { id: 'monuments-test', inlineTemplate: true }).content
@@ -19,7 +19,7 @@ let code = compileScript(descriptor, { id: 'monuments-test', inlineTemplate: tru
   .replaceAll('from "vue"', `from '${vueUrl}'`)
   .replaceAll("from 'lucide-vue-next'", `from '${new URL('file://' + require.resolve('lucide-vue-next')).href}'`)
   .replace("from '~/utils/monumentMap'", `from '${monumentsUrl}'`)
-code = `const usePublishedContent=async(_kind,_fallback,{subject})=>${JSON.stringify(personMonuments)}.filter(site=>site.personId===subject);import {ref,computed,watch} from '${vueUrl}';` + code
+code = `const usePublishedContent=async(_kind,_fallback,{subject})=>${JSON.stringify([...personMonuments, ...directoryMonuments])}.filter(site=>site.personId===subject);import {ref,computed,watch} from '${vueUrl}';` + code
 const component = (await import('data:text/javascript;base64,' + Buffer.from(ts.transpileModule(code, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64'))).default
 
 test('each monument identifies a real profile, site, opening year and credited photograph', () => {
@@ -153,4 +153,27 @@ test('CMS Kerkorian monuments retain separate sites and verified opening dates',
   }
   assert.match(kirkKerkorianMonuments[0].image.sourceUrl, /Monument_of_Kirk_Kerkorian_in_Gyumri/)
   assert.equal(kirkKerkorianMonuments[1].image, undefined)
+})
+
+test('Kochar shows two plaques and his gravesite with separate, lazy photographs', async () => {
+  const sites = directoryMonuments.filter(site => site.personId === 'kochar')
+  const expected = ['kochar-tbilisi-pushkin', 'kochar-yerevan-demirchyan', 'kochar-yerevan-pantheon']
+  assert.deepEqual(sites.map(site => site.id).sort(), expected)
+  assert.equal(sites.find(site => site.id === expected[0]).openedDate, '2025 թ. նոյեմբերի 18')
+  const html = await renderToString(createSSRApp(component, { personId: 'kochar', name: 'Երվանդ Քոչար' }))
+  for (const site of sites) {
+    assert.equal(site.image.src, '/images/monuments/people/' + site.id + '.webp')
+    const photo = readFileSync(new URL('../public' + site.image.src, import.meta.url))
+    assert.equal(photo.toString('ascii', 8, 12), 'WEBP')
+    assert.ok(photo.length < 180 * 1024)
+    for (const value of [site.image.credit, site.image.src, site.name, site.location]) assert.ok(html.includes(value), value)
+    for (const url of [site.source.url, site.image.sourceUrl, site.image.licenseUrl]) assert.equal(new URL(url).protocol, 'https:')
+    if (site.id !== expected[0]) {
+      assert.ok(site.installedPeriod && !site.installedYear && !site.openedYear)
+      assert.ok(html.includes(site.installedPeriod))
+    }
+  }
+  assert.ok(html.includes('2025 թ. նոյեմբերի 18'))
+  assert.equal((html.match(/class="monument-photo-image"/g) || []).length, 3)
+  for (const img of html.match(/<img\b[^>]*>/g) || []) assert.match(img, /loading="lazy"/)
 })

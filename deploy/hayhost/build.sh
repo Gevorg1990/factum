@@ -47,6 +47,23 @@ node -e "require('./.output/server/local-client');require('./.output/server/loca
 
 chmod +x "$modules/ffmpeg-static/ffmpeg"
 printf '%s\n' "$GITHUB_SHA" > .output/revision
+# Only this explicitly tagged content release carries the reviewed Kochar batch.
+if git log -1 --format=%s | grep -qF '[publish-kochar]'; then
+  node --import tsx --input-type=module <<'KOCHAR'
+import { directoryMonuments } from './data/personMonuments.ts'
+import { writeFileSync, statSync } from 'node:fs'
+import assert from 'node:assert/strict'
+const ids = ['kochar-tbilisi-pushkin', 'kochar-yerevan-demirchyan', 'kochar-yerevan-pantheon']
+const sites = directoryMonuments.filter(site => ids.includes(site.id))
+assert.deepEqual(sites.map(site => site.id).sort(), ids)
+for (const site of sites) {
+  assert.equal(site.personId, 'kochar')
+  assert.equal(site.image.src, '/images/monuments/people/' + site.id + '.webp')
+  assert.ok(statSync('.output/public' + site.image.src).size > 0)
+}
+writeFileSync('.output/server/kochar-monuments.json', JSON.stringify(sites))
+KOCHAR
+fi
 node .output/check.cjs
 # Run the CPU model only for explicitly requested speech integration checks.
 if git log -1 --format=%s | grep -qF '[verify-sonabo]'; then
