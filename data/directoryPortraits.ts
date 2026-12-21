@@ -291,8 +291,9 @@ export const directoryPortraits: Record<string, Required<Pick<Person, 'portrait'
   },
   "papazian": {
     portrait: "/images/armenian-people/directory/papazian.webp",
+    portraitFrame: { src: "/images/armenian-people/directory/papazian.webp", bounds: [500, 616, 10, 0, 409, 414] },
     portraitCredit: {
-      label: "Գունավորված է ԱԲ-ով · PDM",
+      label: "La Patrie, 1909 · Wikimedia Commons · PDM",
       url: "https://commons.wikimedia.org/wiki/File:Vahram_Papazian_%281909%29.jpg"
     }
   },

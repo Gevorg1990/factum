@@ -7,7 +7,7 @@ import {armenianPeople} from '../data/content'
 import {directoryPeople, extraMonuments} from '../data/directoryPeople'
 import {personMonuments} from '../data/personMonuments'
 import {extendProfile} from '../data/profileAdditions'
-import {reviewedPortrait} from '../data/portraitDisplay'
+import {directoryRestoration, reviewedPortrait} from '../data/portraitDisplay'
 
 test('portrait notes can be edited independently of biographies and reset on a new image', () => {
   const record = newContent('PERSON')
@@ -62,4 +62,26 @@ test('Kanaker is an installation, Vardenis an opening, each with its own photogr
   assert.equal(kanaker?.openedYear,undefined)
   assert.equal(vardenis?.openedYear,2021)
   assert.notEqual(kanaker?.image?.src,vardenis?.image?.src)
+})
+
+test('Papazian keeps the original framing, comparison, source and two distinct memorials', () => {
+  const source = directoryPeople.find(person => person.id === 'papazian')!
+  const profile = extendProfile(source)
+  assert.equal(profile.portrait, '/images/armenian-people/reviewed/papazian.webp')
+  assert.equal(profile.portraitOriginal?.src, source.portrait)
+  assert.deepEqual(profile.portraitOriginal?.bounds, [500, 616, 10, 0, 409, 414])
+  assert.deepEqual(profile.portraitFrame?.bounds, [1129, 1393, 23, 0, 924, 936])
+  assert.deepEqual(directoryRestoration(source.id, profile.portrait), {
+    portraitFrame: profile.portraitFrame, portraitOriginal: profile.portraitOriginal, portraitCredit: profile.portraitCredit,
+  })
+  assert.equal(directoryRestoration(source.id, 'https://example.com/another.webp'), undefined)
+  assert.equal(directoryRestoration('aleksanyan', profile.portrait), undefined)
+  const sites = extraMonuments.filter(site => site.personId === source.id)
+  assert.equal(sites.length, 2)
+  assert.equal(sites.find(site => site.id === 'papazian-yerevan')?.openedYear, 2012)
+  const tomb = sites.find(site => site.id === 'papazian-pantheon')
+  assert.equal(tomb?.installedYear, 1980)
+  assert.equal(tomb?.openedYear, undefined)
+  assert.equal(new Set(sites.map(site => site.image?.src)).size, 2)
+  for (const site of sites) assert.ok(site.image && existsSync(new URL('../public' + site.image.src, import.meta.url)))
 })

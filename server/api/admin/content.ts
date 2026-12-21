@@ -5,6 +5,7 @@ import { z } from 'zod'
 import {gunzipSync} from 'node:zlib'
 import {geographyAreaSchema} from '../../../shared/geographyCms'
 import { fieldLabels } from '../../../shared/cmsEditor'
+import { directoryRestoration } from '../../../data/portraitDisplay'
 import {bookCoverPreview} from '../../utils/bookCoverPreview'
 import { parseContent, kindSchema } from '../../../shared/cms'
 import { usingMaria, db } from '../../utils/db'
@@ -171,10 +172,12 @@ export default defineEventHandler(async event => {
         const current = await tx.content.findUniqueOrThrow({where:{id}})
         if (current.kind !== fields.kind || current.key !== fields.key) throw createError({statusCode:400,statusMessage:'Նյութի տեսակը և սկզբնական ID-ն անփոփոխ են'})
         if (fields.kind === 'PERSON' && (current.data as Prisma.JsonObject).portrait !== data.portrait) {
-          // These fields describe the former file. The public profile reads the
-          // new credit from the selected CMS media entry.
+          // Uploaded files use their CMS media credit. For a reviewed local
+          // restoration, persist its own metadata when the editor selects it.
           delete contentData.portraitFrame
           delete contentData.portraitCredit
+          const restoration = directoryRestoration(fields.key, data.portrait)
+          if (restoration) Object.assign(contentData, restoration)
         }
         const updated = await tx.content.updateMany({where:{id,version:version || 0},data:{...fields,data:contentData as Prisma.InputJsonValue,status,...publish,editorId:user.id,version:{increment:1}}})
         if (!updated.count) throw createError({statusCode:409,statusMessage:'Նյութը մեկ ուրիշն արդեն փոփոխել է։ Վերաբացիր այն ցանկից՝ վերջին տարբերակը ստանալու համար։'})

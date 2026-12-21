@@ -1,4 +1,5 @@
 import type { Person } from './personTypes'
+import { directoryPortraits } from './directoryPortraits'
 
 // Server-only fallback for the file catalog. Published profiles carry their own CMS metadata.
 const notes = {
@@ -116,7 +117,7 @@ const reviews: Record<string, PortraitReview> = {
   'nazik-avdalyan': { image: 'photo', bounds: [950, 1372, 245, 120, 889, 912] },
   'noubar-afeyan': { image: 'photo', bounds: [850, 741, 216, 7, 660, 564] },
   'ofelya-hambardzumyan': { image: 'restored', note: 'colorized' },
-  'papazian': { note: 'aiColor', bounds: [500, 616, 10, 0, 409, 414] },
+  'papazian': { image: 'restored', note: 'colorized', bounds: [1129, 1393, 23, 0, 924, 936] },
   'parajanov': { image: 'photo', bounds: [1200, 896, 293, 0, 1126, 896] },
   'paronyan': { note: 'aiColor' },
   'patapoutian': { bounds: [500, 375, 35, 0, 435, 375] },
@@ -183,7 +184,21 @@ const reviews: Record<string, PortraitReview> = {
   'zoryan': { note: 'aiColor', bounds: [422, 640, 11, 8, 333, 391] },
 }
 
-export function reviewedPortrait(person: Person): Person {
+type PortraitFields = Pick<Person, 'id' | 'portrait' | 'portraitFrame' | 'portraitNote' | 'portraitOriginal' | 'portraitCredit'>
+
+// Only a deliberate selection of the subject's own reviewed file in the CMS
+// can reuse its catalog frame, attribution and comparison image.
+export function directoryRestoration(id: string, portrait: unknown) {
+  if (reviews[id]?.image !== 'restored' || portrait !== '/images/armenian-people/reviewed/' + id + '.webp') return
+  const source = directoryPortraits[id]
+  if (!source) return
+  const { portraitFrame, portraitCredit, portraitOriginal } = reviewedPortrait({ id, ...source })
+  return { portraitCredit, portraitOriginal, ...(portraitFrame?.src === portrait && { portraitFrame }) }
+}
+
+export function reviewedPortrait(person: Person): Person
+export function reviewedPortrait(person: PortraitFields): PortraitFields
+export function reviewedPortrait(person: PortraitFields): PortraitFields {
   const review = reviews[person.id]
   if (!review || !person.portrait?.startsWith('/images/armenian-people/')) return person
   const portrait = review.image ? '/images/armenian-people/reviewed/' + person.id + '.webp' : person.portrait

@@ -1314,6 +1314,8 @@ export const directoryMonuments: PersonMonument[] = [
     city: "Երևան",
     location: "Կոմիտասի պողոտայի և Վահրամ Փափազյան փողոցի խաչմերուկ",
     installedYear: 2012,
+    openedYear: 2012,
+    openedDate: "2012 թ. մայիսի 2",
     sculptor: "Լևոն Թոքմաջյան",
     image: {
       src: "/images/monuments/people/papazian-yerevan.webp",
@@ -1324,8 +1326,30 @@ export const directoryMonuments: PersonMonument[] = [
       licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
     },
     source: {
-      name: "Հայերեն Վիքիպեդիա · Վահրամ Փափազյանի կիսանդրի",
-      url: "https://hy.wikipedia.org/wiki/%D5%8E%D5%A1%D5%B0%D6%80%D5%A1%D5%B4_%D5%93%D5%A1%D6%83%D5%A1%D5%A6%D5%B5%D5%A1%D5%B6%D5%AB_%D5%AF%D5%AB%D5%BD%D5%A1%D5%B6%D5%A4%D6%80%D5%AB_%28%D4%B5%D6%80%D6%87%D5%A1%D5%B6%29"
+      name: "Այցելեք Երևան · Վահրամ Փափազյանի հուշարձան",
+      url: "https://visityerevan.am/places/details/133/am/"
+    }
+  },
+  {
+    id: "papazian-pantheon",
+    personId: "papazian",
+    name: "Վահրամ Փափազյանի մահարձանը",
+    city: "Երևան",
+    location: "Կոմիտասի անվան զբոսայգու պանթեոն",
+    installedYear: 1980,
+    sculptor: "Ռ. Քյուրքչյան",
+    architect: "Ս. Քյուրքչյան",
+    image: {
+      src: "/images/monuments/people/papazian-pantheon.webp",
+      alt: "Վահրամ Փափազյանի մահարձանը Կոմիտասի անվան պանթեոնում",
+      credit: "23artashes · Wikimedia Commons · չափափոխված",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Komitas_Pantheon,_Yerevan,_Vahram_Papazyan_Grave_(14).JPG",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    source: {
+      name: "ՀՀ կառավարության հուշարձանների պետական ցուցակ · Երևան, 1.11/19.36",
+      url: "https://www.arlis.am/hy/acts/210714"
     }
   },
   {
