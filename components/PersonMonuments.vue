@@ -33,10 +33,10 @@ watch(() => props.personId, () => { failedImages.value = [] })
             <div v-if="monument.sculptor"><dt>Քանդակագործ</dt><dd>{{ monument.sculptor }}</dd></div>
             <div v-if="monument.architect"><dt>Ճարտարապետ</dt><dd>{{ monument.architect }}</dd></div>
           </dl>
-          <div class="monument-links">
-            <a :href="monumentMapUrl(monument)" target="_blank" rel="noopener noreferrer"><MapPin :size="15" aria-hidden="true" /> Դիտել քարտեզի վրա <ArrowUpRight :size="14" aria-hidden="true" /></a>
-            <a :href="monument.source.url" target="_blank" rel="noopener noreferrer">Աղբյուր՝ {{ monument.source.name }} <ArrowUpRight :size="13" aria-hidden="true" /></a>
-          </div>
+        </div>
+        <div class="monument-links">
+          <a :href="monumentMapUrl(monument)" target="_blank" rel="noopener noreferrer"><MapPin :size="15" aria-hidden="true" /> Դիտել քարտեզի վրա <ArrowUpRight :size="14" aria-hidden="true" /></a>
+          <a :href="monument.source.url" target="_blank" rel="noopener noreferrer">Աղբյուր՝ {{ monument.source.name }} <ArrowUpRight :size="13" aria-hidden="true" /></a>
         </div>
       </article>
     </div>
@@ -48,8 +48,12 @@ watch(() => props.personId, () => { failedImages.value = [] })
 .person-monuments > h2 { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; }
 .person-monuments > h2 svg { color: #dfc38f; }
 .monuments-intro { margin: 10px 0 20px; font-size: 13px; line-height: 1.8; }
-.monuments-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; }
-.monument-card { min-width: 0; overflow: hidden; border: 1px solid #8997c033; border-radius: 16px; }
+.monuments-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 20px; }
+.monument-card { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; min-width: 0; overflow: hidden; border: 1px solid #8997c033; border-radius: 16px; }
+/* Share the photo, details and link rows across the cards in each line. */
+@supports (grid-template-rows: subgrid) {
+  .monument-card { grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+}
 .monument-card figure { margin: 0; }
 .monument-photo { position: relative; display: block; height: clamp(280px, 45vw, 560px); overflow: hidden; isolation: isolate; background: #8997c014; }
 .monument-photo img { display: block; width: 100%; height: 100%; object-position: center; }
@@ -57,13 +61,15 @@ watch(() => props.personId, () => { failedImages.value = [] })
 .monument-photo-image { position: relative; z-index: 1; object-fit: contain; }
 .monument-card figcaption { padding: 9px 16px; color: #a8b8d4; font-size: 10px; line-height: 1.8; border-bottom: 1px solid #8997c022; }
 .monument-card figcaption a { text-decoration: underline; text-underline-offset: 2px; }
-.monument-copy { padding: 20px; }
+.monument-copy { grid-row: 2; padding: 20px; }
+.monument-copy:first-child { grid-row: 1 / 3; }
 .monument-copy h3 { font-size: 18px; line-height: 1.6; font-weight: 700; }
-.monument-copy dl { display: grid; gap: 14px; margin: 20px 0; }
+.monument-copy dl { display: grid; gap: 14px; margin: 20px 0 0; }
 .monument-copy dt { display: flex; align-items: center; gap: 7px; color: #dfc38f; font-size: 12px; }
 .monument-copy dd { margin: 5px 0 0; font-size: 14px; line-height: 1.8; }
-.monument-links { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 16px; border-top: 1px solid #8997c022; }
-.monument-links a { display: inline-flex; align-items: center; gap: 5px; color: #dfc38f; font-size: 12px; line-height: 1.7; }
+.monument-links { grid-row: 3; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); align-items: start; align-content: start; gap: 12px; margin: 0 20px 20px; padding-top: 16px; border-top: 1px solid #8997c022; }
+.monument-links a { display: inline-flex; align-items: flex-start; justify-self: start; min-width: 0; overflow-wrap: anywhere; gap: 5px; color: #dfc38f; font-size: 12px; line-height: 1.7; }
+.monument-links svg { flex: none; margin-top: 3px; }
 .monument-image-fallback { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 240px; padding: 24px; color: #dfc38f; background: #8997c014; font-size: 14px; }
 .person-monuments a:focus-visible { outline: 2px solid #dfc38f; outline-offset: 3px; }
 :global(html.factum-light) .monument-copy dt, :global(html.factum-light) .monument-links a { color: #78501b; }
