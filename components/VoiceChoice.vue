@@ -7,10 +7,15 @@ const options = [
   { value: 'female' as const, icon: '👩', label: 'Կին', description: 'Կնոջ ձայն' },
 ]
 const shownOptions = computed(() => props.voices ? options.filter(option => props.voices?.includes(option.value)) : options)
+const singleVoice = computed(() => shownOptions.value.length === 1 ? shownOptions.value[0] : undefined)
 </script>
 
 <template>
-  <fieldset class="voice-choice">
+  <span v-if="singleVoice" class="voice-summary">
+    <span aria-hidden="true">{{ singleVoice.icon }}</span>
+    {{ singleVoice.description }}
+  </span>
+  <fieldset v-else-if="shownOptions.length" class="voice-choice">
     <legend>Ընթերցողի ձայնը</legend>
     <div class="voice-choice-options">
       <label v-for="option in shownOptions" :key="option.value" class="voice-choice-option" :class="{ 'is-selected': modelValue === option.value }">
@@ -24,6 +29,8 @@ const shownOptions = computed(() => props.voices ? options.filter(option => prop
 </template>
 
 <style scoped>
+.voice-summary { display: inline-flex; align-items: center; align-self: center; gap: 9px; font-size: 14px; font-weight: 600; line-height: 1.5; }
+.voice-summary > span { font-size: 24px; line-height: 1; }
 .voice-choice { min-width: 0; margin: 0; padding: 0; border: 0; }
 legend { margin-bottom: 8px; font-size: 12px; }
 .voice-choice-options { display: flex; gap: 10px; }

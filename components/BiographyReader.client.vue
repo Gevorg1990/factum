@@ -129,7 +129,7 @@ onBeforeUnmount(stop)
       <strong>Լսել կենսագրությունը</strong>
     </div>
     <div class="reader-settings mt-4">
-      <VoiceChoice v-if="voices.length > 1" v-model="voice" name="biography-reader-voice" :voices="voices" />
+      <VoiceChoice v-model="voice" name="biography-reader-voice" :voices="voices" />
       <div class="reader-speed">
         <p id="biography-speed-label" class="text-sm">Ընթերցման արագությունը</p>
         <div class="reader-speed-options mt-2" role="group" aria-labelledby="biography-speed-label">

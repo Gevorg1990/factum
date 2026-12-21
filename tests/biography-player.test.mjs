@@ -6,8 +6,11 @@ import { runInNewContext } from 'node:vm'
 const require = createRequire(import.meta.url), vue = require('vue'), ts = require('typescript')
 const { parse, compileScript } = require('@vue/compiler-sfc')
 const { descriptor } = parse(readFileSync(new URL('../components/BiographyReader.client.vue', import.meta.url), 'utf8'))
-const script = compileScript(descriptor, { id: 'biography-player-test' })
-const code = ts.transpileModule(script.content, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+function compile(sfc, id, inlineTemplate = false) {
+  const script = compileScript(sfc, { id, inlineTemplate })
+  return ts.transpileModule(script.content, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+}
+const code = compile(descriptor, 'biography-player-test')
 const tick = () => new Promise(resolve => setImmediate(resolve))
 function setup(personId = 'hambardzumyan', audioRecordings) {
   const mounted = [], unmounted = [], requests = [], statusRequests = []
@@ -25,6 +28,30 @@ function setup(personId = 'hambardzumyan', audioRecordings) {
   mounted.forEach(fn => fn())
   return { reader, audio, requests, statusRequests, dispose: () => unmounted.forEach(fn => fn()) }
 }
+test('the reader names a single voice before playback and only offers a choice for two', async () => {
+  function component(sfc, id) {
+    const exports = {}
+    runInNewContext(compile(sfc, id, true), { ...vue, exports, require })
+    return exports.default
+  }
+  const reader = component(descriptor, 'biography-reader')
+  const choice = component(parse(readFileSync(new URL('../components/VoiceChoice.vue', import.meta.url), 'utf8')).descriptor, 'voice-choice')
+  function render(audioRecordings) {
+    const app = vue.createSSRApp(reader, { person: { id: 'komitas', audioRecordings } })
+    app.component('VoiceChoice', choice)
+    return require('vue/server-renderer').renderToString(app)
+  }
+  for (const [voice, label] of [['male', 'Տղամարդու ձայն'], ['female', 'Կնոջ ձայն']]) {
+    const html = await render({ [voice]: 'recording.mp3' })
+    assert.ok(html.includes(label))
+    assert.doesNotMatch(html, /type="radio"|recording\.mp3/)
+  }
+  const both = await render({ male: 'm.mp3', female: 'f.mp3' })
+  assert.equal(both.match(/type="radio"/g)?.length, 2)
+  assert.doesNotMatch(both, /voice-summary/)
+  assert.doesNotMatch(await render({}), /<audio|voice-summary|type="radio"/)
+})
+
 test('no published recording means no playback and no speech provider requests', async () => {
   const app = setup('sevak-khanagyan')
   await tick()
