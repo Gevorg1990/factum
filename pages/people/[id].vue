@@ -7,22 +7,9 @@ import { searchExcerpt } from '~/utils/searchMeta'
 const route = useRoute()
 const publishedPeople = await usePublishedContent<Person>('PERSON', [], {key:String(route.params.id)})
 const person = computed(() => publishedPeople[0])
-const showPrevious = ref(false)
-watch(() => person.value?.portrait, () => { showPrevious.value = false })
-const previous = computed(() => {
-  const profile = person.value
-  const image = profile?.portraitOriginal
-  if (image && image.forPortrait === profile?.portrait && image.src !== profile.portrait) return image
-})
-const displayedPortrait = computed(() => {
-  const profile = person.value
-  if (!profile || !showPrevious.value || !previous.value) return profile
-  const { src, bounds } = previous.value
-  return { id: profile.id, name: profile.name, portrait: src, portraitFrame: bounds ? { src, bounds } : undefined }
-})
 const creditLabel = computed(() => {
   const label = person.value?.portraitCredit?.label || 'Դիտել սկզբնաղբյուրը'
-  if (!person.value?.portraitNote || showPrevious.value) return label
+  if (!person.value?.portraitNote) return label
   return label.replace(/^(Գունավորված է ԱԲ-ով|Գույները վերականգնվել են ԱԲ-ով) · /, '')
 })
 const portraitMetadata = computed(() => {
@@ -96,13 +83,8 @@ useSavedScroll(() => route.hash === '#saved-person' ? 'saved-person' : undefined
     <article v-if="person" id="saved-person" tabindex="-1" class="panel p-7 mt-5 saved-destination">
       <div class="person-biography-intro">
         <div class="person-biography-photo">
-          <PersonPortrait v-if="displayedPortrait" :person="displayedPortrait" size="biography" />
-          <div v-if="person.portraitNote || previous" class="portrait-caption">
-            <p v-if="person.portraitNote" aria-live="polite">{{ showPrevious ? 'Դիմանկարի նախորդ տարբերակը' : person.portraitNote }}</p>
-            <button v-if="previous" type="button" class="gold" @click="showPrevious = !showPrevious">
-              {{ showPrevious ? 'Դիտել վերականգնվածը' : 'Դիտել նախորդ տարբերակը' }}
-            </button>
-          </div>
+          <PersonPortrait :person="person" size="biography" />
+          <p v-if="person.portraitNote" class="portrait-caption">{{ person.portraitNote }}</p>
         </div>
         <div>
           <h1 class="heading">{{ person.name }}</h1>
@@ -201,11 +183,7 @@ useSavedScroll(() => route.hash === '#saved-person' ? 'saved-person' : undefined
 </template>
 
 <style scoped>
-.portrait-caption { margin-top: 10px; color: #bac9dd; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
-.portrait-caption p { margin: 0; }
-.portrait-caption button { padding: 6px 0; text-align: left; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
-.portrait-caption button:hover { color: #fff; }
-.portrait-caption button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.portrait-caption { margin: 10px 0 0; color: #bac9dd; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
 .portrait-credit { display: inline-block; max-width: 100%; margin-top: 10px; font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
 .person-biography { border: 1px solid #dfc38f44; border-radius: 12px; padding: 16px; }
 .biography-toggle { display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer; list-style: none; font-weight: 600; border-radius: 4px; }
