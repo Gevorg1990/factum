@@ -7,7 +7,7 @@ import {armenianPeople} from '../data/content'
 import {directoryPeople, extraMonuments} from '../data/directoryPeople'
 import {personMonuments} from '../data/personMonuments'
 import {extendProfile} from '../data/profileAdditions'
-import {directoryRestoration, reviewedPortrait} from '../data/portraitDisplay'
+import {directoryRestoration, reviewedPortrait, showPortraitComparison} from '../data/portraitDisplay'
 
 test('portrait notes can be edited independently of biographies and reset on a new image', () => {
   const record = newContent('PERSON')
@@ -64,11 +64,14 @@ test('Kanaker is an installation, Vardenis an opening, each with its own photogr
   assert.notEqual(kanaker?.image?.src,vardenis?.image?.src)
 })
 
-test('Papazian keeps the original framing, comparison, source and two distinct memorials', () => {
+test('Papazian keeps his archived source and both memorials without a public comparison', () => {
   const source = directoryPeople.find(person => person.id === 'papazian')!
   const profile = extendProfile(source)
   assert.equal(profile.portrait, '/images/armenian-people/reviewed/papazian.webp')
   assert.equal(profile.portraitOriginal?.src, source.portrait)
+  assert.equal(showPortraitComparison(profile.id, profile.portrait), false)
+  assert.equal(showPortraitComparison('aleksanyan', '/images/armenian-people/reviewed/aleksanyan.webp'), true)
+  assert.equal(showPortraitComparison(profile.id, '/images/other.webp'), true)
   assert.deepEqual(profile.portraitOriginal?.bounds, [500, 616, 10, 0, 409, 414])
   assert.deepEqual(profile.portraitFrame?.bounds, [1129, 1393, 23, 0, 924, 936])
   assert.deepEqual(directoryRestoration(source.id, profile.portrait), {

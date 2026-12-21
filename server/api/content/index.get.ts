@@ -1,3 +1,4 @@
+import { showPortraitComparison } from '../../../data/portraitDisplay'
 import {localRows} from '../../utils/mariaQuery'
 import { aliasIdsForTerm, matchesDirectoryTerm, normalizeDirectoryTerm } from '../../utils/personDirectorySearch'
 import { z } from 'zod'
@@ -46,6 +47,7 @@ function publicProfile(data: Prisma.JsonValue) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return data
   const profile = { ...data }
   delete profile.biographyDocument
+  if (profile.portraitOriginal && !showPortraitComparison(profile.id, profile.portrait)) delete profile.portraitOriginal
   // Detailed works are fetched separately from the published WORK records.
   delete profile.workInformation
   return profile

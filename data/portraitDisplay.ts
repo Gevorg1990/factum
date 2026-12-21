@@ -15,6 +15,7 @@ type PortraitReview = {
   note?: keyof typeof notes
   bounds?: NonNullable<Person['portraitFrame']>['bounds']
   image?: 'restored' | 'photo'
+  compare?: false
 }
 
 const reviews: Record<string, PortraitReview> = {
@@ -117,7 +118,7 @@ const reviews: Record<string, PortraitReview> = {
   'nazik-avdalyan': { image: 'photo', bounds: [950, 1372, 245, 120, 889, 912] },
   'noubar-afeyan': { image: 'photo', bounds: [850, 741, 216, 7, 660, 564] },
   'ofelya-hambardzumyan': { image: 'restored', note: 'colorized' },
-  'papazian': { image: 'restored', note: 'colorized', bounds: [1129, 1393, 23, 0, 924, 936] },
+  'papazian': { image: 'restored', compare: false, note: 'colorized', bounds: [1129, 1393, 23, 0, 924, 936] },
   'parajanov': { image: 'photo', bounds: [1200, 896, 293, 0, 1126, 896] },
   'paronyan': { note: 'aiColor' },
   'patapoutian': { bounds: [500, 375, 35, 0, 435, 375] },
@@ -184,12 +185,19 @@ const reviews: Record<string, PortraitReview> = {
   'zoryan': { note: 'aiColor', bounds: [422, 640, 11, 8, 333, 391] },
 }
 
+const reviewedPath = (id: string) => '/images/armenian-people/reviewed/' + id + '.webp'
+
+// Keep the archived source available to editors even when it isn't offered on the profile.
+export function showPortraitComparison(id: unknown, portrait: unknown) {
+  return typeof id !== 'string' || reviews[id]?.compare !== false || portrait !== reviewedPath(id)
+}
+
 type PortraitFields = Pick<Person, 'id' | 'portrait' | 'portraitFrame' | 'portraitNote' | 'portraitOriginal' | 'portraitCredit'>
 
 // Only a deliberate selection of the subject's own reviewed file in the CMS
 // can reuse its catalog frame, attribution and comparison image.
 export function directoryRestoration(id: string, portrait: unknown) {
-  if (reviews[id]?.image !== 'restored' || portrait !== '/images/armenian-people/reviewed/' + id + '.webp') return
+  if (reviews[id]?.image !== 'restored' || portrait !== reviewedPath(id)) return
   const source = directoryPortraits[id]
   if (!source) return
   const { portraitFrame, portraitCredit, portraitOriginal } = reviewedPortrait({ id, ...source })
@@ -201,7 +209,7 @@ export function reviewedPortrait(person: PortraitFields): PortraitFields
 export function reviewedPortrait(person: PortraitFields): PortraitFields {
   const review = reviews[person.id]
   if (!review || !person.portrait?.startsWith('/images/armenian-people/')) return person
-  const portrait = review.image ? '/images/armenian-people/reviewed/' + person.id + '.webp' : person.portrait
+  const portrait = review.image ? reviewedPath(person.id) : person.portrait
   const profile = { ...person, portrait }
   if (review.note) profile.portraitNote = notes[review.note]
   if (review.bounds) profile.portraitFrame = { src: portrait, bounds: review.bounds }
