@@ -134,3 +134,23 @@ test('old CMS captions follow the reviewed image, never dimensions, crops or res
   assert.equal(display({ ...photo, portraitNote:old }).portraitNote, undefined)
   assert.equal(display({ ...photo, portraitNote:undefined }).portraitNote, undefined)
 })
+
+test('portrait captions omit the old color disclaimer in the catalog and in stored CMS notes', () => {
+  const sentence = 'Գույներն ու որոշ մանրամասներ մոտավոր են։'
+  const people = [...armenianPeople, ...directoryPeople].map(extendProfile)
+  const caption = (profile: object) => (publicPerson(profile) as { portraitNote?: string }).portraitNote
+  for (const person of people) assert.ok(!person.portraitNote?.includes(sentence), person.id)
+  for (const [id, expected] of [
+    ['papazian', 'Դիմանկարը վերականգնվել և գունավորվել է ԱԲ-ով։'],
+    ['markarian', 'Դիմանկարը մշակվել է ԱԲ-ի օգնությամբ։'],
+  ]) {
+    const person = people.find(p => p.id === id)!
+    assert.equal(person.portraitNote, expected)
+    const stored = { ...person, portraitNote: expected + ' ' + sentence }
+    assert.equal(caption(stored), expected)
+    assert.equal(caption({ ...stored, portrait: '/images/other.webp' }), undefined)
+    assert.equal(stored.portraitNote, expected + ' ' + sentence)
+  }
+  assert.equal(caption({portraitNote: sentence}), undefined)
+  assert.equal(caption({portraitNote: 'Արխիվ։ ' + sentence + ' Հեղինակի նշումը։'}), 'Արխիվ։ Հեղինակի նշումը։')
+})

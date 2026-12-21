@@ -5,8 +5,8 @@ import { armenianPortraits } from './personPortraits'
 // Server-only fallback for the file catalog. Published profiles carry their own CMS metadata.
 const notes = {
   enhanced: "Լուսանկարը հստակեցվել է ԱԲ-ի օգնությամբ։ Որոշ մանրամասներ մոտավոր են։",
-  processed: "Դիմանկարը մշակվել է ԱԲ-ի օգնությամբ։ Գույներն ու որոշ մանրամասներ մոտավոր են։",
-  colorized: "Դիմանկարը վերականգնվել և գունավորվել է ԱԲ-ով։ Գույներն ու որոշ մանրամասներ մոտավոր են։",
+  processed: "Դիմանկարը մշակվել է ԱԲ-ի օգնությամբ։",
+  colorized: "Դիմանկարը վերականգնվել և գունավորվել է ԱԲ-ով։",
   archiveColor: "Դիմանկարը վերականգնվել և գունավորվել է։ Գույները մոտավոր են։",
   archive: "Դիմանկարը վերականգնված է։",
   aiColor: "Դիմանկարը գունավորվել է ԱԲ-ի օգնությամբ։ Գույները մոտավոր են։",
@@ -197,7 +197,9 @@ const generatedNotes = new Set<string>([
 ])
 
 export function publishedPortraitNote(id: unknown, portrait: unknown, note: string) {
-  if (!generatedNotes.has(note)) return note
+  // Older CMS records can still contain this sentence after the catalog changes.
+  const caption = note.replace(/(?:^|\s+)Գույներն ու որոշ մանրամասներ մոտավոր են։(?=\s|$)/gu, '').trim()
+  if (!generatedNotes.has(caption)) return caption
   if (typeof id !== 'string' || typeof portrait !== 'string' || !Object.hasOwn(reviews, id)) return
   const review = reviews[id]
   if (!review.note) return
