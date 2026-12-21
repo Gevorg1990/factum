@@ -22,6 +22,10 @@ const landingMap=Buffer.from('<?xml version="1.0" encoding="UTF-8"?>\n'+
 // Read fixed paths only. No visitor-supplied filename reaches the filesystem.
 const publicRoot=fs.existsSync(path.join(__dirname,'public')) ? path.join(__dirname,'public') : path.resolve(__dirname,'../../public')
 const shared = new Map([['/robots.txt',['text/plain; charset=utf-8',robots]]])
+// IndexNow's public site proof is a single fixed text response. It grants no app access.
+const indexNowProof='f7a98e32b633d0edcba81693552090ac'
+const proofPath='/'+indexNowProof+'.txt'
+shared.set(proofPath,['text/plain; charset=utf-8',Buffer.from(indexNowProof)])
 for (const [filename,type] of [
   ['favicon.ico','image/x-icon'], ['favicon.svg','image/svg+xml'],
   ['apple-touch-icon.png','image/png'], ['images/social/cognitio-og.png','image/png']
@@ -151,6 +155,7 @@ function protect(handler, expected, revision, retained=new Map()) {
     }
     const asset=read && shared.get(pathOnly)
     if (asset) return fixedResponse(req,res,asset[0],asset[1],{
+      ...(pathOnly===proofPath && {'X-Robots-Tag':'noindex'}),
       'Cache-Control':pathOnly==='/robots.txt'?'public, max-age=300':'public, max-age=86400',
     })
 
