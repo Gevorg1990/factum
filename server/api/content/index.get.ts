@@ -1,4 +1,4 @@
-import { showPortraitComparison } from '../../../data/portraitDisplay'
+import { publicPerson } from '../../utils/publicPerson'
 import {localRows} from '../../utils/mariaQuery'
 import { aliasIdsForTerm, matchesDirectoryTerm, normalizeDirectoryTerm } from '../../utils/personDirectorySearch'
 import { z } from 'zod'
@@ -43,20 +43,15 @@ async function localContent(kind:string,key:string|undefined,armenian:boolean,fi
   return [items,total?.[0]?.n] as const
 }
 
-function publicProfile(data: Prisma.JsonValue) {
-  if (!data || typeof data !== 'object' || Array.isArray(data)) return data
-  const profile = { ...data }
-  delete profile.biographyDocument
-  if (profile.portraitOriginal && !showPortraitComparison(profile.id, profile.portrait)) delete profile.portraitOriginal
-  // Detailed works are fetched separately from the published WORK records.
-  delete profile.workInformation
-  return profile
-}
-
 export default defineEventHandler(async event=>{
   const query=getQuery(event)
   setHeader(event,'cache-control','private, no-store')
-  return publishedPage('content',query,()=>readContent(query))
+  return publishedPage('content',query,async () => {
+    const page = await readContent(query)
+    // Same display fields on the homepage, directory and individual profiles.
+    if (query.kind !== 'PERSON') return page
+    return { ...page, items: page.items.map(publicPerson) }
+  })
 })
 
 async function readContent(query:ReturnType<typeof getQuery>) {
@@ -106,7 +101,7 @@ async function readContent(query:ReturnType<typeof getQuery>) {
       return {items, categories, total:matches.length, page, limit, source:'files'}
     }
     const rows=local.filter(x=>x.kind===kind&&(!armenian||x.data.isArmenian===true)&&(!key||x.key===key)&&(!(kind==='ARTICLE'&&subject)||x.data.listed!==false)&&(!subject||!field||x.data[field]===subject)&&(!q||x.title.toLowerCase().includes(q.toLowerCase())))
-    return {items:rows.slice((page-1)*limit,page*limit).map(x=>kind==='PERSON'?publicProfile(x.data):x.data),total:rows.length,page,limit,source:'files'}
+    return {items:rows.slice((page-1)*limit,page*limit).map(x=>x.data),total:rows.length,page,limit,source:'files'}
   }
   if (usingMaria && sampleFacts) {
     const rows = await localSample(Prisma.sql`publishedData AS data`,Prisma.sql`kind='FACT' AND publishedData IS NOT NULL AND publishedData<>'null'`,limit,['data'])
@@ -174,7 +169,6 @@ async function readContent(query:ReturnType<typeof getQuery>) {
     : await Promise.all([selection!,key&&page===1 ? undefined : db.content.count({where})])
   const total=count??rows.length
   const items = rows.map(({ key, publishedData }) => {
-    if (kind === 'PERSON') return publicProfile(publishedData)
     if (kind === 'EVENT') return { ...publishedData as Prisma.JsonObject, id: key }
     return publishedData
   })

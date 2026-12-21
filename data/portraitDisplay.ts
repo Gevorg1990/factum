@@ -1,9 +1,11 @@
 import type { Person } from './personTypes'
 import { directoryPortraits } from './directoryPortraits'
+import { armenianPortraits } from './personPortraits'
 
 // Server-only fallback for the file catalog. Published profiles carry their own CMS metadata.
 const notes = {
-  restored: "Դիմանկարը վերականգնվել է ԱԲ-ով։ Որոշ մանրամասներ մոտավոր են։",
+  enhanced: "Լուսանկարը հստակեցվել է ԱԲ-ի օգնությամբ։ Որոշ մանրամասներ մոտավոր են։",
+  processed: "Դիմանկարը մշակվել է ԱԲ-ի օգնությամբ։ Գույներն ու որոշ մանրամասներ մոտավոր են։",
   colorized: "Դիմանկարը վերականգնվել և գունավորվել է ԱԲ-ով։ Գույներն ու որոշ մանրամասներ մոտավոր են։",
   archiveColor: "Դիմանկարը վերականգնվել և գունավորվել է։ Գույները մոտավոր են։",
   archive: "Դիմանկարը վերականգնված է։",
@@ -23,7 +25,7 @@ const reviews: Record<string, PortraitReview> = {
   'abraham-alikhanov': { note: 'archive' },
   'adamian': { note: 'aiColor', bounds: [500, 313, 204, 0, 499, 295] },
   'aghayan': { note: 'archive' },
-  'aleksanyan': { image: 'restored', note: 'restored', bounds: [600, 994, 0, 13, 600, 737] },
+  'aleksanyan': { image: 'restored', note: 'enhanced', bounds: [600, 994, 0, 13, 600, 737] },
   'alexander-mantashyants': { image: 'restored', note: 'colorized', bounds: [760, 994, 43, 39, 714, 861] },
   'alexis-ohanian': { image: 'photo', bounds: [1100, 1955, 332, 268, 911, 992] },
   'anahit-aghabekyan': { image: 'restored', note: 'colorized', bounds: [744, 994, 241, 58, 619, 531] },
@@ -52,7 +54,7 @@ const reviews: Record<string, PortraitReview> = {
   'chamchian': { bounds: [500, 602, 99, 2, 416, 405] },
   'charents': { image: 'photo', note: 'archiveColor' },
   'chukhajian': { note: 'aiColor' },
-  'daron-malakian': { image: 'restored', note: 'restored', bounds: [800, 858, 0, 0, 800, 760] },
+  'daron-malakian': { image: 'restored', note: 'enhanced', bounds: [800, 858, 0, 0, 800, 760] },
   'david-anhaght': { image: 'photo', bounds: [896, 1200, 90, 45, 746, 830] },
   'demirchyan': { note: 'aiColor', bounds: [487, 640, 30, 3, 457, 506] },
   'dussap': { note: 'aiColor', bounds: [500, 448, 101, 4, 475, 421] },
@@ -73,14 +75,14 @@ const reviews: Record<string, PortraitReview> = {
   'harout-pamboukjian': { bounds: [500, 814, 27, 34, 468, 638] },
   'harutyun-martirosyan': { image: 'restored', note: 'colorized', bounds: [800, 669, 79, 0, 621, 669] },
   'harutyun-shmavonyan': { bounds: [680, 692, 133, 38, 554, 584] },
-  'hayk-hakobyan': { image: 'restored', note: 'restored', bounds: [574, 994, 55, 0, 414, 421] },
+  'hayk-hakobyan': { image: 'restored', note: 'enhanced', bounds: [574, 994, 55, 0, 414, 421] },
   'hovhannes-abelyan': { image: 'restored', note: 'colorized' },
   'hovhannes-badalyan': { bounds: [500, 759, 0, 0, 500, 570] },
   'hovhannes-bagramyan': { image: 'restored', note: 'colorized' },
   'hovhannes-kajaznuni': { image: 'restored', note: 'colorized', bounds: [730, 994, 49, 23, 650, 771] },
   'hovhannes-lazaryan': { bounds: [500, 613, 132, 21, 431, 383] },
   'hrachya-acharyan': { image: 'restored', note: 'colorized', bounds: [759, 994, 16, 0, 689, 816] },
-  'hrant-bagratyan': { image: 'restored', note: 'restored', bounds: [800, 904, 106, 45, 714, 832] },
+  'hrant-bagratyan': { image: 'restored', note: 'enhanced', bounds: [800, 904, 106, 45, 714, 832] },
   'ida-kar': { image: 'restored', note: 'colorized', bounds: [623, 994, 0, 0, 623, 798] },
   'iosifyan': { note: 'aiColor' },
   'isabel-bayrakdarian': { image: 'photo', bounds: [1480, 987, 471, 27, 1172, 892] },
@@ -100,7 +102,7 @@ const reviews: Record<string, PortraitReview> = {
   'mahari': { image: 'photo' },
   'malyan': { note: 'aiColor', bounds: [480, 640, 49, 0, 443, 528] },
   'mansurian': { image: 'photo' },
-  'markarian': { image: 'restored', note: 'colorized' },
+  'markarian': { image: 'restored', note: 'processed' },
   'mashtots': { image: 'photo', bounds: [1132, 1389, 80, 110, 824, 889] },
   'matevosyan': { note: 'aiTone' },
   'mergelyan': { note: 'aiColor' },
@@ -142,9 +144,9 @@ const reviews: Record<string, PortraitReview> = {
   'shiraz': { note: 'aiTone' },
   'shirvanzade': { note: 'aiColor' },
   'shnorhali': { image: 'photo' },
-  'shushan-petrosyan': { image: 'restored', note: 'restored' },
+  'shushan-petrosyan': { image: 'restored', note: 'enhanced' },
   'shushanik-kurghinyan': { image: 'restored', note: 'colorized', bounds: [711, 994, 20, 61, 493, 651] },
-  'siamanto': { image: 'restored', note: 'colorized', bounds: [750, 994, 342, 245, 748, 730] },
+  'siamanto': { image: 'restored', note: 'processed', bounds: [750, 994, 342, 245, 748, 730] },
   'simon-martirosyan': { image: 'photo', bounds: [825, 550, 304, 5, 520, 266] },
   'simon-vratsian': { image: 'restored', note: 'colorized', bounds: [800, 966, 122, 77, 657, 701] },
   'soghomon-tehlirian': { image: 'restored', note: 'colorized', bounds: [699, 994, 95, 0, 611, 631] },
@@ -153,15 +155,15 @@ const reviews: Record<string, PortraitReview> = {
   'spendiaryan': { note: 'aiColor', bounds: [340, 640, 0, 0, 340, 406] },
   'stepan-malkhasyants': { image: 'restored', note: 'colorized' },
   'sundukyan': { note: 'aiColor', bounds: [480, 640, 0, 4, 440, 508] },
-  'sureniants': { image: 'restored', note: 'colorized', bounds: [762, 994, 53, 56, 745, 985] },
+  'sureniants': { image: 'restored', note: 'processed', bounds: [762, 994, 53, 56, 745, 985] },
   'tamanyan': { image: 'photo', note: 'archiveColor' },
   'tatevatsi': { bounds: [390, 490, 91, 113, 305, 355] },
-  'tchakmakchian': { image: 'restored', note: 'restored', bounds: [800, 809, 128, 29, 750, 734] },
-  'terian': { image: 'restored', note: 'colorized', bounds: [617, 994, 0, 3, 617, 778] },
+  'tchakmakchian': { image: 'restored', note: 'enhanced', bounds: [800, 809, 128, 29, 750, 734] },
+  'terian': { image: 'restored', note: 'processed', bounds: [617, 994, 0, 3, 617, 778] },
   'terterian': { note: 'aiColor' },
   'teryan': { note: 'archive', bounds: [612, 820, 173, 17, 598, 514] },
-  'tigran-hamasyan': { image: 'restored', note: 'colorized', bounds: [664, 994, 81, 0, 584, 664] },
-  'tigran-sargsyan': { image: 'restored', note: 'restored', bounds: [800, 533, 38, 18, 299, 359] },
+  'tigran-hamasyan': { image: 'restored', note: 'aiColor', bounds: [664, 994, 81, 0, 584, 664] },
+  'tigran-sargsyan': { image: 'restored', note: 'enhanced', bounds: [800, 533, 38, 18, 299, 359] },
   'toros-toramanyan': { image: 'restored', note: 'colorized', bounds: [724, 994, 41, 136, 411, 566] },
   'totovents': { note: 'aiColor', bounds: [480, 640, 23, 0, 420, 490] },
   'tovmas-nazarbekyan': { image: 'restored', note: 'colorized', bounds: [640, 994, 26, 0, 591, 676] },
@@ -172,7 +174,7 @@ const reviews: Record<string, PortraitReview> = {
   'varoujan': { note: 'aiColor', bounds: [466, 640, 65, 9, 409, 434] },
   'varvara-sahakyan': { image: 'restored', note: 'colorized' },
   'vazgen-sargsyan': { note: 'aiColor' },
-  'vilen-galstyan': { image: 'restored', note: 'restored' },
+  'vilen-galstyan': { image: 'restored', note: 'enhanced' },
   'yeghishe': { bounds: [180, 440, 0, 0, 180, 232] },
   'yekmalyan': { note: 'aiColor' },
   'yervand-otian': { image: 'restored', note: 'colorized' },
@@ -186,6 +188,22 @@ const reviews: Record<string, PortraitReview> = {
 }
 
 const reviewedPath = (id: string) => '/images/armenian-people/reviewed/' + id + '.webp'
+
+// Only a recorded edit of this exact file warrants a generated caption.
+// Resizing, encoding, a crop or the presence of an older file is not an edit record.
+const generatedNotes = new Set<string>([
+  ...Object.values(notes),
+  'Դիմանկարը վերականգնվել է ԱԲ-ով։ Որոշ մանրամասներ մոտավոր են։',
+])
+
+export function publishedPortraitNote(id: unknown, portrait: unknown, note: string) {
+  if (!generatedNotes.has(note)) return note
+  if (typeof id !== 'string' || typeof portrait !== 'string' || !Object.hasOwn(reviews, id)) return
+  const review = reviews[id]
+  if (!review.note) return
+  const source = review.image ? reviewedPath(id) : directoryPortraits[id]?.portrait ?? armenianPortraits[id]
+  if (source === portrait) return notes[review.note]
+}
 
 // Keep the archived source available to editors even when it isn't offered on the profile.
 export function showPortraitComparison(id: unknown, portrait: unknown) {

@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {editorRecord, newContent, prepareContent, replacePortrait} from '../shared/cmsEditor'
+import {publicPerson} from '../server/utils/publicPerson'
 import {parseContent} from '../shared/cms'
 import {armenianPeople} from '../data/content'
 import {directoryPeople, extraMonuments} from '../data/directoryPeople'
@@ -87,4 +88,49 @@ test('Papazian keeps his archived source and both memorials without a public com
   assert.equal(tomb?.openedYear, undefined)
   assert.equal(new Set(sites.map(site => site.image?.src)).size, 2)
   for (const site of sites) assert.ok(site.image && existsSync(new URL('../public' + site.image.src, import.meta.url)))
+})
+
+test('every person card and profile shows a complete birth label without changing historical dates', () => {
+  const years = (value: string) => (publicPerson({ years: value }) as { years: string }).years
+  for (const value of ['1975–',' 1975 — ', '1975-', 'ծնվ. 1975', 'ծնվ․ 1975', 'ծնվել է 1975-ին']) {
+    assert.equal(years(value), 'ծնվել է 1975-ին')
+  }
+  for (const value of ['1898–1937', 'մոտ 405–490', 'XIII դարի վերջ – XIV դարի առաջին կես', '1980–?', '']) {
+    assert.equal(years(value), value)
+  }
+  for (const person of [...armenianPeople, ...directoryPeople]) {
+    const displayed = years(person.years)
+    assert.doesNotMatch(displayed, /^\d{4}\s*[-–—]$|^ծնվ[.․]/, person.id)
+    if (person.id === 'aleksanyan') assert.equal(displayed, 'ծնվել է 1991-ին')
+    if (person.id === 'daron-malakian') assert.equal(displayed, 'ծնվել է 1975-ին')
+  }
+})
+
+test('old CMS captions follow the reviewed image, never dimensions, crops or resizes', () => {
+  const old = 'Դիմանկարը վերականգնվել է ԱԲ-ով։ Որոշ մանրամասներ մոտավոր են։'
+  const colorized = 'Դիմանկարը վերականգնվել և գունավորվել է ԱԲ-ով։ Գույներն ու որոշ մանրամասներ մոտավոր են։'
+  const display = (profile: object) => publicPerson(profile) as { portraitNote?: string }
+  const people = [...armenianPeople, ...directoryPeople].map(extendProfile)
+  for (const p of people) assert.equal(display(p).portraitNote, p.portraitNote, p.id)
+  for (const id of ['aleksanyan','daron-malakian','shushan-petrosyan','hayk-hakobyan','hrant-bagratyan','tigran-sargsyan','tchakmakchian','vilen-galstyan']) {
+    const p = people.find(item => item.id === id)!
+    const saved = { ...p, portraitNote:old }
+    assert.match(display(saved).portraitNote!, /հստակեցվել/)
+    assert.equal(saved.portraitNote,old)
+    assert.equal(display({ ...saved, portrait:p.portraitOriginal!.src }).portraitNote,undefined)
+    assert.equal(display({ ...saved, portrait:'/images/thumb.webp' }).portraitNote,undefined)
+    assert.equal(display({ ...saved, portraitNote: 'Լուսանկարչի նշումը' }).portraitNote,'Լուսանկարչի նշումը')
+    assert.equal(display({ ...saved, portraitNote:'' }).portraitNote,undefined)
+  }
+  for (const id of ['markarian','terian','sureniants','siamanto']) {
+    const p = people.find(item => item.id === id)!
+    assert.match(display({ ...p,portraitNote:colorized }).portraitNote!, /մշակվել/)
+  }
+  const musician = people.find(p=>p.id==='tigran-hamasyan')!
+  assert.match(display({ ...musician,portraitNote:colorized }).portraitNote!,/գունավորվել/)
+  assert.doesNotMatch(display(musician).portraitNote!,/վերականգն/)
+  assert.match(display(people.find(p=>p.id==='papazian')!).portraitNote!,/վերականգնվել և գունավորվել/)
+  const photo = people.find(p=>p.id==='alexis-ohanian')!
+  assert.equal(display({ ...photo, portraitNote:old }).portraitNote, undefined)
+  assert.equal(display({ ...photo, portraitNote:undefined }).portraitNote, undefined)
 })
