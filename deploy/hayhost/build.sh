@@ -8,7 +8,26 @@ npx --no-install prisma generate
 bash -n scripts/Sonabo.command
 bash -n scripts/fetch-sonabo.sh
 node deploy/hayhost/test.cjs
-node --test tests/local-database.test.cjs
+node --test tests/local-database.test.cjs tests/bible-reader.test.mjs
+if git log -1 --format=%s | grep -qF '[verify-bible]'; then
+  node --import tsx --input-type=module <<'BIBLE'
+import { resolveBibleChapter, parseEasternArmenianChapter } from './server/utils/bibleChapter.ts'
+const check = async (id, chapter, count) => {
+  const {book,sourceUrl} = resolveBibleChapter(id, String(chapter))
+  for (const url of [sourceUrl,sourceUrl.replace('/hy/bible/', '/bible/')]) {
+    try {
+      const res = await fetch(url, {signal:AbortSignal.timeout(6500), headers:{accept:'text/html,application/xhtml+xml','accept-language':'hy-AM,hy;q=0.9,en;q=0.5'}})
+      const html = await res.text()
+      const n = parseEasternArmenianChapter(html,book.code,chapter).length
+      console.log('Bible verification',book.code,chapter,res.status,n,'verses')
+      if (n === count) return
+    } catch (e) { console.warn('Bible check',book.code,chapter,e.message.slice(0,100)) }
+  }
+  throw Error('Could not verify '+book.code+'.'+chapter)
+}
+await Promise.all([check('genesis',1,31),check('psalms',23,6)])
+BIBLE
+fi
 node --test --test-concurrency=2 --test-name-pattern='^subject pagination|^article header|^article routes|^the (literature|health) page|^the finance list|^44 legacy health|^history page opens' \
   tests/encyclopedia.test.mjs tests/literature.test.mjs tests/health-content.test.mjs tests/finance-content.test.mjs tests/search.test.mjs
 node --test tests/card-video.test.mjs tests/people.test.mjs tests/monuments.test.mjs tests/hayhost-images.test.cjs tests/contact-confirmation.test.cjs tests/hayhost-retained-assets.test.cjs

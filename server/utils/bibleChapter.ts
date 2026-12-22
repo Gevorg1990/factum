@@ -92,14 +92,27 @@ export function parseWordprojectChapter(html: string): BibleVerse[] {
 function streamedChapter(scripts: string[], reference: string) {
   const pieces: string[] = []
   for (const script of scripts) {
-    const push = /^\s*self\.__next_f\.push\(\s*(\[\s*1\s*,[\s\S]*\])\s*\)\s*;?\s*$/.exec(script)
-    if (!push) continue
-    try {
-      const chunk = JSON.parse(push[1]!)
-      if (chunk.length === 2 && typeof chunk[1] === 'string') pieces.push(chunk[1])
-    } catch { /* Ignore malformed or unrelated page data. */ }
+    // A response can contain several pushes per script, including setup
+    // statements, or just a fragment of a larger chapter in each push.
+    for (const match of script.matchAll(/(?:self|window)\.__next_f\.push\(\s*\[\s*1\s*,\s*("(?:[^"\\]|\\.)*")\s*\]\s*\)/g)) {
+      try { pieces.push(JSON.parse(match[1]!)) }
+      catch { /* An invalid chunk cannot supply a chapter. */ }
+    }
   }
   const stream = pieces.join('')
+  // Smaller chapters can be encoded as a JSON field rather than a React
+  // text record. Decode only strings containing USFM chapter markup.
+  for (const field of stream.matchAll(/"(?:content|html)"\s*:\s*("(?:[^"\\]|\\.)*")/g)) {
+    if (!field[1]!.includes('data-usfm')) continue
+    let value: string
+    try { value = JSON.parse(field[1]!) } catch { continue }
+    const html = chapterContainer(value,reference)
+    if (html) return html
+  }
+  return chapterContainer(stream,reference)
+}
+
+function chapterContainer(stream:string,reference:string) {
   const tags = /<div\b([^>]*)>|<\/div\s*>/gi
   let match: RegExpExecArray | null
   let edition = ''
@@ -108,7 +121,7 @@ function streamedChapter(scripts: string[], reference: string) {
     const vid = attribute(match[1], 'data-vid')
     if (vid) edition = vid
     if (edition && edition !== '2329') continue
-    if (attribute(match[1], 'data-usfm') !== reference || !attribute(match[1], 'class').split(/\s+/).includes('chapter')) continue
+    if (attribute(match[1], 'data-usfm') !== reference) continue
     const start = match.index
     let depth = 1
     while ((match = tags.exec(stream))) {

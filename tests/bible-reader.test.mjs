@@ -59,6 +59,9 @@ test('endpoint validates before fetching and returns plain attributed text or a 
   let fetchCount = 0
   const chapterMarkup = '<div class="chapter">' + Array.from({length:6},(_,i)=>`<span class="verse v${i+1}" data-usfm="PSA.23.${i+1}"><span class="label">${i+1}</span><span class="content">Հայերեն համար ${i+1}։</span></span>`).join('') + '</div>'
   let source = `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({props:{pageProps:{chapterInfo:{content:chapterMarkup}}}})}</script>`
+  const expectedUrl = bibleChapterUrl(bibleBooks.find(book=>book.id==='psalms'),23)
+  const otherUrl = expectedUrl.replace('/hy/bible/','/bible/')
+  let fallback
   let fetchError
   const dependencies = {
     defineCachedFunction: (fn,options) => { assert.equal(options.maxAge,86400); return fn },
@@ -66,7 +69,7 @@ test('endpoint validates before fetching and returns plain attributed text or a 
     getQuery: event=>event,
     createError: options=>Object.assign(new Error(options.statusMessage),options),
     isError: error=>error instanceof Error && typeof error.statusCode === 'number',
-    $fetch: async url=>{ fetchCount++; if (fetchError) throw fetchError; assert.equal(url,bibleChapterUrl(bibleBooks.find(book=>book.id==='psalms'),23)); return source },
+    $fetch: async url=>{ fetchCount++; if (fetchError) throw fetchError; assert.ok([expectedUrl,otherUrl].includes(url)); return url===otherUrl && fallback || source },
   }
   globalThis.__bibleEndpointTest = dependencies
   const endpointSource = `const {defineCachedFunction,defineEventHandler,getQuery,createError,isError,$fetch}=globalThis.__bibleEndpointTest;\n` + read('server/api/bible/chapter.get.ts').replace("from '../../utils/bibleChapter'",`from '${parserUrl}'`)
@@ -77,7 +80,14 @@ test('endpoint validates before fetching and returns plain attributed text or a 
   assert.equal(response.chapter,23)
   assert.equal(response.translation,'Արևելահայերեն · Նոր վերանայված Արարատ')
   assert.equal(response.verses.length,6)
+  assert.equal(fetchCount,1)
+  fallback=source
   source='<html>Network proxy error</html>'
+  const recovered=await handler({book:'psalms',chapter:'23'})
+  assert.equal(recovered.sourceUrl,expectedUrl)
+  assert.equal(recovered.verses.length,6)
+  assert.equal(fetchCount,3)
+  fallback=undefined
   await assert.rejects(handler({book:'psalms',chapter:'23'}),{statusCode:502,data:{code:'BIBLE_SOURCE_FORMAT'}})
   fetchError = Object.assign(new Error('DNS lookup failed'), {code:'ENOTFOUND'})
   await assert.rejects(handler({book:'psalms',chapter:'23'}),{statusCode:502,data:{code:'BIBLE_SOURCE_UNAVAILABLE'}})
@@ -195,6 +205,9 @@ test('streamed NVAA chapters are assembled before extracting only the requested 
   const split = chapter.indexOf('&#') + 3
   const html = shell + push('77:T5f21,' + chapter.slice(0,split)) + push(chapter.slice(split) + '\n78:{}')
   assert.deepEqual(parseEasternArmenianChapter(html,'GEN',1), [{number:1,text:'Սկիզբ։'},{number:2,text:'Երկրորդ։'}])
+  const compact = push(JSON.stringify({content:chapter}))
+  const bundled = compact.replace('<script>', '<script>self.__next_f.push([0]);')
+  assert.equal(parseEasternArmenianChapter(shell+bundled,'GEN',1).length,2)
   assert.throws(()=>parseEasternArmenianChapter(html,'GEN',2))
   assert.throws(()=>parseEasternArmenianChapter(shell + push(chapter.replaceAll('2329','9999')),'GEN',1))
   assert.throws(()=>parseEasternArmenianChapter(shell + push(chapter.slice(0,-24)),'GEN',1))
