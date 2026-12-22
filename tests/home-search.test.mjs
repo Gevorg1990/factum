@@ -66,11 +66,17 @@ test('one suggested question at a time cycles both ways and resets with a new se
  const component=(await import(url(`import {ref,computed,watch} from '${vueUrl}';`+componentSource))).default
  const long='Ինչպե՞ս է ջուրը ծառի արմատներից բարձրանում մինչև ամենավերին տերևները'
  const props=reactive({questions:['Առաջին',long,'Երրորդ','Չորրորդ']})
- const {move,question}=component.setup(props,{expose(){}})
+ const {move,question,article}=component.setup(props,{expose(){}})
  assert.equal(question.value,'Առաջին')
  move(-1);assert.equal(question.value,'Չորրորդ')
  move(1);move(1);assert.equal(question.value,long)
+ props.questions=[{key:'article-1',title:'Առաջին'},{key:'article-2',title:long}];await nextTick()
+ assert.equal(article.value,'article-1')
+ move(1)
+ assert.equal(article.value,'article-2')
+ assert.equal(question.value,long)
  props.questions=['Մեկ հարց'];await nextTick()
+ assert.equal(article.value,undefined)
  move(1);assert.equal(question.value,'Մեկ հարց')
  props.questions=[];await nextTick()
  move(-1);assert.equal(question.value,undefined)

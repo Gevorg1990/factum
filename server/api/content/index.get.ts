@@ -1,4 +1,4 @@
-import { publicPerson } from '../../utils/publicPerson'
+import { publicPerson, publicWork } from '../../utils/publicPerson'
 import {localRows} from '../../utils/mariaQuery'
 import { aliasIdsForTerm, matchesDirectoryTerm, normalizeDirectoryTerm } from '../../utils/personDirectorySearch'
 import { z } from 'zod'
@@ -49,6 +49,7 @@ export default defineEventHandler(async event=>{
   return publishedPage('content',query,async () => {
     const page = await readContent(query)
     // Same display fields on the homepage, directory and individual profiles.
+    if (query.kind === 'WORK') return { ...page, items: page.items.map(publicWork) }
     if (query.kind !== 'PERSON') return page
     return { ...page, items: page.items.map(publicPerson) }
   })

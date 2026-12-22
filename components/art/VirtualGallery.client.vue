@@ -46,7 +46,9 @@ const loupeEnabled=ref(false)
 const loupeImage=computed(()=>loupeEnabled.value&&focusedArtwork.value?artworksById.value.get(focusedArtwork.value)?.image:undefined)
 const loupeBackground=computed(()=>loupeImage.value?`url(${JSON.stringify(loupeImage.value)})`:undefined)
 let loupePoint={u:.5,v:.5}
-let loupePointer:number|undefined
+let loupeDrag:{id:number;u:number;v:number}|undefined
+const paintingPlane=new THREE.Plane()
+const planePoint=new THREE.Vector3()
 let renderer: THREE.WebGLRenderer | undefined
 let scene: THREE.Scene
 let camera: THREE.PerspectiveCamera
@@ -56,6 +58,7 @@ let visible = true
 let disposed = false
 let loadPassageArt: (()=>void) | undefined
 let lastTime = 0
+let needsFrame = true
 let yaw = 0
 let pitch = 0
 let drag: {id:number;x:number;y:number;moved:boolean} | undefined
@@ -89,7 +92,6 @@ const movementTarget = new THREE.Vector2()
 let touchId: number | undefined
 const keys = new Set<string>()
 const selectable: THREE.Object3D[] = []
-const artworkMeshes=new Map<string,THREE.Mesh>()
 const roomImages = createRoomImages()
 const loadRoom = roomImages.load
 const artworkViews = new Map<string,{room:number;x:number;z:number;rotation:number;width:number;height:number;centerY:number}>()
@@ -133,10 +135,11 @@ function leaveArtwork(){
   if(!focusedArtwork.value)return
   focusedArtwork.value=undefined
   loupeEnabled.value=false
-  loupePointer=undefined
+  loupeDrag=undefined
 }
 function toggleLoupe(){
   loupeEnabled.value=!loupeEnabled.value
+  loupeDrag=undefined
   loupePoint={u:.5,v:.5}
   if(loupeEnabled.value)void nextTick(positionLoupe)
 }
@@ -174,18 +177,44 @@ function loupeKeys(event:KeyboardEvent){
   loupePoint={u:THREE.MathUtils.clamp(loupePoint.u+dx*.06,0,1),v:THREE.MathUtils.clamp(loupePoint.v+dy*.06,0,1)}
   positionLoupe()
 }
-function moveLoupe(event:PointerEvent){
-  if(!loupeEnabled.value||!focusedArtwork.value||!renderer)return false
-  const painting=artworkMeshes.get(focusedArtwork.value)
-  if(!painting)return false
+// Use the painting's plane even outside the frame. The pointer can grab
+// any part of the lens, and the lens can still reach every edge.
+function loupeCoordinates(event:PointerEvent){
+  if(!loupeEnabled.value||!focusedArtwork.value||!renderer)return
+  const view=artworkViews.get(focusedArtwork.value)
+  if(!view)return
   const rect=renderer.domElement.getBoundingClientRect()
-  pointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1)
+  if(!rect.width||!rect.height)return
+  pointer.set((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2)
   raycaster.setFromCamera(pointer,camera)
-  const uv=raycaster.intersectObject(painting,false)[0]?.uv
-  if(!uv)return false
-  loupePoint={u:uv.x,v:uv.y}
+  const sin=Math.sin(view.rotation),cos=Math.cos(view.rotation)
+  paintingPlane.setComponents(sin,0,cos,-sin*view.x-cos*view.z)
+  if(!raycaster.ray.intersectPlane(paintingPlane,planePoint))return
+  return {
+    u:.5+((planePoint.x-view.x)*cos-(planePoint.z-view.z)*sin)/view.width,
+    v:.5+(planePoint.y-view.centerY)/view.height,
+  }
+}
+function grabLoupe(event:PointerEvent){
+  if(event.button!==0||drag||loupeDrag||!artworkLens.value)return
+  const start=loupeCoordinates(event)
+  if(!start)return
+  clearPendingTap()
+  artworkLens.value.setPointerCapture(event.pointerId)
+  loupeDrag={id:event.pointerId,u:loupePoint.u-start.u,v:loupePoint.v-start.v}
+}
+function moveLoupe(event:PointerEvent){
+  if(!loupeDrag||loupeDrag.id!==event.pointerId)return
+  const point=loupeCoordinates(event)
+  if(!point)return
+  loupePoint={
+    u:THREE.MathUtils.clamp(point.u+loupeDrag.u,0,1),
+    v:THREE.MathUtils.clamp(point.v+loupeDrag.v,0,1),
+  }
   positionLoupe()
-  return true
+}
+function releaseLoupe(event:PointerEvent){
+  if(loupeDrag?.id===event.pointerId)loupeDrag=undefined
 }
 function positionArtworkControls(){
   if(!focusedArtwork.value||!artworkControls.value||!renderer)return
@@ -339,6 +368,7 @@ function addArtWall(works:WallWork[]) {
       // A cached detail can beat the preview. Never overwrite it or create
       // a second frame, even if a texture finishes after leaving the page.
       if(disposed || (preview && surface)){texture.dispose();return}
+      needsFrame=true
       const image=texture.image as HTMLImageElement
       sizes[index]!.aspectRatio=image.width/image.height
       texture.colorSpace=THREE.SRGBColorSpace
@@ -360,7 +390,6 @@ function addArtWall(works:WallWork[]) {
         plane.rotation.y=rotation
         plane.userData.artworkId=artwork.id
         displayed.set(index,{frame,plane})
-        artworkMeshes.set(artwork.id,plane)
         scene.add(plane);selectable.push(plane)
       }
       layout()
@@ -521,6 +550,7 @@ function addPassageMosaics(geometry:THREE.ShapeGeometry,inset:THREE.MeshStandard
       texture.anisotropy=Math.min(4,renderer?.capabilities.getMaxAnisotropy()||1)
       textures.push(texture)
       inset.color.setHex(0xffffff)
+      needsFrame=true
       inset.map=texture
       inset.needsUpdate=true
     },undefined,()=>{})
@@ -758,18 +788,18 @@ function keyDown(event:KeyboardEvent) {
 }
 function keyUp(event:KeyboardEvent){keys.delete(event.code)}
 function down(event:PointerEvent){
-  if(event.button!==0||drag||loupePointer!==undefined)return
+  if(event.button!==0||drag||loupeDrag)return
+  const hit=loupeCoordinates(event)
+  if(hit&&hit.u>=0&&hit.u<=1&&hit.v>=0&&hit.v<=1)return
   hoveredArtworkId.value=undefined
   host.value?.focus({preventScroll:true})
-  if(moveLoupe(event))loupePointer=event.pointerId
-  else drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false}
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false}
   renderer?.domElement.setPointerCapture(event.pointerId)
 }
 function move(event:PointerEvent){
-  if(loupePointer===event.pointerId){moveLoupe(event);return}
   if(!drag){
     if(!renderer||event.pointerType==='touch')return
-    if(moveLoupe(event)){hoveredArtworkId.value=undefined;renderer.domElement.style.cursor='crosshair';return}
+    if(loupeEnabled.value){hoveredArtworkId.value=undefined;renderer.domElement.style.cursor='default';return}
     const id=galleryHitsAt(event.clientX,event.clientY)?.[0]?.object.userData.artworkId
     hoveredArtworkId.value=typeof id==='string'?id:undefined
     renderer.domElement.style.cursor=hoveredArtworkId.value?'pointer':'grab'
@@ -787,7 +817,6 @@ function move(event:PointerEvent){
   lookTarget={yaw:target.yaw-dx*.004,pitch:THREE.MathUtils.clamp(target.pitch-dy*.003,-.75,.75)}
 }
 function up(event:PointerEvent){
-  if(loupePointer===event.pointerId){loupePointer=undefined;return}
   if(drag?.id!==event.pointerId)return
   const click=!drag.moved
   drag=undefined
@@ -829,11 +858,12 @@ onMounted(async()=>{
     camera.position.set(0,galleryEyeY,3.7)
     camera.rotation.order='YXZ'
     buildScene()
-    const resize=()=>{if(!canvasHost.value||!renderer)return;const {width,height}=canvasHost.value.getBoundingClientRect();if(!width||!height)return;renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,mobile.value?1.5:2,Math.sqrt(2_400_000/(width*height))));renderer.setSize(width,height);camera.aspect=width/height;camera.updateProjectionMatrix()}
+    const resize=()=>{if(!canvasHost.value||!renderer)return;const {width,height}=canvasHost.value.getBoundingClientRect();if(!width||!height)return;renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,mobile.value?1.5:2,Math.sqrt(2_400_000/(width*height))));renderer.setSize(width,height);needsFrame=true;camera.aspect=width/height;camera.updateProjectionMatrix()}
     observer=new ResizeObserver(resize);observer.observe(canvasHost.value!);resize()
     intersection=new IntersectionObserver(entries=>{
       const entry=entries[0]
       visible=Boolean(entry?.isIntersecting)
+      if(visible)needsFrame=true
       if(!visible)resetAim()
       if(entry&&entry.intersectionRatio>=.2)loadPassageArt?.()
     },{threshold:[.01,.2]})
@@ -846,7 +876,6 @@ onMounted(async()=>{
     const cancelDrag=(event:Event)=>{
       const id=(event as PointerEvent).pointerId
       if(id===drag?.id){drag=undefined;clearPendingTap()}
-      if(id===loupePointer)loupePointer=undefined
     }
     listen(renderer.domElement,'pointercancel',cancelDrag);listen(renderer.domElement,'lostpointercapture',cancelDrag)
     listen(renderer.domElement,'webglcontextlost',((event:Event)=>{event.preventDefault();renderer?.setAnimationLoop(null);failed.value=true;loading.value=false;emit('error')}) as EventListener)
@@ -872,6 +901,14 @@ onMounted(async()=>{
       if((moving||turning)&&hoveredArtworkId.value)hoveredArtworkId.value=undefined
       if(moving||drag)loadPassageArt?.()
       if(time-lastTime<(turning?8:moving?16:80))return
+      // The loupe is an HTML overlay. Sliding it across a still painting
+      // requires no WebGL redraw. Mobile dwell controls still need a clock.
+      if(!needsFrame&&!moving&&!turning&&walkVelocity.lengthSq()<=.0001){
+        if(mobile.value)updateAim(time,!drag&&touchId===undefined)
+        lastTime=time
+        return
+      }
+      needsFrame=false
       const frameDuration=Math.min(50,time-lastTime)
       const dt=frameDuration/1000
       lastTime=time
@@ -968,9 +1005,11 @@ onUnmounted(()=>{
       <span class="gallery-room-label">{{galleryRooms[activeRoom]?.name||galleryBranchName(activeRoom)||`Պատկերասրահի նոր սրահ ${activeRoom-5}`}}</span>
       <span v-if="indicatedArtwork" class="gallery-controls-hint gallery-hover-artwork"><strong>{{indicatedArtwork.title}}</strong><small>{{[indicatedArtwork.creator,indicatedArtwork.date].filter(Boolean).join(' · ')}}</small></span>
     </div>
-    <div v-if="loupeImage" ref="artworkLens" class="gallery-artwork-lens" :style="{backgroundImage:loupeBackground}" aria-hidden="true"/>
+    <div v-if="loupeImage" ref="artworkLens" class="gallery-artwork-lens" :style="{backgroundImage:loupeBackground}" aria-hidden="true"
+      @pointerdown.stop.prevent="grabLoupe" @pointermove.stop="moveLoupe" @pointerup="releaseLoupe"
+      @pointercancel="releaseLoupe" @lostpointercapture="releaseLoupe"/>
     <div v-if="focusedArtwork" ref="artworkControls" class="gallery-artwork-controls" role="group" aria-label="Նկարը դիտել պատին">
-      <button type="button" aria-label="Խոշորացույց" title="Խոշորացույց" :aria-pressed="loupeEnabled" @click="toggleLoupe" @keydown="loupeKeys"><Search :size="19" aria-hidden="true"/></button>
+      <button type="button" aria-label="Խոշորացույց" title="Բռնիր ու քաշիր խոշորացույցը կամ շարժիր սլաքներով" :aria-pressed="loupeEnabled" @click="toggleLoupe" @keydown="loupeKeys"><Search :size="19" aria-hidden="true"/></button>
       <button type="button" class="gallery-artwork-info" aria-label="Տեղեկություն" title="Տեղեկություն" @click="emit('select',focusedArtwork)"><Info :size="19" aria-hidden="true"/></button>
     </div>
     <button type="button" class="gallery-fullscreen" :aria-label="fullscreen?'Փակել լիաէկրանը':'Բացել լիաէկրան'" :aria-pressed="fullscreen" :title="fullscreen?'Փակել լիաէկրանը':'Բացել լիաէկրան'" @click="toggleFullscreen"><Minimize2 v-if="fullscreen" :size="19"/><Maximize2 v-else :size="19"/></button>
@@ -1003,6 +1042,7 @@ onUnmounted(()=>{
 .gallery-artwork-controls button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #ab92637a;border-radius:6px;background:#253548;color:inherit;cursor:pointer}
 .gallery-artwork-controls button:hover:not(:disabled){background:#3a4e64}.gallery-artwork-controls button:disabled{opacity:.48;cursor:default}.gallery-artwork-controls button:focus-visible{outline:2px solid #f6d89e;outline-offset:2px}
 .gallery-artwork-controls button[aria-pressed='true']{background:#54462e;border-color:#e8c77f}
-.gallery-artwork-lens{box-sizing:border-box;position:absolute;top:0;left:0;z-index:1;pointer-events:none;border:3px solid #f3d695;border-radius:50%;background-color:#15212d;background-repeat:no-repeat;box-shadow:0 6px 20px #000b}
+.gallery-artwork-lens:active{cursor:grabbing}
+.gallery-artwork-lens{box-sizing:border-box;position:absolute;top:0;left:0;z-index:1;touch-action:none;cursor:grab;user-select:none;border:3px solid #f3d695;border-radius:50%;background-color:#15212d;background-repeat:no-repeat;box-shadow:0 6px 20px #000b}
 @media(max-width:700px){.gallery-hud{right:63px}.gallery-fullscreen{right:12px;top:12px;width:36px;height:36px}}
 </style>

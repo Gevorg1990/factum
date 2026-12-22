@@ -80,8 +80,8 @@ export const demirchyanWorks: Record<string, PersonWork> = {
     significance: "Մայիսի 30-ի ընտրություններից հետո դաշինքը խորհրդարանի ամենամեծ խմբակցությունն ուներ։ Դեմիրճյանն ընտրվեց խորհրդարանի նախագահ, իսկ Սարգսյանը նշանակվեց վարչապետ։",
     sources: [
       {
-        name: "ՀՀ Ազգային ժողով · Խորհրդարանի պատմությունը",
-        url: "https://old.parliament.am/parliament.php/parliament.php?id=parliament&lang=arm&view=print"
+        name: "Միջխորհրդարանական միություն · ՀՀ ԱԺ 1999 թ․ ընտրությունները",
+        url: "https://data.ipu.org/parliament/am/AM-LC01/election/AM-LC01-E19990530/"
       },
       {
         name: "ԱԺ որոշում · նախագահի ընտրություն",

@@ -6,11 +6,12 @@ import type { SearchResult } from '~/utils/searchRecords'
 const route = useRoute()
 const term = ref(String(route.query.q || ''))
 const query = computed(() => String(route.query.q || ''))
+const article = computed(() => typeof route.query.article === 'string' ? route.query.article : undefined)
 const page = computed(() => Math.max(1, Number.parseInt(String(route.query.page || '1'), 10) || 1))
 
 const { data, pending, error } = await useFetch<{ items: SearchResult[]; total: number }>(
   '/api/search',
-  { key: 'factum-search-results-v3', query: { q: query, offset: computed(() => (page.value - 1) * 20), limit: 20 }, watch: [query, page] },
+  { key: 'factum-search-results-v4', query: { q: query, article, offset: computed(() => (page.value - 1) * 20), limit: 20 } },
 )
 
 const results = computed(() => (data.value?.items ?? []).map(item => ({
@@ -85,9 +86,9 @@ watch(() => route.query.q, value => {
       </div>
 
       <nav v-if="data?.total && data.total > 20" class="search-pagination" aria-label="Որոնման էջեր">
-        <NuxtLink v-if="page > 1" :to="{path:'/search',query:{q:query,page:page-1}}">← Նախորդը</NuxtLink>
+        <NuxtLink v-if="page > 1" :to="{path:'/search',query:{q:query,article,page:page-1}}">← Նախորդը</NuxtLink>
         <span>Էջ {{ page }} / {{ Math.ceil(data.total / 20) }} · {{ data.total }} արդյունք</span>
-        <NuxtLink v-if="page * 20 < data.total" :to="{path:'/search',query:{q:query,page:page+1}}">Հաջորդը →</NuxtLink>
+        <NuxtLink v-if="page * 20 < data.total" :to="{path:'/search',query:{q:query,article,page:page+1}}">Հաջորդը →</NuxtLink>
       </nav>
 
       <div v-if="query.trim() && !data?.items?.length" class="panel p-6">

@@ -2,6 +2,10 @@ import type { Person, PersonWork } from '../personTypes'
 
 const workSources = [
   {
+    name: "Եվրատեսիլ · Արամ MP3, Հայաստան, 2014",
+    url: "https://www.eurovision.com/eurovision-song-contest/copenhagen-2014/participants/aram-mp3-1/"
+  },
+  {
     name: "Արմենպրես · Արամ MP3-ի ծրագրերը",
     url: "https://armenpress.am/hy/article/783738"
   },
@@ -45,7 +49,7 @@ const workInformation: Record<string, PersonWork> = {
 
 export const biography: Person = {
   id: "aram-sargsyan",
-  name: "Արամ Սարգսյան",
+  name: "Արամ MP3",
   years: "1984–",
   role: "Երգիչ, երգահան, հումորիստ և հաղորդավար",
   category: "Երաժշտություն",

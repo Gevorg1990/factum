@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight, CircleHelp } from 'lucide-vue-next'
 
-const props = defineProps<{ questions: string[] }>()
+const props = defineProps<{ questions: (string | {key:string;title:string})[] }>()
 const index = ref(0)
-const question = computed(() => props.questions[index.value])
+const selected = computed(() => props.questions[index.value])
+const question = computed(() => typeof selected.value === 'string' ? selected.value : selected.value?.title)
+const article = computed(() => typeof selected.value === 'object' ? selected.value.key : undefined)
 watch(() => props.questions, () => { index.value = 0 })
 
 function move(direction: number) {
@@ -15,7 +17,7 @@ function move(direction: number) {
 <template>
   <div v-if="question" class="question-strip" role="group" aria-label="Առաջարկվող հարցեր"
     @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)">
-    <NuxtLink class="question" :to="{ path: '/search', query: { q: question } }" no-prefetch>
+    <NuxtLink class="question" :to="{ path: '/search', query: { q: question, article } }" no-prefetch>
       <CircleHelp :size="17" aria-hidden="true" />
       <span aria-live="polite" aria-atomic="true">{{ question }}</span>
     </NuxtLink>

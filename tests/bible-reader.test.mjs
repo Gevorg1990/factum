@@ -186,6 +186,22 @@ test('Eastern Armenian content preserves nested text and excludes notes, labels 
   assert.throws(()=>parseEasternArmenianChapter(rendered.replace('GEN.1.2','EXO.1.2'),'GEN',1))
 })
 
+test('streamed NVAA chapters are assembled before extracting only the requested verses', () => {
+  const push = text => '<script>self.__next_f.push(' + JSON.stringify([1,text]).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026') + ')</script>'
+  const chapter = '<div class="version vid2329" data-vid="2329"><div class="book bkGEN"><div class="chapter ch1" data-usfm="GEN.1"><div class="p">' +
+    '<span class="verse v1" data-usfm="GEN.1.1"><span class="label">1</span><span class="content">&#1357;կիզբ։</span></span>' +
+    '<span class="verse v2" data-usfm="GEN.1.2"><span class="content">Երկրորդ։</span><span class="note">Ծանոթագրություն</span></span></div></div></div></div>'
+  const shell = '<div class="cat7xG_chapter" data-usfm="GEN.1"></div><script>self.__next_f.push([0])</script>'
+  const split = chapter.indexOf('&#') + 3
+  const html = shell + push('77:T5f21,' + chapter.slice(0,split)) + push(chapter.slice(split) + '\n78:{}')
+  assert.deepEqual(parseEasternArmenianChapter(html,'GEN',1), [{number:1,text:'Սկիզբ։'},{number:2,text:'Երկրորդ։'}])
+  assert.throws(()=>parseEasternArmenianChapter(html,'GEN',2))
+  assert.throws(()=>parseEasternArmenianChapter(shell + push(chapter.replaceAll('2329','9999')),'GEN',1))
+  assert.throws(()=>parseEasternArmenianChapter(shell + push(chapter.slice(0,-24)),'GEN',1))
+  const full = read('tests/fixtures/bible-com-eastern-genesis1.html').replaceAll('cat7xG_', '')
+  assert.equal(parseEasternArmenianChapter(shell+push(full),'GEN',1).length,31)
+})
+
 test('captured Bible.com chapter markup with prefixed classes yields all 31 verses', () => {
   // Actual Genesis 1 page structure; verse text replaced with synthetic text.
   const html = read('tests/fixtures/bible-com-eastern-genesis1.html')

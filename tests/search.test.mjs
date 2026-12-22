@@ -46,7 +46,49 @@ source=source.replace("import('../utils/db')",`import('${dbUrl}')`)
  .replace("from '@prisma/client'",`from '${prismaUrl}'`)
  .replace("from '../utils/mariaQuery'",`from '${mariaUrl}'`)
  .replace("from '../utils/gallerySearch'",`from '${gallerySearchUrl}'`)
+ .replace("from '../utils/personDirectorySearch'",`from '${url(read('server/utils/personDirectorySearch.ts'))}'`)
 const handler=(await import(url(source))).default
+
+test('the suggested published question outranks similar hits before pagination and appears once',async()=>{
+ const q='Ի՞նչ է ատոմը'
+ const key='cms-picked'
+ globalThis.__searchTest.databaseEnabled=true
+ let listed=true
+ globalThis.__searchTest.queryRaw=async(strings,...args)=>{
+  const sql=(strings.strings??strings).join('?')
+  if(sql.includes("kind='ARTICLE'")&&sql.includes('LIMIT 1')){
+   assert.equal(args[0],key)
+   assert.match(sql,/ARCHIVED/)
+   assert.match(sql,/listed/)
+   return listed?[{key,title:q,answer:'Ընտրված պատասխանը։'}]:[]
+  }
+  if(sql.includes('SELECT kind, key'))return [{kind:'ARTICLE',key:'related',data:{title:'Ատոմի օրինակներ'}}]
+  return []
+ }
+ try{
+  const first=await handler({q,article:key,limit:1})
+  assert.equal(first.items[0].url,'/articles/'+key)
+  assert.equal(first.items[0].description,'Ընտրված պատասխանը։')
+  const second=await handler({q,article:key,offset:1,limit:20})
+  assert.equal(second.total,first.total)
+  assert.ok(!second.items.some(x=>x.url==='/articles/'+key))
+  assert.ok(!(await handler({q:'ուրիշ հարց',article:key})).items.some(x=>x.url==='/articles/'+key))
+  listed=false
+  assert.ok(!(await handler({q,article:key})).items.some(x=>x.url==='/articles/'+key))
+ }finally{globalThis.__searchTest.databaseEnabled=false;delete globalThis.__searchTest.queryRaw}
+})
+
+test('an exact file title ranks before longer titles, and the singer is found by both names',async()=>{
+ const {allEncyclopediaQuestions}=await import(contentUrl)
+ const question=allEncyclopediaQuestions.find(item=>item.id==='c1')
+ const article=await handler({q:question.title,article:question.id,limit:1})
+ assert.equal(article.items[0].url,'/articles/c1')
+ for(const q of ['Արամ Սարգսյան','Արամ mp3','Aram MP3','Արամ ՄՊ3','arammp3']){
+  const result=await handler({q,limit:5})
+  assert.equal(result.items[0].title,'Արամ MP3',q)
+  assert.equal(result.items[0].url,'/people/aram-sargsyan')
+ }
+})
 
 test('temperature finds the solution article through its detailed explanation',async()=>{
  for(const query of ['ջերմաստիճան','ՋԵՐՄԱՍՏԻՃԱՆ','ջերմաստիճանը',' ջերմաստիճան։ ']){

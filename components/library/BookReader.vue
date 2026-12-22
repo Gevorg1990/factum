@@ -66,12 +66,19 @@ async function editBookmark(markPage:number,line=0){
 function saveNote(){if(!note.value.trim())return;saveBookmark(props.book.id,notePosition.value.page,note.value,notePosition.value.line,bookmarkText(pages.value,notePosition.value.page,notePosition.value.line));bookmarkNotice.value='Նշումը պահպանված է։'}
 function bookmarkExcerpt(markPage:number,line=0){return bookmarkText(pages.value,markPage,line)||'Պահպանված հատված'}
 function markLine(line:number){
- preserveNote();selectedLine.value=line;resumeLine.value=line;savePage(props.book.id,page.value,line)
+ preserveNote();selectedLine.value=line;resumeLine.value=-1;savePage(props.book.id,page.value,line)
  const existing=marks.value.find(mark=>mark.page===page.value&&(mark.line??0)===line)
  if(existing){deleteMark(page.value,line);bookmarkNotice.value='Էջանշանը հանված է։';return}
  note.value='';saveBookmark(props.book.id,page.value,'',line,bookmarkExcerpt(page.value,line));bookmarkNotice.value='Տողը պահպանված է։'
 }
-function deleteMark(markPage:number,line=0){removeBookmark(props.book.id,markPage,line);if(markPage===notePosition.value.page&&line===notePosition.value.line)note.value=''}
+function deleteMark(markPage:number,line=0){
+ removeBookmark(props.book.id,markPage,line)
+ if(markPage===page.value){
+  if(resumeLine.value===line)resumeLine.value=-1
+  if(touchLine.value===line)touchLine.value=-1
+ }
+ if(markPage===notePosition.value.page&&line===notePosition.value.line)note.value=''
+}
 function preserveNote(){if(!loading.value&&!error.value&&note.value.trim()&&note.value.trim()!==(editingMark.value?.note||''))saveBookmark(props.book.id,notePosition.value.page,note.value,notePosition.value.line,bookmarkText(pages.value,notePosition.value.page,notePosition.value.line))}
 function go(value:number,line=0,highlight=false){preserveNote();noteTarget.value=null;touchLine.value=-1;showContents.value=false;showBookmarks.value=false;page.value=Math.max(0,Math.min(pages.value.length-1,value));selectedLine.value=Math.max(0,Math.min(line,lines.value.length-1));savePage(props.book.id,page.value,selectedLine.value);note.value=currentMark.value?.note||'';bookmarkNotice.value='';resumeLine.value=highlight?selectedLine.value:-1;void scrollToLine(selectedLine.value)}
 function locateAudio(part:number,fraction:number,wholeBook=false){
@@ -96,7 +103,7 @@ onMounted(async()=>{
   const position=props.start==='beginning'?undefined:props.start==='bookmark'?(props.position||latestReadingBookmark(saved)):saved
   showContents.value=isVerse.value&&(props.listen||props.start!=='bookmark'&&(props.start==='beginning'||!saved?.updatedAt))
   page.value=Math.min(position?.page||0,pages.value.length-1);selectedLine.value=Math.min(position?.line||0,lines.value.length-1);note.value=currentMark.value?.note||'';savePage(props.book.id,page.value,selectedLine.value);if(isPoetry.value&&!records.value[props.book.id]?.pagination)migrateVerse(props.book.id,content.trim(),props.book.topic)
- }catch(e){if(!controller.signal.aborted)error.value='Գիրքը չհաջողվեց բեռնել։ Փակիր և փորձիր կրկին։'}finally{loading.value=false;resumeLine.value=props.start==='beginning'?-1:selectedLine.value;void scrollToLine(selectedLine.value)}
+ }catch(e){if(!controller.signal.aborted)error.value='Գիրքը չհաջողվեց բեռնել։ Փակիր և փորձիր կրկին։'}finally{loading.value=false;resumeLine.value=props.start==='bookmark'&&currentMark.value?selectedLine.value:-1;void scrollToLine(selectedLine.value)}
 })
 onUnmounted(()=>{preserveNote();controller.abort();dialog.value?.close();unlockPageScroll()})
 function keyboard(e:KeyboardEvent){if(showContents.value||showBookmarks.value||loading.value||error.value)return;if(['SELECT','INPUT','TEXTAREA'].includes((e.target as HTMLElement).tagName))return;if(e.key==='ArrowRight'){e.preventDefault();go(page.value+1)}if(e.key==='ArrowLeft'){e.preventDefault();go(page.value-1)}}

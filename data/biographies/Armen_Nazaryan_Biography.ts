@@ -61,7 +61,7 @@ export const biography: Partial<Person> = {
       "sources": [
         {
           "name": "Ըմբշամարտի համաշխարհային միություն · Արմեն Նազարյան",
-          "url": "https://cms.uww.org/person/armen-nazarian"
+          "url": "https://uww.org/people/armen-nazarian"
         },
         {
           "url": "https://en.wikipedia.org/wiki/Armen_Nazaryan",
@@ -77,7 +77,7 @@ export const biography: Partial<Person> = {
       "sources": [
         {
           "name": "Ըմբշամարտի համաշխարհային միություն · Արմեն Նազարյան",
-          "url": "https://cms.uww.org/person/armen-nazarian"
+          "url": "https://uww.org/people/armen-nazarian"
         },
         {
           "name": "Հայերեն Վիքիպեդիա · Արմեն Նազարյան (ըմբշամարտիկ)",
@@ -97,7 +97,7 @@ export const biography: Partial<Person> = {
       "sources": [
         {
           "name": "Ըմբշամարտի համաշխարհային միություն · Արմեն Նազարյան",
-          "url": "https://cms.uww.org/person/armen-nazarian"
+          "url": "https://uww.org/people/armen-nazarian"
         },
         {
           "name": "Հայերեն Վիքիպեդիա · Արմեն Նազարյան (ըմբշամարտիկ)",
@@ -117,7 +117,7 @@ export const biography: Partial<Person> = {
       "sources": [
         {
           "name": "Ըմբշամարտի համաշխարհային միություն · Արմեն Նազարյան",
-          "url": "https://cms.uww.org/person/armen-nazarian"
+          "url": "https://uww.org/people/armen-nazarian"
         },
         {
           "name": "Հայերեն Վիքիպեդիա · Արմեն Նազարյան (ըմբշամարտիկ)",

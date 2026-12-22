@@ -6,15 +6,34 @@ function normalize(value: string) {
   return value.normalize('NFKC').toLocaleLowerCase('hy-AM').replace(/[՞՜՛։,.]/gu, '').trim()
 }
 
+type Prepared = { title:string; text:string }
+// The worker reuses static records across requests. Dynamic rows can be
+// collected as soon as their request ends, including their normalized text.
+const prepared = new WeakMap<SearchRecord, Prepared>()
+function prepare(record:SearchRecord) {
+  let fields = prepared.get(record)
+  if (!fields) {
+    const title = normalize(record.title)
+    fields = {title, text:normalize(record.description + ' ' + (record.content ?? ''))}
+    prepared.set(record,fields)
+  }
+  return fields
+}
+function score(fields:Prepared, terms:string[], exact:string) {
+  if (exact && fields.title === exact) return 5 * terms.length + 10
+  let points = 0
+  for (const term of terms) points += fields.title.includes(term) ? 5 : fields.text.includes(term) ? 1 : 0
+  return points
+}
 export function scoreSearchRecord(record: SearchRecord, terms: string[]) {
-  const title = normalize(record.title)
-  const text = normalize([record.title,record.description,record.content ?? ''].join(' '))
-  return terms.reduce((score, term) => score + (title.includes(normalize(term)) ? 5 : text.includes(normalize(term)) ? 1 : 0), 0)
+  return score(prepare(record),terms.map(normalize).filter(Boolean),'')
 }
 
 function descriptionSnippet(record: SearchRecord, terms: string[]) {
   const description = record.description
-  if (!record.content || terms.some(term => normalize(description).includes(normalize(term)))) return description
+  if (!record.content) return description
+  const short = normalize(description)
+  if (terms.some(term => short.includes(term))) return description
   const text = record.content.replace(/\s+/gu, ' ').trim()
   const lower = text.toLocaleLowerCase('hy-AM')
   const positions = terms.map(term => lower.indexOf(term)).filter(index => index >= 0)
@@ -28,11 +47,28 @@ function descriptionSnippet(record: SearchRecord, terms: string[]) {
   return `${start ? '…' : ''}${text.slice(start,end)}${end < text.length ? '…' : ''}`
 }
 
+export type SearchHit = {record:SearchRecord; score:number}
+export function findSearchHits(records:SearchRecord[], terms:string[], query = '') {
+  const hits:SearchHit[] = []
+  const words = terms.map(normalize).filter(Boolean)
+  const exact = normalize(query)
+  if (!words.length && !exact) return hits
+  for (const record of records) {
+    const points = score(prepare(record),words,exact)
+    if (points) hits.push({record,score:points})
+  }
+  return hits
+}
+
+// Build potentially expensive text excerpts only for the displayed page.
+export function searchPage(hits:SearchHit[],terms:string[],offset:number,limit:number): SearchResult[] {
+  const words = terms.map(normalize).filter(Boolean)
+  return hits.sort((a,b)=>b.score-a.score).slice(offset,offset+limit).map(({record,score}) => ({
+    title:record.title, description:descriptionSnippet(record,words), url:record.url, kind:record.kind,
+    ...(record.subject ? {subject:record.subject} : {}), score,
+  }))
+}
+
 export function searchRecords(records: SearchRecord[], terms: string[], limit = 20): SearchResult[] {
-  if (!terms.length) return []
-  return records.map(record => ({record,score:scoreSearchRecord(record,terms)}))
-    .filter(item => item.score > 0)
-    .sort((a,b) => b.score - a.score)
-    .slice(0,limit)
-    .map(({record,score}) => ({title:record.title,description:descriptionSnippet(record,terms),url:record.url,kind:record.kind,...(record.subject ? {subject:record.subject} : {}),score}))
+  return searchPage(findSearchHits(records,terms),terms,0,limit)
 }

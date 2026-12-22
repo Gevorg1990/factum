@@ -20,7 +20,7 @@ useHead({
 })
 
 const { data: contentStats, status: statsStatus, refresh: refreshContentStats } = useLazyFetch<HomeContentStats>('/api/home-content-stats')
-const { data: homeQuestions, refresh: refreshHomeQuestions } = useLazyFetch<string[]>('/api/home-questions')
+const { data: homeQuestions, refresh: refreshHomeQuestions } = useLazyFetch<{key:string;title:string}[]>('/api/home-questions',{query:{links:1}})
 // Keep the server and browsers with different Armenian locale data in sync.
 const statsFormat = new Intl.NumberFormat('hy-AM', { useGrouping: false })
 const statsItems = [
@@ -92,11 +92,10 @@ onMounted(()=>{
   refreshHomePeople()
   peopleReady.value = true
   rotationTimer=setInterval(()=>{
+    if (document.hidden) return
     rotateHighlights()
-    if (!document.hidden) {
-      void refreshContentStats()
-      void refreshHomeQuestions()
-    }
+    void refreshContentStats()
+    void refreshHomeQuestions()
   },60000)
 })
 onUnmounted(()=>{if(rotationTimer)clearInterval(rotationTimer)})

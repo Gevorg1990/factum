@@ -124,7 +124,7 @@ export const biography: Partial<Person> = {
   ],
   "source": {
     "name": "Ըմբշամարտի համաշխարհային միություն · Մրցումների արձանագրություններ",
-    "url": "https://cms.uww.org/athletes/aleksanyan-artur"
+    "url": "https://uww.org/athletes/aleksanyan-artur"
   },
   "biographyDocument": {
     "name": "Արթուր Ալեքսանյան · կենսագրություն · DOCX",
@@ -137,7 +137,7 @@ export const biography: Partial<Person> = {
       "sources": [
         {
           "name": "Ըմբշամարտի համաշխարհային միություն · Մրցումների արձանագրություններ",
-          "url": "https://cms.uww.org/athletes/aleksanyan-artur"
+          "url": "https://uww.org/athletes/aleksanyan-artur"
         },
         {
           "name": "ՀՀ ԿԳՄՍՆ · Օլիմպիական մրցանակակիրներ",
@@ -162,7 +162,7 @@ export const biography: Partial<Person> = {
         },
         {
           "name": "Ըմբշամարտի համաշխարհային միություն · Մրցումների արձանագրություններ",
-          "url": "https://cms.uww.org/athletes/aleksanyan-artur"
+          "url": "https://uww.org/athletes/aleksanyan-artur"
         }
       ],
       "date": "2012",
@@ -175,7 +175,7 @@ export const biography: Partial<Person> = {
       "sources": [
         {
           "name": "Ըմբշամարտի համաշխարհային միություն · Մրցումների արձանագրություններ",
-          "url": "https://cms.uww.org/athletes/aleksanyan-artur"
+          "url": "https://uww.org/athletes/aleksanyan-artur"
         }
       ],
       "date": "2021",
@@ -188,7 +188,7 @@ export const biography: Partial<Person> = {
       "sources": [
         {
           "name": "Ըմբշամարտի համաշխարհային միություն · Մրցումների արձանագրություններ",
-          "url": "https://cms.uww.org/athletes/aleksanyan-artur"
+          "url": "https://uww.org/athletes/aleksanyan-artur"
         }
       ],
       "date": "2024",
@@ -231,7 +231,7 @@ export const biography: Partial<Person> = {
       "sources": [
         {
           "name": "Ըմբշամարտի համաշխարհային միություն · Մրցումների արձանագրություններ",
-          "url": "https://cms.uww.org/athletes/aleksanyan-artur"
+          "url": "https://uww.org/athletes/aleksanyan-artur"
         },
         {
           "name": "Արմենպրես · Աշխարհի չորրորդ տիտղոսը",
@@ -248,7 +248,7 @@ export const biography: Partial<Person> = {
       "sources": [
         {
           "name": "Ըմբշամարտի համաշխարհային միություն · Մրցումների արձանագրություններ",
-          "url": "https://cms.uww.org/athletes/aleksanyan-artur"
+          "url": "https://uww.org/athletes/aleksanyan-artur"
         },
         {
           "name": "Արմենպրես · Աշխարհի չորրորդ տիտղոսը",
@@ -265,7 +265,7 @@ export const biography: Partial<Person> = {
       "sources": [
         {
           "name": "Ըմբշամարտի համաշխարհային միություն · Մրցումների արձանագրություններ",
-          "url": "https://cms.uww.org/athletes/aleksanyan-artur"
+          "url": "https://uww.org/athletes/aleksanyan-artur"
         },
         {
           "name": "Արմենպրես · Աշխարհի չորրորդ տիտղոսը",
@@ -282,7 +282,7 @@ export const biography: Partial<Person> = {
       "sources": [
         {
           "name": "Ըմբշամարտի համաշխարհային միություն · Մրցումների արձանագրություններ",
-          "url": "https://cms.uww.org/athletes/aleksanyan-artur"
+          "url": "https://uww.org/athletes/aleksanyan-artur"
         },
         {
           "name": "Արմենպրես · Աշխարհի չորրորդ տիտղոսը",
@@ -316,7 +316,7 @@ export const biography: Partial<Person> = {
       "sources": [
         {
           "name": "Ըմբշամարտի համաշխարհային միություն · Մրցումների արձանագրություններ",
-          "url": "https://cms.uww.org/athletes/aleksanyan-artur"
+          "url": "https://uww.org/athletes/aleksanyan-artur"
         },
         {
           "name": "Արմենպրես · Հռոմի եզրափակիչը",
@@ -333,7 +333,7 @@ export const biography: Partial<Person> = {
       "sources": [
         {
           "name": "Ըմբշամարտի համաշխարհային միություն · Մրցումների արձանագրություններ",
-          "url": "https://cms.uww.org/athletes/aleksanyan-artur"
+          "url": "https://uww.org/athletes/aleksanyan-artur"
         },
         {
           "name": "Արթուր Ալեքսանյան · Մրցաշարերի ցանկ",
@@ -350,7 +350,7 @@ export const biography: Partial<Person> = {
       "sources": [
         {
           "name": "Ըմբշամարտի համաշխարհային միություն · Մրցումների արձանագրություններ",
-          "url": "https://cms.uww.org/athletes/aleksanyan-artur"
+          "url": "https://uww.org/athletes/aleksanyan-artur"
         },
         {
           "name": "Հետք · Եվրոպայի յոթերորդ ոսկին",

@@ -60,7 +60,7 @@ function schedule() {
   completedQuery = ''
   pending.value = true
   const requestVersion = version
-  timer = setTimeout(()=>{ void load(query,requestVersion) },250)
+  timer = setTimeout(()=>{ void load(query,requestVersion) },160)
 }
 function focus() { focused = true; schedule() }
 function focusOut(event: FocusEvent) {

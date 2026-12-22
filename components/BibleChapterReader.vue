@@ -78,7 +78,7 @@ async function load() {
 }
 onMounted(() => { if (typeof document !== 'undefined') paper.value = document.documentElement.classList.contains('factum-light') })
 onMounted(load)
-watch(() => [props.book.id, props.chapter], load)
+watch([() => props.book.id, () => props.chapter], load)
 onBeforeUnmount(() => { disposed = true; closeFullscreen(); requestVersion++; controller?.abort() })
 </script>
 

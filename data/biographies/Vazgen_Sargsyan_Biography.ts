@@ -84,8 +84,8 @@ export const vazgenSargsyan: Person = {
       significance: "Դաշինքի հաղթանակից հետո գործընկերներից մեկը ղեկավարեց գործադիր իշխանությունը, մյուսը՝ խորհրդարանը։ Դեմիրճյանն ԱԺ նախագահ ընտրվեց հունիսի 10-ին, Սարգսյանը վարչապետ նշանակվեց հաջորդ օրը։",
       sources: [
         {
-          name: "ՀՀ Ազգային ժողով · Խորհրդարանի պատմությունը",
-          url: "https://old.parliament.am/parliament.php/parliament.php?id=parliament&lang=arm&view=print"
+          name: "Միջխորհրդարանական միություն · ՀՀ ԱԺ 1999 թ․ ընտրությունները",
+          url: "https://data.ipu.org/parliament/am/AM-LC01/election/AM-LC01-E19990530/"
         },
         {
           name: "ՀՀ նախագահի հրամանագիր · 11 հունիսի 1999",

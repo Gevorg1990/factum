@@ -86,17 +86,51 @@ export function parseWordprojectChapter(html: string): BibleVerse[] {
   return verses
 }
 
+// Current Bible.com pages stream USFM HTML in Next.js text chunks. The
+// visible chapter can be an empty placeholder. Decode JSON strings only,
+// never execute scripts or return their markup to the browser.
+function streamedChapter(scripts: string[], reference: string) {
+  const pieces: string[] = []
+  for (const script of scripts) {
+    const push = /^\s*self\.__next_f\.push\(\s*(\[\s*1\s*,[\s\S]*\])\s*\)\s*;?\s*$/.exec(script)
+    if (!push) continue
+    try {
+      const chunk = JSON.parse(push[1]!)
+      if (chunk.length === 2 && typeof chunk[1] === 'string') pieces.push(chunk[1])
+    } catch { /* Ignore malformed or unrelated page data. */ }
+  }
+  const stream = pieces.join('')
+  const tags = /<div\b([^>]*)>|<\/div\s*>/gi
+  let match: RegExpExecArray | null
+  let edition = ''
+  while ((match = tags.exec(stream))) {
+    if (!match[1]) continue
+    const vid = attribute(match[1], 'data-vid')
+    if (vid) edition = vid
+    if (edition && edition !== '2329') continue
+    if (attribute(match[1], 'data-usfm') !== reference || !attribute(match[1], 'class').split(/\s+/).includes('chapter')) continue
+    const start = match.index
+    let depth = 1
+    while ((match = tags.exec(stream))) {
+      depth += match[0].startsWith('</') ? -1 : 1
+      if (!depth) return stream.slice(start, tags.lastIndex)
+    }
+    throw new Error('Incomplete streamed chapter')
+  }
+}
+
 /** Read only the selected chapter's verse content, excluding notes and headings. */
 export function parseEasternArmenianChapter(page: string, bookCode: string, chapter: number): BibleVerse[] {
   if (page.length > 4000000) throw new Error('Chapter response too large')
-  const script = [...page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
-    .find(match => attribute(match[1]!, 'id') === '__NEXT_DATA__')
-  let html = page
-  if (script) {
-    const payload = JSON.parse(script[2]!)
-    html = payload?.props?.pageProps?.chapterInfo?.content
-    if (typeof html !== 'string') throw new Error('Chapter content not found')
+  const scripts = [...page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
+  const legacy = scripts.find(match => attribute(match[1]!, 'id') === '__NEXT_DATA__')
+  let content: unknown
+  if (legacy) {
+    try { content = JSON.parse(legacy[2]!)?.props?.pageProps?.chapterInfo?.content }
+    catch { /* The page may still contain the requested rendered chapter. */ }
   }
+  let html = typeof content === 'string' && content.trim() ? content :
+    streamedChapter(scripts.map(match => match[2]!), bookCode + '.' + chapter) ?? page
   html = html.replace(/<!--[^]*?-->/g, '').replace(/<(script|style|noscript)\b[^>]*>[^]*?<\/\1\s*>/gi, '')
   const frames: { content: boolean; excluded: boolean; verse?: number }[] = []
   const verses = new Map<number, string[]>()
