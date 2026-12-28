@@ -54,15 +54,36 @@ export default defineEventHandler(async event => {
         ${geoArea&&['GEO_ENTRY','GEO_CATEGORY'].includes(kind)?Prisma.sql`AND JSON_VALUE(data,'$.area')=${geoArea}`:Prisma.empty}
         ${status.success?Prisma.sql`AND status=${status.data}`:Prisma.empty}
         ${q?Prisma.sql`AND LOCATE(LOWER(${q}),LOWER(CONCAT_WS(' ',title,c.key ${text})))>0`:Prisma.empty}`
+      const supportsAudio = kind === 'BOOK' || kind === 'PERSON'
+      const audioStatus = supportsAudio
+        ? Prisma.sql`, JSON_SEARCH(
+            JSON_EXTRACT(data, '$.audioRecordings', '$.audioChapters[*].recordings'),
+            'one', '%.mp3'
+          ) IS NOT NULL AS hasMp3`
+        : Prisma.empty
       const [items,total]=await db.$transaction([
-        db.$queryRaw`SELECT id,c.key,title,status,version,updatedAt FROM Content c WHERE ${filter}
+        db.$queryRaw<{hasMp3?: number | bigint}[]>`SELECT id,c.key,title,status,version,updatedAt ${audioStatus} FROM Content c WHERE ${filter}
           ORDER BY updatedAt DESC,id LIMIT 25 OFFSET ${Math.floor(page-1)*25}`,
         db.$queryRaw<{n:bigint}[]>`SELECT COUNT(*) AS n FROM Content c WHERE ${filter}`
       ])
-      return {items,total:Number(total[0]?.n??0),page}
+      const rows = supportsAudio
+        ? items.map(item => ({ ...item, hasMp3: Number(item.hasMp3) === 1 }))
+        : items
+      return { items: rows, total: Number(total[0]?.n ?? 0), page }
     }
     const [items,total] = await db.$transaction([db.content.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 25, skip: (page-1)*25, select: { id:true,key:true,title:true,status:true,version:true,updatedAt:true } }), db.content.count({ where })])
-    return { items,total,page }
+    if ((kind !== 'BOOK' && kind !== 'PERSON') || !items.length) return { items,total,page }
+
+    const recordings = await db.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "Content"
+      WHERE id IN (${Prisma.join(items.map(item => item.id))})
+        AND (
+          jsonb_path_exists(data, '$.audioRecordings.* ? (@ like_regex "[.]mp3$" flag "i")')
+          OR jsonb_path_exists(data, '$.audioChapters[*].recordings.* ? (@ like_regex "[.]mp3$" flag "i")')
+        )
+    `
+    const recordedIds = new Set(recordings.map(record => record.id))
+    return { items: items.map(item => ({ ...item, hasMp3: recordedIds.has(item.id) })), total, page }
   }
   if (event.method === 'DELETE') {
     if (user.role !== 'ADMIN') throw createError({ statusCode:403, statusMessage:'Ջնջումը թույլատրված է միայն ադմինիստրատորին' })
