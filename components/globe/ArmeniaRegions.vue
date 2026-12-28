@@ -64,16 +64,13 @@ function next(direction:number){choose(armeniaRegions[(index.value+direction+arm
 .map-return-button{display:flex;align-items:center;gap:7px;min-height:40px;padding:8px 11px;border:1px solid #c1a47465;border-radius:10px;background:#bda36b10;color:#dfc798;font-size:10px;line-height:1.6;text-align:left}.map-return-button:hover{background:#bda36b24}.map-return-button svg{flex-shrink:0}@media(max-width:480px){.map-panel-label:has(.map-return-button){flex-wrap:wrap}.map-return-button{min-height:44px}}
 .village-names{margin-top:18px;border:1px solid #bda36b35;border-radius:10px;background:#08182866}.village-names summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;min-height:46px;cursor:pointer;list-style:none;color:#d1bd96;font-size:11px}.village-names summary::-webkit-details-marker{display:none}.village-names summary small{font-size:9px;color:#8fa6b7}.village-names summary small::after{content:' ＋';color:#c4a974}.village-names[open] summary small::after{content:' −'}.village-names-body{padding:0 14px 14px;max-height:260px;overflow:auto}.village-name-search{display:flex;align-items:center;gap:8px;color:#bba170;border:1px solid #a68f6540;border-radius:7px;padding:0 10px;margin-bottom:10px}.village-name-search input{background:transparent;color:#d9e2e9;width:100%;min-width:0;min-height:42px;font-size:11px;outline:none}.village-name-search:focus-within{border-color:#d1b57d}.village-names-body ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.village-names-body li{padding:7px 0;color:#aebfcb;font-size:11px;line-height:1.7;border-bottom:1px solid #8ca2b214;overflow-wrap:anywhere}.village-names-body p{font-size:10px;color:#8da4b5;padding:8px 0;line-height:1.8}.village-names-body>button{font-size:10px;color:#d2b77f;min-height:42px;margin-top:7px}.village-names summary:focus-visible{outline:2px solid #d5ba82;outline-offset:3px}.map-canvas{position:relative;margin:12px 0;min-width:0}
 
-.region-info-tabs button {
+.region-info-tabs button[aria-pressed="false"] {
   cursor: pointer;
-  border-radius: 7px 7px 0 0;
-  transition: background-color .16s, color .16s, border-color .16s;
+  transition: color .16s;
 }
 @media (hover: hover) {
-  .region-info-tabs button:hover {
+  .region-info-tabs button[aria-pressed="false"]:hover {
     color: #ffe5af;
-    background-color: #c7aa7024;
-    border-bottom-color: #dec38e;
   }
 }
 .region-info-tabs button:focus-visible {
