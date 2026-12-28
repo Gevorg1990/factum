@@ -41,7 +41,18 @@ export default defineEventHandler(async event => {
     }
     const where: Prisma.ContentWhereInput = { kind,...(['GEO_ENTRY','GEO_CATEGORY'].includes(kind)&&geoArea?{data:{path:['area'],equals:geoArea}}:{}),...(gameFilters.length?{AND:gameFilters}:{}),...(status.success?{status:status.data}:{}), ...(q ? { OR: matches } : {}) }
     const [items,total] = await db.$transaction([db.content.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 25, skip: (page-1)*25, select: { id:true,key:true,title:true,status:true,version:true,updatedAt:true } }), db.content.count({ where })])
-    return { items,total,page }
+    if (kind !== 'BOOK' && kind !== 'PERSON' || !items.length) return { items,total,page }
+
+    const recordings = await db.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "Content"
+      WHERE id IN (${Prisma.join(items.map(item => item.id))})
+        AND (
+          jsonb_path_exists(data, '$.audioRecordings.* ? (@ like_regex "[.]mp3$" flag "i")')
+          OR jsonb_path_exists(data, '$.audioChapters[*].recordings.* ? (@ like_regex "[.]mp3$" flag "i")')
+        )
+    `
+    const recordedIds = new Set(recordings.map(record => record.id))
+    return { items: items.map(item => ({ ...item, hasMp3: recordedIds.has(item.id) })), total, page }
   }
   if (event.method === 'DELETE') {
     if (user.role !== 'ADMIN') throw createError({ statusCode:403, statusMessage:'Ջնջումը թույլատրված է միայն ադմինիստրատորին' })
