@@ -19,7 +19,7 @@ useHead({
   })] : [],
 })
 
-const { data: contentStats, status: statsStatus, refresh: refreshContentStats } = useLazyFetch<HomeContentStats>('/api/home-content-stats')
+const { data: contentStats, status: statsStatus, refresh: refreshContentStats } = useLazyFetch<HomeContentStats>('/api/home-content-stats', { server: false })
 const { data: homeQuestions, refresh: refreshHomeQuestions } = useLazyFetch<{key:string;title:string}[]>('/api/home-questions',{query:{links:1}})
 // Keep the server and browsers with different Armenian locale data in sync.
 const statsFormat = new Intl.NumberFormat('hy-AM', { useGrouping: false })
@@ -89,7 +89,6 @@ onMounted(()=>{
     sessionStorage.setItem('factum-home-subjects',key(subjectOrder.value))
   } catch { /* Storage may be disabled. */ }
   refreshHomeFacts()
-  refreshHomePeople()
   peopleReady.value = true
   rotationTimer=setInterval(()=>{
     if (document.hidden) return
@@ -99,17 +98,7 @@ onMounted(()=>{
   },60000)
 })
 onUnmounted(()=>{if(rotationTimer)clearInterval(rotationTimer)})
-const allFeaturedPeople = armenianPeople
-const featuredPeople = ref(allFeaturedPeople.slice(0, 5))
-function refreshHomePeople() {
-  const shuffled = [...allFeaturedPeople]
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!]
-  }
-  featuredPeople.value = shuffled.slice(0, 5)
-  personIndex.value = 0
-}
+const featuredPeople = ref(armenianPeople.slice(0, 5))
 const chosenPerson=computed(()=>featuredPeople.value[personIndex.value])
 // Հանրագիտարանի բոլոր հասանելի բաժինները ցուցադրել պատահական հերթականությամբ։
 // Խառնումը կատարվում է client-ում՝ hydration mismatch-ից խուսափելու համար։
@@ -144,10 +133,21 @@ const tiles = computed(() => subjectOrder.value.map(slug => homeSubjects.find(su
   ...subject,
   media:categoryMedia(subject,subjectImages[subject.slug]||`/images/${subject.img}-art.jpg`),
   img: optimizedImage(subject.image || subjectImages[subject.slug] || `/images/${subject.img}-art.jpg`),
+  fallback: optimizedImage(subjectImages[subject.slug] || `/images/${subject.img}-art.jpg`),
   icon: cardTheme(subject.slug).icon,
   label: subject.shortName || subject.name,
   accent: cardTheme(subject.slug).color,
 })))
+function recoverTileImage(event: Event, fallback: string) {
+  const image = event.target
+  if (!(image instanceof HTMLImageElement)) return
+  if (image.srcset) {
+    image.removeAttribute('srcset')
+    return
+  }
+  if (image.getAttribute('src') !== fallback) image.src = fallback
+}
+
 const games=[{id:'million',name:'COGNITIO Million',desc:'15 հարց։ Հեշտ մակարդակի առաջին 6 հարցերում կա մեկական հումորային պատասխան։',button:'Խաղալ',tone:'gold'},{id:'genius',name:'COGNITIO Genius',desc:'Հեշտ, միջին և դժվար մակարդակներ․ հաջորդը բացվում է հաջող ավարտից հետո։',button:'Խաղալ',tone:'blue'},{id:'logic',name:'COGNITIO Logic',desc:'Երեք բարդության մակարդակ՝ նոր գլուխկոտրուկներով ու հաջորդական բացմամբ։',button:'Խաղալ',tone:'purple'}]
 function goSearch(){if(search.value.trim())navigateTo('/search?q='+encodeURIComponent(search.value.trim()))}
 let personRequest = 0
@@ -183,7 +183,7 @@ async function nextPerson(direction: number) {
     <blockquote class="hero-quote">«Գիտելիքը ճանապարհ է,<br/> որը երբեք չի ավարտվում»</blockquote>
   </div>
 </section>
-<div class="shell home-content"><section class="subject-section" aria-labelledby="home-encyclopedia-title"><div class="section-title"><h2 id="home-encyclopedia-title"><NuxtLink prefetch-on="interaction" to="/subjects" class="encyclopedia-heading-link"><BookOpen :size="23" /> Հանրագիտարան <ArrowRight :size="19" /></NuxtLink></h2></div><div class="home-subject-grid"><NuxtLink prefetch-on="interaction" v-for="s in tiles" :key="s.slug" :to="'/subjects/'+s.slug" class="subject-tile" :style="{ '--card-accent': s.accent }"><CardVideo compact v-if="s.media.video" :src="s.media.video" :poster="s.media.poster" /><img v-else :src="s.img" :srcset="imageSources(s.img,'tile')" sizes="(max-width:540px) 45vw, (max-width:1100px) 23vw, 160px" :alt="s.name" loading="lazy" decoding="async"/><span class="subject-emblem" aria-hidden="true"><component :is="s.icon" :size="17" :stroke-width="1.9" /></span><strong :title="s.name">{{s.label}}</strong></NuxtLink></div></section>
+<div class="shell home-content"><section class="subject-section" aria-labelledby="home-encyclopedia-title"><div class="section-title"><h2 id="home-encyclopedia-title"><NuxtLink prefetch-on="interaction" to="/subjects" class="encyclopedia-heading-link"><BookOpen :size="23" /> Հանրագիտարան <ArrowRight :size="19" /></NuxtLink></h2></div><div class="home-subject-grid"><NuxtLink prefetch-on="interaction" v-for="(s, index) in tiles" @error.capture="recoverTileImage($event, s.fallback)" :key="s.slug" :to="'/subjects/'+s.slug" class="subject-tile" :style="{ '--card-accent': s.accent }"><CardVideo compact :eager="index < 4" v-if="s.media.video" :src="s.media.video" :poster="s.media.poster" /><img v-else :src="s.img" :srcset="imageSources(s.img,'tile')" sizes="(max-width:540px) 45vw, (max-width:1100px) 23vw, 160px" :alt="s.name" :loading="index < 4 ? 'eager' : 'lazy'" decoding="async"/><span class="subject-emblem" aria-hidden="true"><component :is="s.icon" :size="17" :stroke-width="1.9" /></span><strong :title="s.name">{{s.label}}</strong></NuxtLink></div></section>
 <section class="games-section"><div class="section-title"><h2><Sparkles :size="24"/> Փորձիր քո գիտելիքները</h2></div><div class="games-grid"><NuxtLink prefetch-on="interaction" v-for="g in games" :key="g.id" :to="'/games/'+g.id" class="game-card" :class="'game-'+g.tone" :style="{ '--card-accent': gameAccents[g.id] }"><img :src="optimizedImage('/images/'+g.id+'-art.jpg')" :srcset="imageSources(optimizedImage('/images/'+g.id+'-art.jpg'))" sizes="(max-width:800px) 80vw, 390px" :alt="g.name" loading="lazy" decoding="async"/><div class="game-copy"><h3>{{g.name}}</h3><p>{{g.desc}}</p><span class="game-play">{{g.button}} <ArrowRight :size="17"/></span></div></NuxtLink></div></section>
 <section class="discovery-grid"><div class="discovery-column">
   <div class="section-title">

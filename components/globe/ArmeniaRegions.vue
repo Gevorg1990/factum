@@ -63,4 +63,21 @@ function next(direction:number){choose(armeniaRegions[(index.value+direction+arm
 .sevan-lake{filter:drop-shadow(0 0 5px #429fd440)}.sevan-label{letter-spacing:1.8px;paint-order:stroke;stroke:#206d93;stroke-width:2}.region-info-tabs{display:flex;gap:4px;margin:17px 0 0;border-bottom:1px solid #b4a27627;flex-wrap:wrap}.region-info-tabs button{padding:8px 9px;min-height:40px;color:#7f99ad;font-size:9px;border-bottom:2px solid transparent}.region-info-tabs button[aria-pressed=true]{color:#dec38e;border-color:#c7aa70}.region-description{min-height:115px;margin-top:14px}.region-highlights li{align-items:flex-start}.region-highlights li>span{margin-top:2px}.region-highlights li strong{font-size:11px;font-weight:500;color:#d6dfE7}.region-highlights li p{font-size:10px;color:#8ca4b7;line-height:1.8;margin-top:4px}.region-highlights ol{gap:13px}@media(max-width:720px){.region-description{min-height:125px}.region-info-tabs button{min-height:44px}}
 .map-return-button{display:flex;align-items:center;gap:7px;min-height:40px;padding:8px 11px;border:1px solid #c1a47465;border-radius:10px;background:#bda36b10;color:#dfc798;font-size:10px;line-height:1.6;text-align:left}.map-return-button:hover{background:#bda36b24}.map-return-button svg{flex-shrink:0}@media(max-width:480px){.map-panel-label:has(.map-return-button){flex-wrap:wrap}.map-return-button{min-height:44px}}
 .village-names{margin-top:18px;border:1px solid #bda36b35;border-radius:10px;background:#08182866}.village-names summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;min-height:46px;cursor:pointer;list-style:none;color:#d1bd96;font-size:11px}.village-names summary::-webkit-details-marker{display:none}.village-names summary small{font-size:9px;color:#8fa6b7}.village-names summary small::after{content:' ＋';color:#c4a974}.village-names[open] summary small::after{content:' −'}.village-names-body{padding:0 14px 14px;max-height:260px;overflow:auto}.village-name-search{display:flex;align-items:center;gap:8px;color:#bba170;border:1px solid #a68f6540;border-radius:7px;padding:0 10px;margin-bottom:10px}.village-name-search input{background:transparent;color:#d9e2e9;width:100%;min-width:0;min-height:42px;font-size:11px;outline:none}.village-name-search:focus-within{border-color:#d1b57d}.village-names-body ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.village-names-body li{padding:7px 0;color:#aebfcb;font-size:11px;line-height:1.7;border-bottom:1px solid #8ca2b214;overflow-wrap:anywhere}.village-names-body p{font-size:10px;color:#8da4b5;padding:8px 0;line-height:1.8}.village-names-body>button{font-size:10px;color:#d2b77f;min-height:42px;margin-top:7px}.village-names summary:focus-visible{outline:2px solid #d5ba82;outline-offset:3px}.map-canvas{position:relative;margin:12px 0;min-width:0}
+
+.region-info-tabs button {
+  cursor: pointer;
+  border-radius: 7px 7px 0 0;
+  transition: background-color .16s, color .16s, border-color .16s;
+}
+@media (hover: hover) {
+  .region-info-tabs button:hover {
+    color: #ffe5af;
+    background-color: #c7aa7024;
+    border-bottom-color: #dec38e;
+  }
+}
+.region-info-tabs button:focus-visible {
+  outline: 2px solid #dec38e;
+  outline-offset: 2px;
+}
 </style>

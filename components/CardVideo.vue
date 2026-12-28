@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const props = defineProps<{ src: string; poster: string; compact?:boolean }>()
+const props = defineProps<{ src: string; poster: string; compact?:boolean; eager?: boolean }>()
 const video = ref<HTMLVideoElement | null>(null)
 const completed = ref(false)
 const replayFrame = ref<HTMLCanvasElement | null>(null)
@@ -147,11 +147,11 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="card-video" aria-hidden="true">
-    <video ref="video" muted playsinline loop @loadeddata="showFirstFrame" @playing="showFirstFrame" @ended="finishPlayback" preload="none" tabindex="-1" />
+    <video ref="video" muted playsinline loop @error="posterVisible = true" @loadeddata="showFirstFrame" @playing="showFirstFrame" @ended="finishPlayback" preload="none" tabindex="-1" />
     <Transition name="poster">
       <img v-if="posterVisible" class="video-poster" :src="poster" :srcset="imageSources(poster,compact?'tile':'card')"
         :sizes="compact?'(max-width:540px) 45vw, (max-width:1100px) 23vw, 160px':'(max-width:850px) 48vw, (max-width:1240px) 24vw, 300px'"
-        alt="" loading="lazy" decoding="async" />
+        alt="" :loading="eager ? 'eager' : 'lazy'" decoding="async" />
     </Transition>
     <canvas ref="replayFrame" class="replay-frame" :class="{ 'is-holding': holdingLastFrame }" />
   </div>

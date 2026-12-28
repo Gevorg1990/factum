@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { Person } from '~/data/personTypes'
 import { Search } from 'lucide-vue-next'
-type DirectoryPage = { items: Person[]; total: number; categories?: string[] }
+type DirectoryPage = { items: Person[]; total: number; categories?: string[]; pivot?: number }
 const pageSize = 20
-const query = { kind: 'PERSON', armenian: true, view: 'directory', limit: pageSize }
+const query = { kind: 'PERSON', armenian: true, view: 'directory', limit: pageSize, pivot: 'random' }
 const { data: first } = await useFetch<DirectoryPage>('/api/content', { query })
 if (!first.value) throw createError({ statusCode: 503, statusMessage: 'Գործիչների ցանկն անհասանելի է' })
 const catalog = first.value
@@ -27,7 +27,7 @@ async function readPage(number: number) {
   failed.value = false
   try {
     const result = await $fetch<DirectoryPage>('/api/content', {
-      query: { ...query, page: number, category: category.value === 'all' ? undefined : category.value, q: term.value || undefined },
+      query: { ...query, pivot: catalog.pivot, page: number, category: category.value === 'all' ? undefined : category.value, q: term.value || undefined },
       signal: controller.signal,
     })
     if (controller.signal.aborted) return
