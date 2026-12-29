@@ -1458,7 +1458,7 @@ html select:not([multiple]):not([size]) {
   cursor: pointer;
 }
 @media (hover: hover) and (pointer: fine) {
-  :where(.factum-app) :where(button, .btn, .btn-secondary, .sign-in):not(:disabled):not([aria-disabled="true"]):not(:where(nav button[aria-pressed="true"], [role="tab"][aria-selected="true"], .is-active, .active)):hover {
+  :where(.factum-app) :where(button, .btn, .btn-secondary, .sign-in):not(:disabled):not([aria-disabled="true"]):not(:where(.region-info-tabs button, nav button[aria-pressed="true"], [role="tab"][aria-selected="true"], .is-active, .active)):hover {
     filter: brightness(1.12);
     outline: 1px solid color-mix(in srgb, currentColor 30%, transparent);
     outline-offset: 2px;
