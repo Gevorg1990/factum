@@ -51,8 +51,12 @@ async function attach(event: Event, voice: BiographyVoice) {
     status.value = props.biography
       ? 'MP3-ը կցված է։ Հրապարակիր կենսագրությունը, որ ձայնագրությունը հասանելի դառնա կայքում։'
       : 'MP3-ը կցված է։ Հրապարակիր գիրքը՝ ձայնը ընթերցիչում միացնելու համար։'
-  } catch {
-    error.value = 'MP3-ը չվերբեռնվեց։ Ստուգիր կապը և աուդիոյի պահոցը, ապա փորձիր կրկին։'
+  } catch (cause) {
+    const code = (cause as { status?: number })?.status
+    if (code === 413) error.value = 'Սերվերը մերժեց MP3-ի չափը։ Թարմացրու էջը և կրկին ընտրիր ֆայլը։'
+    else if (code === 422) error.value = 'Ֆայլը վավեր MP3 չէ։ Ընտրիր աշխատող MP3 ֆայլ։'
+    else if (code === 401) error.value = 'Կրկին մուտք գործիր և ընտրիր MP3 ֆայլը։'
+    else error.value = 'MP3-ը չվերբեռնվեց։ Ստուգիր կապը և աուդիոյի պահոցը, ապա փորձիր կրկին։'
   } finally {
     uploading.value = undefined
     pending.value = Math.max(0, pending.value - 1)

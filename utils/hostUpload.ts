@@ -8,7 +8,7 @@ export function hostUpload<T>(path:string, file:Blob, type:string, progress:(per
     request.responseType='json'
     request.upload.onprogress=event=>{if(event.lengthComputable)progress(Math.round(100*event.loaded/event.total))}
     request.onload=()=>request.status>=200&&request.status<300&&request.response?.url
-      ?resolve(request.response):reject(Object.assign(new Error(request.response?.message||'Չհաջողվեց վերբեռնել ֆայլը։'),{data:request.response}))
+      ?resolve(request.response):reject(Object.assign(new Error(request.response?.message||'Չհաջողվեց վերբեռնել ֆայլը։'),{data:request.response,status:request.status}))
     request.onabort=()=>reject(new DOMException('Aborted','AbortError'))
     request.onerror=()=>reject(new Error('Կապն ընդհատվեց։'))
     request.onloadend=()=>signal?.removeEventListener('abort',abort)

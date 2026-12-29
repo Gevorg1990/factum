@@ -1,3 +1,4 @@
+import { recordingPartBytes } from '../shared/bookRecordings'
 import type { BiographyVoice } from './biographySpeech'
 import { sonaboConnectorHost, sonaboConnectorPort } from './cmsSpeech'
 
@@ -52,6 +53,22 @@ export function uploadBookRecording(audio: Blob, onProgress: (percentage: number
 
 export async function uploadRecording(kind: 'book' | 'biography', audio: Blob, onProgress: (percentage: number) => void, signal?: AbortSignal) {
   if(location.hostname==='cognitio.am') {
+    if (audio.size > recordingPartBytes) {
+      const id = crypto.randomUUID()
+      for (let offset = 0; offset < audio.size; offset += recordingPartBytes) {
+        const part = audio.slice(offset, offset + recordingPartBytes, 'audio/mpeg')
+        const result = await $fetch<{ received: number; url?: string }>('/api/admin/recording-part', {
+          method: 'POST', body: part, signal,
+          query: { kind, id, offset, size: audio.size },
+          headers: { 'Content-Type': 'audio/mpeg' },
+          retry: 2, retryDelay: 500, retryStatusCodes: [408, 429, 500, 502, 503, 504],
+        })
+        if (result.received !== offset + part.size) throw new Error('MP3-ի մի մասը չի պահպանվել։')
+        onProgress(Math.floor(100 * result.received / audio.size))
+        if (result.received === audio.size && result.url) return result.url
+      }
+      throw new Error('MP3-ի վերբեռնումը չի ավարտվել։')
+    }
     const {hostUpload}=await import('./hostUpload')
     return (await hostUpload<{url:string}>('/api/admin/recording?kind='+kind,audio,'audio/mpeg',onProgress,signal)).url
   }

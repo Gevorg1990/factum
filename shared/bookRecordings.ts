@@ -4,6 +4,7 @@ export type VoiceRecordings = Partial<Record<BiographyVoice, string>>
 export type BookRecordings = VoiceRecordings
 export type BookAudioChapter = { id: string; title: string; recordings: BookRecordings }
 export const bookRecordingVoices = ['male', 'female'] as const
+export const recordingPartBytes = 768 * 1024
 export const bookRecordingMaxBytes = 400 * 1024 * 1024
 export const bookAudioChapterLimit = 200
 export const bookAudioChapterTitleLimit = 160
