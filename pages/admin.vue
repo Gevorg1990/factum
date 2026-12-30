@@ -12,6 +12,17 @@ const ready = ref(false)
 const active = ref<'overview'|'content'|'media'|'users'|'help'>('overview')
 const kind = ref<CmsKind>('ARTICLE')
 const overview = ref<any>(null)
+const showVoiceQueue = ref(false)
+const queueRunning = ref(false)
+const selectedPeople = reactive(new Map<string, string>())
+function togglePerson(item: { id: string; title: string }) {
+  if (selectedPeople.has(item.id)) selectedPeople.delete(item.id)
+  else selectedPeople.set(item.id, item.title)
+}
+function markRecorded(id: string) {
+  const item = items.value.find(row => row.id === id)
+  if (item) item.hasMp3 = true
+}
 const items = ref<any[]>([]), total = ref(0), page = ref(1), query = ref(''), status = ref('')
 const geographyArea=ref('')
 const gameMode=ref('million'),gameDifficulty=ref('easy'),gameSlot=ref(0),banks=ref<{slot:number;total:number;published:number;drafts:number}[]>([])
@@ -47,7 +58,9 @@ const counts = computed(()=>{
 function sectionCount(value:CmsKind){return (overview.value?.groups||[]).filter((x:any)=>x.kind===value).reduce((sum:number,x:any)=>sum+x._count._all,0)}
 function formatDate(value:string){return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Yerevan',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(value)).replaceAll('/','.')}
 function report(e:any){error.value=e.data?.statusMessage||'Չհաջողվեց բեռնել տվյալները։ Ստուգիր կապը և փորձիր կրկին։';notice.value=''}
-function navigate(change:()=>void){if(dirty.value){pendingNavigation.value=change;confirmDialog.value?.showModal()}else change()}
+function navigate(change:()=>void){
+  if (queueRunning.value) { notice.value = 'Նախ կանգնեցրու MP3-ի հերթը կամ սպասիր ավարտին։'; return }
+  if(dirty.value){pendingNavigation.value=change;confirmDialog.value?.showModal()}else change()}
 function discard(){dirty.value=false;confirmDialog.value?.close();const change=pendingNavigation.value;pendingNavigation.value=null;change?.()}
 function switchView(value:typeof active.value){navigate(()=>{active.value=value;editing.value=null;notice.value='';error.value='';if(value==='overview')void loadOverview();if(value==='media')void loadMedia();if(value==='users')void loadUsers()})}
 function selectSection(value:CmsKind){navigate(()=>{kind.value=value;geographyArea.value='';active.value='content';editing.value=null;page.value=1;query.value='';status.value='';notice.value='';error.value='';void loadContent()})}
@@ -130,8 +143,8 @@ async function saveMedia(){
 async function removeMedia(id:string){if(!confirm('Հեռացնե՞լ նկարը ցանկից։ Արդեն նյութերում օգտագործվող նկարի հղումը կշարունակի աշխատել։'))return;try{await $fetch('/api/admin/media',{method:'DELETE',query:{id}});await loadMedia();notice.value='Նկարը հեռացվեց մեդիայի ցանկից։'}catch(e){report(e)}}
 async function copyImage(url:string){try{await navigator.clipboard.writeText(url);copied.value=url;setTimeout(()=>{if(copied.value===url)copied.value=''},2500)}catch{error.value='Հղումը չպատճենվեց։ Կարող ես այն ընտրել նկարի դաշտից։'}}
 async function signOut(){navigate(()=>{void logout().then(()=>{void navigateTo('/login')}).catch(report)})}
-function beforeUnload(event:BeforeUnloadEvent){if(dirty.value){event.preventDefault();event.returnValue=''}}
-onBeforeRouteLeave(()=>!dirty.value||confirm('Նյութում կան չպահպանված փոփոխություններ։ Դո՞ւրս գալ՝ առանց դրանք պահպանելու։'))
+function beforeUnload(event:BeforeUnloadEvent){if(dirty.value||queueRunning.value){event.preventDefault();event.returnValue=''}}
+onBeforeRouteLeave(()=>queueRunning.value ? confirm('Էջից դուրս գալու դեպքում MP3-ի հերթը կդադարի։ Դո՞ւրս գալ։') : !dirty.value||confirm('Նյութում կան չպահպանված փոփոխություններ։ Դո՞ւրս գալ՝ առանց դրանք պահպանելու։'))
 onMounted(async()=>{window.addEventListener('beforeunload',beforeUnload);try{await refresh();if(!allowed.value){await navigateTo('/login');return}await loadOverview()}catch(e){report(e)}finally{ready.value=true}})
 onBeforeUnmount(()=>{listRequest++;window.removeEventListener('beforeunload',beforeUnload)})
 useHead({title:'Կառավարման վահանակ — COGNITIO',meta:[{name:'robots',content:'noindex,nofollow'}]})
@@ -192,18 +205,26 @@ useHead({title:'Կառավարման վահանակ — COGNITIO',meta:[{name:'r
                   <template v-if="gameMode==='million'"><h2>Յուրաքանչյուր հարցն ունի իր առանձին բանկը</h2><p>Ընտրիր 1–15 հարցահամարներից մեկը։ Ավելացրու թեկուզ 40 հարց․ խաղը պատահական կընտրի մեկը, իսկ փոխարինողը՝ նույն բանկից։ Յուրաքանչյուր բանկում պետք է լինի առնվազն 2 հրապարակված հարց։</p><div class="bank-grid" :aria-busy="bankLoading"><button v-for="slot in millionSlots" :key="slot.value" :class="{selected:gameSlot===slot.value}" :aria-pressed="gameSlot===slot.value" @click="chooseBank(slot.value)"><strong>{{slot.value+1}}<small>{{slot.value===0?'-ին':'-րդ'}} հարց</small></strong><span v-if="bankLoading">Բեռնվում է…</span><span v-else>{{banks.find(bank=>bank.slot===slot.value)?.total||0}} հարց · {{banks.find(bank=>bank.slot===slot.value)?.published||0}} հրապարակված</span></button></div><div class="bank-selected"><strong>{{millionSlots[gameSlot]?.label}}</strong><span>Ստորև՝ միայն այս բանկի հարցերը</span><button @click="create('GAME')"><Plus :size="15"/>Ավելացնել այս բանկում</button></div></template>
                 </section>
                 <label v-if="kind.startsWith('GEO_')" class="geography-area-filter">Երկրագնդի բաժինը<select v-model="geographyArea" @change="page=1;loadContent()"><option value="">Բոլոր բաժինները</option><option v-for="area in geographyAreas" :key="area.id" :value="area.id">{{area.label}}</option></select></label>
+                <template v-if="kind==='PERSON'">
+                  <button class="quiet-button queue-toggle" :disabled="queueRunning" :aria-expanded="showVoiceQueue" @click="showVoiceQueue = !showVoiceQueue">Sonabo · MP3 հերթ {{ showVoiceQueue ? '▴' : '▾' }}</button>
+                  <LazyAdminBiographyQueue v-if="showVoiceQueue" v-model:running="queueRunning" :selected="selectedPeople"
+                    @remove="selectedPeople.delete($event)" @clear="selectedPeople.clear()" @saved="markRecorded" @refresh="loadContent()" />
+                </template>
                 <div class="list-guidance"><Info :size="17"/><p>Բացիր նյութը՝ խմբագրելու համար։ <strong>Սևագիրը</strong> չի երևում այցելուներին, իսկ <strong>հրապարակված</strong> նյութը հասանելի է կայքում։</p></div>
                 <section class="cms-panel content-list"><form class="list-tools" @submit.prevent="page=1;loadContent()"><div class="search-field"><Search :size="18"/><input v-model="query" type="search"  :placeholder="kind==='GAME' ? 'Որոնիր հարցի տեքստով կամ վերնագրով…' : 'Որոնիր նյութի վերնագրով…'" aria-label="Որոնել նյութերը"><button type="submit">Որոնել</button></div><select v-model="status" aria-label="Նյութի կարգավիճակ" @change="page=1;loadContent()"><option value="">Բոլոր նյութերը</option><option value="PUBLISHED">Հրապարակված</option><option value="DRAFT">Սևագրեր</option><option value="ARCHIVED">Արխիվացված</option></select></form>
                   <div class="list-summary"><span>{{total}} {{section.singular}}</span><span>Կարգավիճակ · Վերջին փոփոխություն</span></div>
                   <div v-if="loading" class="loading-state"><LoaderCircle :size="20"/>Նյութերը բեռնվում են…</div>
                   <div v-else-if="!items.length" class="empty-state"><span><component :is="icons[section.icon]" :size="30"/></span><h2>{{query||status?'Նյութ չի գտնվել':'Այս բաժնում դեռ նյութ չկա'}}</h2><p>{{query||status?'Փորձիր այլ բառ կամ փոխիր ընտրված կարգավիճակը։':'Սկսիր առաջին նյութից․ լրացրու դաշտերը և պահպանիր կամ հրապարակիր։'}}</p><button v-if="query||status" class="secondary-button" @click="query='';status='';page=1;loadContent()">Մաքրել որոնումը</button><button v-else class="primary-button" @click="create()"><Plus :size="16"/>Ավելացնել {{section.singular}}</button></div>
-                  <button v-for="item in loading?[]:items" :key="item.id" class="content-row" @click="openEditor(item.id)"><span class="row-icon"><component :is="icons[section.icon]" :size="19"/></span><span class="content-row-title"><strong>{{item.title}}</strong><small v-if="item.hasMp3 === undefined">Բացել և խմբագրել</small></span>
+                  <div v-for="item in loading?[]:items" :key="item.id" class="selectable-row">
+                    <input v-if="kind==='PERSON' && showVoiceQueue && item.status!=='ARCHIVED'" type="checkbox" :aria-label="'Ընտրել ' + item.title" :checked="selectedPeople.has(item.id)" :disabled="queueRunning" @change="togglePerson(item)" />
+                    <button type="button" class="content-row" :disabled="queueRunning" @click="openEditor(item.id)"><span class="row-icon"><component :is="icons[section.icon]" :size="19"/></span><span class="content-row-title"><strong>{{item.title}}</strong><small v-if="item.hasMp3 === undefined">Բացել և խմբագրել</small></span>
                     <span class="row-statuses">
                       <span v-if="item.hasMp3 !== undefined" class="status-badge mp3-status" :class="{ attached: item.hasMp3 }">
                         {{ item.hasMp3 ? 'MP3 կցված է' : 'MP3 կցված չէ' }}
                       </span>
                       <span class="status-badge" :class="item.status.toLowerCase()">{{statusLabels[item.status]}}</span>
                     </span><time :datetime="item.updatedAt">{{formatDate(item.updatedAt)}}</time><span class="edit-row-button"><PenLine :size="15"/><span>Խմբագրել</span></span></button>
+                  </div>
                   <footer class="pagination"><button :disabled="page<=1||loading" @click="page--;loadContent()"><ArrowLeft :size="14"/>Նախորդ</button><span>Էջ {{page}} / {{Math.max(1,Math.ceil(total/25))}}</span><button :disabled="page*25>=total||loading" @click="page++;loadContent()">Հաջորդ<ArrowRight :size="14"/></button></footer>
                 </section>
               </template>
@@ -397,4 +418,8 @@ useHead({title:'Կառավարման վահանակ — COGNITIO',meta:[{name:'r
 .row-statuses { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .mp3-status { color: #efb29e; border-color: #efb29e55; background: #efb29e0a; }
 .mp3-status.attached { color: #88dbaf; border-color: #88dbaf55; background: #88dbaf0a; }
+.queue-toggle { margin-bottom:14px }
+.selectable-row { display:flex; align-items:center; border-bottom:1px solid #22364d }
+.selectable-row .content-row { min-width:0; flex:1; border-bottom:0 }
+.selectable-row input { width:18px; height:18px; margin-left:16px; accent-color:#eab965; cursor:pointer }
 </style>

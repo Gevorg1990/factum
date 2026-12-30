@@ -101,3 +101,47 @@ test('the reader and Sonabo introduce Sevak Khanagyan only once without changing
     assert.equal(introduction, sevak.bio.split('։')[0] + '։')
   }
 })
+
+test('person queue saves in order, preserves the other voice and leaves failures selected', async () => {
+  const { descriptor } = parse(readFileSync(new URL('../components/admin/BiographyQueue.vue', import.meta.url), 'utf8'))
+  const script = compileScript(descriptor, { id: 'queue-test' })
+  const source = ts.transpileModule(script.content, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText
+  const selected = new Map(['published','existing','failed','draft'].map(id => [id, id]))
+  const events: string[] = []
+  const modules: Record<string, unknown> = {
+    vue: { ...vue, useModel: () => vue.ref(false) },
+    '~/utils/cmsSpeech': cmsSpeech, '~/shared/bookRecordings': recordings,
+    '~/utils/cmsSpeechClient': {
+      async checkSonaboConnection() {},
+      async fetchCmsSpeechPart() { events.push('generate'); return new Blob(['sound']) },
+      async uploadRecording() { return 'new.mp3' },
+    },
+  }
+  const exports: any = {}
+  runInNewContext(source, {
+    exports, ...vue, Blob, AbortController, Error, onBeforeUnmount() {},
+    require: (name: string) => modules[name], useState: () => vue.ref('test'),
+    async $fetch(_: string, { query: { id }, body }: any) {
+      if (body) {
+        events.push([id, body.version, body.action, body.data.audioRecordings.female, body.data.audioRecordings.male].join('/'))
+        if (id === 'failed') throw new Error('conflict')
+        return
+      }
+      events.push(id)
+      return { kind: 'PERSON', version: 7, status: id === 'draft' ? 'DRAFT' : 'PUBLISHED', title: id,
+        data: { bio: 'Գրողի կյանքը։', audioRecordings: { female: 'old.mp3', male: id === 'existing' ? 'attached.mp3' : undefined } } }
+    },
+  })
+  const queue = exports.default.setup({ selected }, {
+    expose() {}, emit(event: string, id: string) { if (event === 'remove') selected.delete(id) },
+  })
+  await queue.start()
+  assert.deepEqual(events, [
+    'published','generate','published/7/publish/old.mp3/new.mp3','existing',
+    'failed','generate','failed/7/publish/old.mp3/new.mp3',
+    'draft','generate','draft/7/save/old.mp3/new.mp3',
+  ])
+  assert.deepEqual([...selected.keys()], ['failed'])
+})
