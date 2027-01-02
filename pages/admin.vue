@@ -24,6 +24,9 @@ function markRecorded(id: string) {
   if (item) item.hasMp3 = true
 }
 const items = ref<any[]>([]), total = ref(0), page = ref(1), query = ref(''), status = ref('')
+type ArticleSubject = { key:string; title:string }
+const articleSubject = ref<ArticleSubject | null>(null)
+const choosingSubject = computed(() => kind.value === 'ARTICLE' && !articleSubject.value)
 const geographyArea=ref('')
 const gameMode=ref('million'),gameDifficulty=ref('easy'),gameSlot=ref(0),banks=ref<{slot:number;total:number;published:number;drafts:number}[]>([])
 const bankLoading=ref(false)
@@ -62,12 +65,37 @@ function navigate(change:()=>void){
   if (queueRunning.value) { notice.value = 'Նախ կանգնեցրու MP3-ի հերթը կամ սպասիր ավարտին։'; return }
   if(dirty.value){pendingNavigation.value=change;confirmDialog.value?.showModal()}else change()}
 function discard(){dirty.value=false;confirmDialog.value?.close();const change=pendingNavigation.value;pendingNavigation.value=null;change?.()}
-function switchView(value:typeof active.value){navigate(()=>{active.value=value;editing.value=null;notice.value='';error.value='';if(value==='overview')void loadOverview();if(value==='media')void loadMedia();if(value==='users')void loadUsers()})}
-function selectSection(value:CmsKind){navigate(()=>{kind.value=value;geographyArea.value='';active.value='content';editing.value=null;page.value=1;query.value='';status.value='';notice.value='';error.value='';void loadContent()})}
+function switchView(value:typeof active.value){navigate(()=>{articleSubject.value=null;page.value=1;query.value='';status.value='';active.value=value;editing.value=null;notice.value='';error.value='';if(value==='overview')void loadOverview();if(value==='media')void loadMedia();if(value==='users')void loadUsers()})}
+function selectSection(value:CmsKind, subject:ArticleSubject | null=null){navigate(()=>{articleSubject.value=subject;kind.value=value;geographyArea.value='';active.value='content';editing.value=null;page.value=1;query.value='';status.value='';notice.value='';error.value='';void loadContent()})}
 async function loadOverview(){try{overview.value=await $fetch('/api/admin/overview')}catch(e){report(e)}}
 let listRequest=0
-async function loadContent(){void loadBanks();const ticket=++listRequest;loading.value=true;error.value='';try{const result=await $fetch<any>('/api/admin/content',{query:{kind:kind.value,page:page.value,q:query.value,...(kind.value.startsWith('GEO_')&&geographyArea.value?{area:geographyArea.value}:{}),...(kind.value==='GAME'?{mode:gameMode.value,difficulty:gameDifficulty.value,...(gameMode.value==='million'?{slot:gameSlot.value}:{})}:{}),...(status.value?{status:status.value}:{})}});if(ticket!==listRequest)return;items.value=result.items;total.value=result.total}catch(e){if(ticket===listRequest)report(e)}finally{if(ticket===listRequest)loading.value=false}}
-function create(value:CmsKind=kind.value){navigate(()=>{kind.value=value;active.value='content';editing.value=newContent(value);if(value==='GAME'){editing.value.data.mode=gameMode.value;editing.value.data.difficulty=gameDifficulty.value;if(gameMode.value==='million')editing.value.data.slot=gameSlot.value;else if(gameMode.value==='genius')editing.value.data={mode:'genius',difficulty:gameDifficulty.value,statement:'',correct:true,explanation:'',topic:''}}editorInstance.value++;notice.value='';error.value='';window.scrollTo({top:90,behavior:'smooth'})})}
+async function loadContent(){
+  void loadBanks()
+  const ticket=++listRequest
+  loading.value=true
+  error.value=''
+  try {
+    const result=await $fetch<any>('/api/admin/content',{query:{
+      kind:choosingSubject.value?'CATEGORY':kind.value, page:page.value, q:query.value,
+      ...(kind.value==='ARTICLE' && articleSubject.value?.key ? {subject:articleSubject.value.key} : {}),
+      ...(kind.value.startsWith('GEO_')&&geographyArea.value?{area:geographyArea.value}:{}),
+      ...(kind.value==='GAME'?{mode:gameMode.value,difficulty:gameDifficulty.value,...(gameMode.value==='million'?{slot:gameSlot.value}:{})}:{}),
+      ...(status.value?{status:status.value}:{})
+    }})
+    if(ticket!==listRequest)return
+    items.value=result.items
+    total.value=result.total
+  } catch(e) {
+    if(ticket===listRequest){items.value=[];total.value=0;report(e)}
+  } finally {
+    if(ticket===listRequest)loading.value=false
+  }
+}
+function create(value:CmsKind=kind.value){navigate(()=>{
+  if(active.value!=='content' || kind.value!==value) articleSubject.value=null
+  kind.value=value;active.value='content';editing.value=newContent(value)
+  if(value==='ARTICLE' && articleSubject.value?.key) editing.value.data.subject=articleSubject.value.key
+  if(value==='GAME'){editing.value.data.mode=gameMode.value;editing.value.data.difficulty=gameDifficulty.value;if(gameMode.value==='million')editing.value.data.slot=gameSlot.value;else if(gameMode.value==='genius')editing.value.data={mode:'genius',difficulty:gameDifficulty.value,statement:'',correct:true,explanation:'',topic:''}}editorInstance.value++;notice.value='';error.value='';window.scrollTo({top:90,behavior:'smooth'})})}
 async function openEditor(id:string,value:CmsKind=kind.value){navigate(()=>{void fetchEditor(id,value)})}
 async function fetchEditor(id:string,value:CmsKind){loading.value=true;error.value='';try{const record=await $fetch('/api/admin/content',{query:{id}});kind.value=value;active.value='content';editing.value=record;editorInstance.value++;window.scrollTo({top:90,behavior:'smooth'})}catch(e){report(e)}finally{loading.value=false}}
 function closeEditor(){navigate(()=>{editing.value=null;dirty.value=false;void loadContent()})}
@@ -196,9 +224,10 @@ useHead({title:'Կառավարման վահանակ — COGNITIO',meta:[{name:'r
                 </template>
               </NuxtErrorBoundary>
               <template v-else>
-                <header class="page-title"><div><p class="eyebrow">ԲՈՎԱՆԴԱԿՈՒԹՅՈՒՆ</p><h1>{{section.label}}</h1><p>{{section.description}}</p></div><div class="page-title-actions">
+                <header class="page-title"><div><p class="eyebrow">ԲՈՎԱՆԴԱԿՈՒԹՅՈՒՆ</p><h1>{{kind==='ARTICLE' ? (articleSubject?.title || 'Հանրագիտարանի բաժիններ') : section.label}}</h1><p>{{section.description}}</p></div><div class="page-title-actions">
                   <button class="secondary-button" @click="openSectionMedia(kind)"><Images :size="17"/>Բաժնի նկարները</button>
-                  <button class="primary-button" @click="create()"><Plus :size="17"/>Ավելացնել {{section.singular}}</button>
+                  <button v-if="choosingSubject" class="primary-button" @click="selectSection('ARTICLE',{key:'',title:'Բոլոր հարցերը'})">Բոլոր հարցերը</button>
+                  <button v-else class="primary-button" @click="create()"><Plus :size="17"/>Ավելացնել {{section.singular}}</button>
                 </div></header>
                 <section v-if="kind==='GAME'" class="game-banks cms-panel" aria-label="Խաղերի հարցաբանկեր">
                   <div class="bank-toolbar"><label>Խաղը<select v-model="gameMode" @change="changeGameBank"><option value="million">Միլիոնատեր</option><option value="genius">Ճիշտ / սխալ</option><option value="logic">Տրամաբանություն</option></select></label><label>Բարդությունը<select v-model="gameDifficulty" @change="changeGameBank"><option value="easy">Հեշտ</option><option value="medium">Միջին</option><option value="hard">Բարդ</option></select></label></div>
@@ -210,6 +239,23 @@ useHead({title:'Կառավարման վահանակ — COGNITIO',meta:[{name:'r
                   <LazyAdminBiographyQueue v-if="showVoiceQueue" v-model:running="queueRunning" :selected="selectedPeople"
                     @remove="selectedPeople.delete($event)" @clear="selectedPeople.clear()" @saved="markRecorded" @refresh="loadContent()" />
                 </template>
+                <section v-if="choosingSubject" class="cms-panel game-banks">
+                  <h2>Ընտրիր բաժինը՝ դրա հարցերը տեսնելու կամ նոր հարց ավելացնելու համար</h2>
+                  <div v-if="loading" class="loading-state">Բաժինները բեռնվում են…</div>
+                  <div v-else class="subject-grid">
+                    <button v-for="item in items" :key="item.id" class="secondary-button" @click="selectSection('ARTICLE',item)">
+                      <FolderOpen :size="17"/>{{item.title}}
+                    </button>
+                  </div>
+                  <p v-if="!loading && !total && !error">Բաժիններ չկան։</p>
+                  <footer v-if="total>25" class="pagination">
+                    <button :disabled="page<=1||loading" @click="page--;loadContent()">Նախորդ</button>
+                    <span>Էջ {{page}} / {{Math.ceil(total/25)}}</span>
+                    <button :disabled="page*25>=total||loading" @click="page++;loadContent()">Հաջորդ</button>
+                  </footer>
+                </section>
+                <template v-else>
+                <button v-if="kind==='ARTICLE'" class="quiet-button" @click="selectSection('ARTICLE')"><ArrowLeft :size="15"/>Հանրագիտարանի բաժիններ</button>
                 <div class="list-guidance"><Info :size="17"/><p>Բացիր նյութը՝ խմբագրելու համար։ <strong>Սևագիրը</strong> չի երևում այցելուներին, իսկ <strong>հրապարակված</strong> նյութը հասանելի է կայքում։</p></div>
                 <section class="cms-panel content-list"><form class="list-tools" @submit.prevent="page=1;loadContent()"><div class="search-field"><Search :size="18"/><input v-model="query" type="search"  :placeholder="kind==='GAME' ? 'Որոնիր հարցի տեքստով կամ վերնագրով…' : 'Որոնիր նյութի վերնագրով…'" aria-label="Որոնել նյութերը"><button type="submit">Որոնել</button></div><select v-model="status" aria-label="Նյութի կարգավիճակ" @change="page=1;loadContent()"><option value="">Բոլոր նյութերը</option><option value="PUBLISHED">Հրապարակված</option><option value="DRAFT">Սևագրեր</option><option value="ARCHIVED">Արխիվացված</option></select></form>
                   <div class="list-summary"><span>{{total}} {{section.singular}}</span><span>Կարգավիճակ · Վերջին փոփոխություն</span></div>
@@ -224,9 +270,11 @@ useHead({title:'Կառավարման վահանակ — COGNITIO',meta:[{name:'r
                       </span>
                       <span class="status-badge" :class="item.status.toLowerCase()">{{statusLabels[item.status]}}</span>
                     </span><time :datetime="item.updatedAt">{{formatDate(item.updatedAt)}}</time><span class="edit-row-button"><PenLine :size="15"/><span>Խմբագրել</span></span></button>
+                    <button v-if="kind==='CATEGORY'" class="quiet-button" :aria-label="item.title+'․ բացել հարցերը'" @click="selectSection('ARTICLE',item)">Հարցեր <ArrowRight :size="14"/></button>
                   </div>
                   <footer class="pagination"><button :disabled="page<=1||loading" @click="page--;loadContent()"><ArrowLeft :size="14"/>Նախորդ</button><span>Էջ {{page}} / {{Math.max(1,Math.ceil(total/25))}}</span><button :disabled="page*25>=total||loading" @click="page++;loadContent()">Հաջորդ<ArrowRight :size="14"/></button></footer>
                 </section>
+                </template>
               </template>
             </template>
 
@@ -294,7 +342,7 @@ useHead({title:'Կառավարման վահանակ — COGNITIO',meta:[{name:'r
             </template>
 
             <template v-if="active==='help'">
-              <header class="page-title"><div><p class="eyebrow">ՔՈ ՓՈՔՐ ՈՒՂԵՑՈՒՅՑԸ</p><h1>Կայքը լրացնելը՝ պարզ քայլերով</h1><p>Ծրագրային կոդ գրել պետք չէ։ Ընտրիր բաժինը և լրացրու քեզ ծանոթ դաշտերը։</p></div></header><div class="help-steps"><article><span>01</span><h2>Ընտրիր նյութի տեսակը</h2><p>Ձախ ցանկից բացիր բաժինը։ Օրինակ՝ «Հոդվածներ»՝ հանրագիտարանի համար, «Հետաքրքիր փաստեր»՝ կարճ փաստերի համար։ Սեղմիր «Ավելացնել»։</p></article><article><span>02</span><h2>Լրացրու տեղեկությունները</h2><p>Գրիր վերնագիրը, ընտրիր թեման և լրացրու տեքստը։ Անհրաժեշտ դաշտերը նշված են աստղանիշով։ Նկար ընտրելու համար սեղմիր նկարի դաշտի կոճակը։</p></article><article><span>03</span><h2>Ստուգիր և հրապարակիր</h2><p>Սեղմիր «Նախադիտել նյութը», ստուգիր տեքստն ու աղբյուրը, ապա՝ «Հրապարակել կայքում»։ Փոփոխությունը կայքում կարող է երևալ մինչև 30 վայրկյանում։</p></article></div><section class="cms-panel help-topics"><h2>Հաճախ պետք եկող տեղեկություններ</h2><details open><summary>Ո՞րն է սևագրի և հրապարակված նյութի տարբերությունը</summary><p>Սևագիրը քո աշխատանքային տարբերակն է, որը այցելուները չեն տեսնում։ Եթե խմբագրում ես արդեն հրապարակված նյութը և պահպանում սևագիր, կայքում մնում է դրա նախկին հրապարակված տարբերակը։ Նորը տեսանելի կլինի միայն «Հրապարակել կայքում» սեղմելուց հետո։</p></details><details><summary>Ինչպե՞ս փոխել գործող նյութը</summary><p>Բացիր համապատասխան բաժինը, որոնիր նյութը վերնագրով և սեղմիր դրա վրա։ Փոփոխիր դաշտերը, նախադիտիր և նորից հրապարակիր։ Եթե նյութը միաժամանակ ուրիշն էլ է փոփոխել, CMS-ը կզգուշացնի՝ փոփոխությունները չկորցնելու համար։</p></details><details><summary>Ինչպե՞ս ավելացնել խաղի հարց</summary><p>Բացիր «Խաղերի հարցեր» բաժինը և ընտրիր խաղն ու բարդությունը։ Լրացրու հարցը և պատասխանները։ Ճիշտ պատասխանը նշիր առաջարկվող տարբերակներից մեկի կողքին։ «Ճիշտ / սխալ» խաղում պարզապես նշիր՝ պնդումը ճիշտ է, թե սխալ։ Ավելացրու նաև բացատրություն։</p></details><details><summary>Ինչպե՞ս օգտագործել նկարները</summary><p>Նյութի նկարի դաշտից կարող ես ընտրել պահոցի նկարը, վերբեռնել նորը կամ տեղադրել արդեն հասանելի նկարի հղումը։ Եթե վերբեռնումը դեռ միացված չէ, CMS-ը այդ մասին կհայտնի․ այդ դեպքում կարող ես օգտագործել հղումը։ Նշիր նկարի հեղինակին և օգտագործման արտոնագիրը։</p></details><details><summary>Ինչպե՞ս անվերադարձ ջնջել նյութը</summary><p>Բացիր նյութը և ընտրիր «Ջնջել անվերադարձ»։ Հաստատման պատուհանում մուտքագրիր նյութի ամբողջական անվանումը։ Գործողությունը հասանելի է միայն ադմինիստրատորին և CMS-ից չի վերականգնվում։ Նկարների ֆայլերն ու առանձին կապված նյութերը պահպանվում են։ Ժամանակավոր հեռացման համար ընտրիր արխիվացումը։</p></details><details><summary>Ինչպե՞ս ժամանակավորապես հեռացնել նյութը</summary><p>Բացիր նյութը և սեղմիր «Տեղափոխել արխիվ»։ Այն կպահպանվի CMS-ում, բայց այլևս չի երևա կայքում։ Հետագայում այն կարող ես գտնել «Արխիվացված» ֆիլտրով և կրկին հրապարակել։</p></details><details><summary>Ինչպե՞ս լրացնել մարդու կենսագրությունը</summary><p>Բացիր «Հայտնի մարդիկ», գրիր անունը, կյանքի տարեթվերը և գործունեությունը, ավելացրու դիմանկարը։ Կենսագրությունը կարող ես բաժանել մասերի։ Ստուգիր նաև տվյալ մարդուն նվիրված հուշարձանները և դրանք առանձին ավելացրու «Հուշարձաններ» բաժնում՝ աղբյուրներով ու լուսանկարներով։ Գործող ստեղծագործությունների հերթականությունը մի փոխիր։</p></details><details><summary>Ինչպե՞ս խմբագրել «Մեր մասին» էջը</summary><p>Բացիր «Կայքի էջեր» բաժինը, ավելացրու նոր էջ և «Որտե՞ղ ցուցադրել» դաշտում ընտրիր «Մեր մասին»։ Նույն կերպ կարող ես լրացնել «Աջակցիր COGNITIO-ին» էջը։ Եթե այդ էջն արդեն ստեղծված է, խմբագրիր գործող նյութը։</p></details></section><button class="primary-button help-start" @click="create('ARTICLE')"><Plus :size="17"/>Ավելացնել առաջին հոդվածը</button>
+              <header class="page-title"><div><p class="eyebrow">ՔՈ ՓՈՔՐ ՈՒՂԵՑՈՒՅՑԸ</p><h1>Կայքը լրացնելը՝ պարզ քայլերով</h1><p>Ծրագրային կոդ գրել պետք չէ։ Ընտրիր բաժինը և լրացրու քեզ ծանոթ դաշտերը։</p></div></header><div class="help-steps"><article><span>01</span><h2>Ընտրիր նյութի տեսակը</h2><p>Ձախ ցանկից բացիր բաժինը։ Օրինակ՝ «Հոդվածներ»՝ հանրագիտարանի բաժինն ընտրելու համար, «Հետաքրքիր փաստեր»՝ կարճ փաստերի համար։ Սեղմիր «Ավելացնել»։</p></article><article><span>02</span><h2>Լրացրու տեղեկությունները</h2><p>Գրիր վերնագիրը, ընտրիր թեման և լրացրու տեքստը։ Անհրաժեշտ դաշտերը նշված են աստղանիշով։ Նկար ընտրելու համար սեղմիր նկարի դաշտի կոճակը։</p></article><article><span>03</span><h2>Ստուգիր և հրապարակիր</h2><p>Սեղմիր «Նախադիտել նյութը», ստուգիր տեքստն ու աղբյուրը, ապա՝ «Հրապարակել կայքում»։ Փոփոխությունը կայքում կարող է երևալ մինչև 30 վայրկյանում։</p></article></div><section class="cms-panel help-topics"><h2>Հաճախ պետք եկող տեղեկություններ</h2><details open><summary>Ո՞րն է սևագրի և հրապարակված նյութի տարբերությունը</summary><p>Սևագիրը քո աշխատանքային տարբերակն է, որը այցելուները չեն տեսնում։ Եթե խմբագրում ես արդեն հրապարակված նյութը և պահպանում սևագիր, կայքում մնում է դրա նախկին հրապարակված տարբերակը։ Նորը տեսանելի կլինի միայն «Հրապարակել կայքում» սեղմելուց հետո։</p></details><details><summary>Ինչպե՞ս փոխել գործող նյութը</summary><p>Բացիր համապատասխան բաժինը, որոնիր նյութը վերնագրով և սեղմիր դրա վրա։ Փոփոխիր դաշտերը, նախադիտիր և նորից հրապարակիր։ Եթե նյութը միաժամանակ ուրիշն էլ է փոփոխել, CMS-ը կզգուշացնի՝ փոփոխությունները չկորցնելու համար։</p></details><details><summary>Ինչպե՞ս ավելացնել խաղի հարց</summary><p>Բացիր «Խաղերի հարցեր» բաժինը և ընտրիր խաղն ու բարդությունը։ Լրացրու հարցը և պատասխանները։ Ճիշտ պատասխանը նշիր առաջարկվող տարբերակներից մեկի կողքին։ «Ճիշտ / սխալ» խաղում պարզապես նշիր՝ պնդումը ճիշտ է, թե սխալ։ Ավելացրու նաև բացատրություն։</p></details><details><summary>Ինչպե՞ս օգտագործել նկարները</summary><p>Նյութի նկարի դաշտից կարող ես ընտրել պահոցի նկարը, վերբեռնել նորը կամ տեղադրել արդեն հասանելի նկարի հղումը։ Եթե վերբեռնումը դեռ միացված չէ, CMS-ը այդ մասին կհայտնի․ այդ դեպքում կարող ես օգտագործել հղումը։ Նշիր նկարի հեղինակին և օգտագործման արտոնագիրը։</p></details><details><summary>Ինչպե՞ս անվերադարձ ջնջել նյութը</summary><p>Բացիր նյութը և ընտրիր «Ջնջել անվերադարձ»։ Հաստատման պատուհանում մուտքագրիր նյութի ամբողջական անվանումը։ Գործողությունը հասանելի է միայն ադմինիստրատորին և CMS-ից չի վերականգնվում։ Նկարների ֆայլերն ու առանձին կապված նյութերը պահպանվում են։ Ժամանակավոր հեռացման համար ընտրիր արխիվացումը։</p></details><details><summary>Ինչպե՞ս ժամանակավորապես հեռացնել նյութը</summary><p>Բացիր նյութը և սեղմիր «Տեղափոխել արխիվ»։ Այն կպահպանվի CMS-ում, բայց այլևս չի երևա կայքում։ Հետագայում այն կարող ես գտնել «Արխիվացված» ֆիլտրով և կրկին հրապարակել։</p></details><details><summary>Ինչպե՞ս լրացնել մարդու կենսագրությունը</summary><p>Բացիր «Հայտնի մարդիկ», գրիր անունը, կյանքի տարեթվերը և գործունեությունը, ավելացրու դիմանկարը։ Կենսագրությունը կարող ես բաժանել մասերի։ Ստուգիր նաև տվյալ մարդուն նվիրված հուշարձանները և դրանք առանձին ավելացրու «Հուշարձաններ» բաժնում՝ աղբյուրներով ու լուսանկարներով։ Գործող ստեղծագործությունների հերթականությունը մի փոխիր։</p></details><details><summary>Ինչպե՞ս խմբագրել «Մեր մասին» էջը</summary><p>Բացիր «Կայքի էջեր» բաժինը, ավելացրու նոր էջ և «Որտե՞ղ ցուցադրել» դաշտում ընտրիր «Մեր մասին»։ Նույն կերպ կարող ես լրացնել «Աջակցիր COGNITIO-ին» էջը։ Եթե այդ էջն արդեն ստեղծված է, խմբագրիր գործող նյութը։</p></details></section><button class="primary-button help-start" @click="create('ARTICLE')"><Plus :size="17"/>Ավելացնել առաջին հոդվածը</button>
             </template>
           </div>
         </div>
@@ -419,6 +467,8 @@ useHead({title:'Կառավարման վահանակ — COGNITIO',meta:[{name:'r
 .mp3-status { color: #efb29e; border-color: #efb29e55; background: #efb29e0a; }
 .mp3-status.attached { color: #88dbaf; border-color: #88dbaf55; background: #88dbaf0a; }
 .queue-toggle { margin-bottom:14px }
+.subject-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:12px; margin-top:20px }
+.subject-grid .secondary-button { justify-content:flex-start; text-align:left; white-space:normal; overflow-wrap:anywhere; height:auto; min-height:48px }
 .selectable-row { display:flex; align-items:center; border-bottom:1px solid #22364d }
 .selectable-row .content-row { min-width:0; flex:1; border-bottom:0 }
 .selectable-row input { width:18px; height:18px; margin-left:16px; accent-color:#eab965; cursor:pointer }

@@ -25,6 +25,9 @@ export default defineEventHandler(async event => {
     const term = String(query.q || '').trim().slice(0,500)
     const q = kind === 'EVENT' ? normalizeHistorySpelling(term) : term
     const status=z.enum(['DRAFT','PUBLISHED','ARCHIVED']).safeParse(query.status)
+    const subject = kind === 'ARTICLE' && query.subject !== undefined
+      ? z.string().min(1).max(200).parse(query.subject)
+      : undefined
     const gameFilters: Prisma.ContentWhereInput[]=[]
     if(kind==='GAME'){
       if(query.mode!==undefined)gameFilters.push({data:{path:['mode'],equals:z.enum(['million','genius','logic']).parse(query.mode)}})
@@ -42,7 +45,7 @@ export default defineEventHandler(async event => {
     if (q && kind === 'GAME') {
       for (const field of ['question','statement']) matches.push({data:{path:[field],string_contains:q,mode:'insensitive'}})
     }
-    const where: Prisma.ContentWhereInput = { kind,...(['GEO_ENTRY','GEO_CATEGORY'].includes(kind)&&geoArea?{data:{path:['area'],equals:geoArea}}:{}),...(gameFilters.length?{AND:gameFilters}:{}),...(status.success?{status:status.data}:{}), ...(q ? { OR: matches } : {}) }
+    const where: Prisma.ContentWhereInput = { kind,...(subject ? {data:{path:['subject'],equals:subject}} : {}),...(['GEO_ENTRY','GEO_CATEGORY'].includes(kind)&&geoArea?{data:{path:['area'],equals:geoArea}}:{}),...(gameFilters.length?{AND:gameFilters}:{}),...(status.success?{status:status.data}:{}), ...(q ? { OR: matches } : {}) }
     if(usingMaria){
       const genre=kind==='GAME'?Prisma.sql`
         ${query.mode!==undefined?Prisma.sql`AND JSON_VALUE(data,'$.mode')=${String(query.mode)}`:Prisma.empty}
@@ -51,6 +54,7 @@ export default defineEventHandler(async event => {
       const text=kind==='GAME'?Prisma.sql`,JSON_VALUE(data,'$.question'),JSON_VALUE(data,'$.statement')`:
         kind==='EVENT'?Prisma.sql`,JSON_VALUE(data,'$.year')`:Prisma.empty
       const filter=Prisma.sql`kind=${kind} ${genre}
+        ${subject ? Prisma.sql`AND BINARY JSON_VALUE(data,'$.subject')=${subject}` : Prisma.empty}
         ${geoArea&&['GEO_ENTRY','GEO_CATEGORY'].includes(kind)?Prisma.sql`AND JSON_VALUE(data,'$.area')=${geoArea}`:Prisma.empty}
         ${status.success?Prisma.sql`AND status=${status.data}`:Prisma.empty}
         ${q?Prisma.sql`AND LOCATE(LOWER(${q}),LOWER(CONCAT_WS(' ',title,c.key ${text})))>0`:Prisma.empty}`
