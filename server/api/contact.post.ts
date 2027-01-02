@@ -17,7 +17,7 @@ export default defineEventHandler(async event=>{
   try {
     await dispatchMail({
       to:mailbox, replyTo:email, subject:'[COGNITIO] '+subject,
-      text:'Կայքի կապի ձևից\nՊատասխանելու հասցեն՝ '+email+' (նշել է ուղարկողը)\n\n'+message,
+      text:'Կայքի կապի ձևից\nԹեմա՝ '+subject+'\nՊատասխանելու հասցեն՝ '+email+' (նշել է ուղարկողը)\n\n'+message,
     })
   }catch{ failMail(503,'Չհաջողվեց ուղարկել նամակը։ Փորձիր կրկին կամ գրիր '+mailbox+' հասցեին։') }
   return {ok:true}

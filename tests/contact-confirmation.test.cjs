@@ -26,7 +26,7 @@ function page(fetch){
   data.subject.value='Առաջարկ'
   data.message.value='Առաջարկում եմ ավելացնել նոր բաժին։'
   const render=load(template.code).render
-  const html=()=>renderToString(vue.createSSRApp({setup:()=>data,render}))
+  const html=()=>renderToString(vue.createSSRApp({setup:()=>data,render}).component('ContactOwl',{render:()=>null}))
   return {data,html}
 }
 test('Contact shows three topics and still accepts a custom subject',async()=>{
@@ -76,3 +76,29 @@ test('An error or a missing confirmation leaves the message available for retry'
     assert.doesNotMatch(await html(),/Նամակդ հաջողությամբ ուղարկվեց/)
   }
 })
+
+test('Custom subjects reach the outgoing header and body without changing the message',async()=>{
+  const subject='Նոր նյութ՝ «Արև և Լուսին» & հարց'
+  let mail
+  const code=readFileSync('server/api/contact.post.ts','utf8')
+  const handler=loadWithContactMocks(code, value=>{mail=value})
+  const {data}=page((_url,{body})=>handler(body))
+  data.subject.value='  '+subject+'  '
+  const message=data.message.value
+  await data.sendMessage()
+  assert.equal(mail.subject,'[COGNITIO] '+subject)
+  assert.ok(mail.text.includes('\nԹեմա՝ '+subject+'\n'))
+  assert.ok(mail.text.endsWith('\n\n'+message))
+  assert.equal(data.sent.value.subject,subject)
+})
+
+function loadWithContactMocks(code,dispatchMail){
+  const js=ts.transpileModule(code,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText
+  const exports={}
+  const mocks={
+    '../utils/siteMail':{mailbox:'info@cognitio.am',dispatchMail},
+    '../utils/mailValidation':{mailAddress:require('zod').z.string().email(),mailLimit(){},requireMailDomain(){},failMail(){throw Error('failed')}},
+  }
+  new Function('require','exports','defineEventHandler','readBody',js)(key=>mocks[key]||require(key),exports,x=>x,x=>x)
+  return exports.default
+}

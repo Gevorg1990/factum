@@ -10,6 +10,7 @@ const { user } = useAuth()
 const email = ref(user.value?.email || '')
 const website = ref('')
 const sending = ref(false)
+const owl = ref<{ prepareSound: () => void } | null>(null)
 const notice = ref('')
 const sent = ref<{subject:string;email:string}|null>(null)
 const confirmation = ref<HTMLElement|null>(null)
@@ -38,6 +39,7 @@ async function sendMessage() {
   if (sending.value || sent.value) return
   notice.value = ''
   sending.value = true
+  owl.value?.prepareSound()
   try {
     const details={email:email.value.trim(),subject:subject.value.trim()}
     const result=await $fetch<{ok:boolean}>('/api/contact', {method:'POST', retry:0, body:{
@@ -53,7 +55,7 @@ async function sendMessage() {
   if(sent.value){
     await nextTick()
     confirmation.value?.focus({preventScroll:true})
-    confirmation.value?.scrollIntoView({block:'nearest'})
+    confirmation.value?.scrollIntoView({block:'nearest',behavior:'instant'})
   }
 }
 
@@ -83,52 +85,55 @@ useSeoMeta({
           <span><strong>{{ topic.title }}</strong><small class="muted">{{ topic.description }}</small></span>
         </button>
       </section>
-      <section v-if="sent" ref="confirmation" class="panel contact-sent" tabindex="-1" aria-labelledby="sent-title" aria-describedby="sent-detail">
-        <span class="sent-icon" aria-hidden="true"><Check :size="34" :stroke-width="2.6" /></span>
-        <div role="status" aria-live="polite" aria-atomic="true">
-          <h2 id="sent-title">Նամակդ հաջողությամբ ուղարկվեց</h2>
-          <p id="sent-detail">Շնորհակալություն։ «{{ sent.subject }}» թեմայով նամակդ ուղարկվեց COGNITIO-ի թիմին։</p>
-          <p class="muted">Մեր պատասխանը կստանաս <strong dir="ltr">{{ sent.email }}</strong> հասցեով։</p>
-        </div>
-        <button type="button" class="btn contact-button" @click="compose()">
-          <PenLine :size="17" aria-hidden="true" /> Գրել նոր նամակ
-        </button>
-      </section>
-      <form v-else class="panel contact-form" aria-labelledby="contact-form-title" aria-describedby="contact-instructions" :aria-busy="sending" @submit.prevent="sendMessage">
-        <h2 id="contact-form-title">Գրիր նամակ</h2>
-        <input v-model="website" type="text" name="website" tabindex="-1" aria-hidden="true" autocomplete="off" hidden>
-        <div class="contact-field">
-          <label for="contact-email">Քո էլ․ հասցեն</label>
-          <input id="contact-email" v-model="email" name="email" class="input" type="email" autocomplete="email" placeholder="name@example.com" maxlength="254" :disabled="sending" required>
-        </div>
-        <div class="contact-field">
-          <label for="contact-subject">Թեմա</label>
-          <input id="contact-subject" ref="subjectInput" v-model="subject" name="subject" class="input" type="text" :disabled="sending" maxlength="100" required>
-        </div>
-        <div class="contact-field">
-          <label for="contact-message">Հաղորդագրություն</label>
-          <textarea
-            id="contact-message"
-            ref="messageInput"
-            v-model="message"
-            name="message"
-            class="input"
-            rows="6" :disabled="sending"
-            :maxlength="messageLimit"
-            aria-describedby="contact-message-length"
-            required
-          />
-          <p id="contact-message-length" class="muted contact-help contact-count">{{ message.length }} / {{ messageLimit }} նիշ</p>
-        </div>
-        <div class="contact-actions">
-          <button class="btn contact-button" type="submit" :disabled="sending || !email.trim() || !subject.trim() || !message.trim()">
-            <Mail :size="18" aria-hidden="true" /> {{ sending ? 'Ուղարկվում է…' : 'Ուղարկել նամակը' }}
+      <div class="letter-stage">
+        <ContactOwl ref="owl" :sent="!!sent" />
+        <section v-if="sent" ref="confirmation" class="panel contact-sent" tabindex="-1" aria-labelledby="sent-title" aria-describedby="sent-detail">
+          <span class="sent-icon" aria-hidden="true"><Check :size="34" :stroke-width="2.6" /></span>
+          <div role="status" aria-live="polite" aria-atomic="true">
+            <h2 id="sent-title">Նամակդ հաջողությամբ ուղարկվեց</h2>
+            <p id="sent-detail">Շնորհակալություն։ «{{ sent.subject }}» թեմայով նամակդ ուղարկվեց COGNITIO-ի թիմին։</p>
+            <p class="muted">Մեր պատասխանը կստանաս <strong dir="ltr">{{ sent.email }}</strong> հասցեով։</p>
+          </div>
+          <button type="button" class="btn contact-button" @click="compose()">
+            <PenLine :size="17" aria-hidden="true" /> Գրել նոր նամակ
           </button>
-          <p id="contact-instructions" class="contact-help" :class="{ muted: !notice, error: !!notice }" role="status">
-            {{ notice || 'Պատասխանը կստանաս նշածդ էլ․ հասցեին։' }}
-          </p>
-        </div>
-      </form>
+        </section>
+        <form v-else class="panel contact-form" aria-labelledby="contact-form-title" aria-describedby="contact-instructions" :aria-busy="sending" @submit.prevent="sendMessage">
+          <h2 id="contact-form-title">Գրիր նամակ</h2>
+          <input v-model="website" type="text" name="website" tabindex="-1" aria-hidden="true" autocomplete="off" hidden>
+          <div class="contact-field">
+            <label for="contact-email">Քո էլ․ հասցեն</label>
+            <input id="contact-email" v-model="email" name="email" class="input" type="email" autocomplete="email" placeholder="name@example.com" maxlength="254" :disabled="sending" required>
+          </div>
+          <div class="contact-field">
+            <label for="contact-subject">Թեմա</label>
+            <input id="contact-subject" ref="subjectInput" v-model="subject" name="subject" class="input" type="text" :disabled="sending" maxlength="100" required>
+          </div>
+          <div class="contact-field">
+            <label for="contact-message">Հաղորդագրություն</label>
+            <textarea
+              id="contact-message"
+              ref="messageInput"
+              v-model="message"
+              name="message"
+              class="input"
+              rows="6" :disabled="sending"
+              :maxlength="messageLimit"
+              aria-describedby="contact-message-length"
+              required
+            />
+            <p id="contact-message-length" class="muted contact-help contact-count">{{ message.length }} / {{ messageLimit }} նիշ</p>
+          </div>
+          <div class="contact-actions">
+            <button class="btn contact-button" type="submit" :disabled="sending || !email.trim() || !subject.trim() || !message.trim()">
+              <Mail :size="18" aria-hidden="true" /> {{ sending ? 'Ուղարկվում է…' : 'Ուղարկել նամակը' }}
+            </button>
+            <p id="contact-instructions" class="contact-help" :class="{ muted: !notice, error: !!notice }" role="status">
+              {{ notice || 'Պատասխանը կստանաս նշածդ էլ․ հասցեին։' }}
+            </p>
+          </div>
+        </form>
+      </div>
     </div>
   </main>
 </template>
@@ -160,6 +165,7 @@ useSeoMeta({
   gap: clamp(16px, 3vw, 28px);
   margin-top: 22px;
 }
+.letter-stage { position: relative; min-width: 0; margin-top: 88px; }
 .contact-topics, .contact-form { display: grid; gap: 12px; }
 .contact-topics h2, .contact-form h2 { font-size: 1.15rem; font-weight: 750; }
 .contact-topic {
@@ -198,6 +204,9 @@ useSeoMeta({
   border: 1px solid #3ec49e7a;
   background: #32bb931c;
 }
+.contact-sent .sent-icon svg { animation: reveal-check 2.2s both; }
+@media (prefers-reduced-motion:reduce) { .contact-sent .sent-icon svg { animation:none } }
+@keyframes reveal-check { 0%,54% { opacity:0 } 65%,100% { opacity:1 } }
 .contact-sent h2 { color: var(--sent-color); font-size: clamp(21px, 3vw, 27px); line-height: 1.35; font-weight: 800; }
 .contact-sent p { margin-top: 12px; font-size: 15px; line-height: 1.75; }
 .contact-sent strong { color: var(--contact-accent, #f4c46c); }
